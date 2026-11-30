@@ -1,0 +1,43 @@
+# Bywan Editor — Model config (Windows)
+# Sudah terpasang di laptop Bywan, 29 Nov 2026. Jangan download ulang.
+# Lokasi: C:\Users\Pongo\AppData\Roaming\Klipku\models
+# Format: Hugging Face folder (model.bin + config.json + tokenizer.json),
+# bukan file ggml tunggal. Loader harus baca folder, bukan 1 file.
+# Lihat FORK-CONCAT-AUTO-CUT.md: convert HF -> ggml, atau pakai sherpa-onnx.
+
+[whisper]
+# Cepat, buat draft
+small_dir = "C:\\Users\\Pongo\\AppData\\Roaming\\Klipku\\models\\whisper-small"
+small_model = "C:\\Users\\Pongo\\AppData\\Roaming\\Klipku\\models\\whisper-small\\model.bin"
+small_size_kb = 472214
+
+# Akurat, lebih bagus buat Bahasa Indonesia, lebih lambat di CPU
+turbo_dir = "C:\\Users\\Pongo\\AppData\\Roaming\\Klipku\\models\\whisper-turbo"
+turbo_model = "C:\\Users\\Pongo\\AppData\\Roaming\\Klipku\\models\\whisper-turbo\\model.bin"
+turbo_size_kb = 1579966
+
+# Default yang dipakai Auto Clip
+default = "small"
+# Pilihan: "small" | "turbo"
+# Mode: offline, tanpa API key
+
+[face]
+# Model YuNet ONNX dari Klipku — perlu di-download sekali kalau belum ada.
+# URL: https://github.com/opencv/opencv_zoo/raw/master/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
+# Simpan di folder yang sama dengan model Whisper, atau di folder models Concat.
+yolonet_model = "C:\\Users\\Pongo\\AppData\\Roaming\\Klipku\\models\\face_detection_yunet_2023mar.onnx"
+input_width = 320
+input_height = 320
+score_threshold = 0.5
+# Smoothing POVTracker (EMA alpha): 0.05 = halus / cinematic
+pov_alpha = 0.05
+# Deteksi wajah tiap N frame (1 = tiap frame, 3 = tiap frame ke-3, seperti Klipku)
+detect_every_n_frames = 3
+
+[tools]
+# yt-dlp, ffmpeg, ffprobe — dari Klipku, atau dari PATH.
+# Klipku lama: %LOCALAPPDATA%\com.klipku.app\bin
+# Klipku baru (Bywan): cek juga %APPDATA%\Klipku\bin kalau ada.
+yt_dlp = "yt-dlp"
+ffmpeg = "ffmpeg"
+ffprobe = "ffprobe"
