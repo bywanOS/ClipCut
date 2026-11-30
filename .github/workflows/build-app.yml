@@ -564,7 +564,7 @@ jobs:
         working-directory: src
         run: |
           set -o pipefail
-          cargo build --locked --profile app -p clipcut --target ${{ matrix.target }} 2>&1 | tee build.log
+          cargo build --profile app -p clipcut --target ${{ matrix.target }} 2>&1 | tee build.log
 
       - name: Build log to the summary (failure only)
         if: failure()
