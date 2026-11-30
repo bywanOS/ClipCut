@@ -28,7 +28,7 @@ concat-sched = { path = "crates/concat-sched" }
 concat-worker = { path = "crates/concat-worker" }
 concat-doc = { path = "crates/concat-doc" }
 concat-import = { path = "crates/concat-import" }
-concat = { path = "crates/concat" }
+clipcut = { path = "crates/concat" }
 
 # float_roundtrip: every number a save writes is read back as the same
 # number. Without it the parser is faster and a last digit off for about
@@ -80,7 +80,7 @@ codegen-units = 1
 # and thin LTO still inlines across them. The engine crates, where the
 # frame time is spent, stay one unit each. The app profile's fat LTO
 # merges the units back into one module before optimising.
-[profile.release.package.concat]
+[profile.release.package.clipcut]
 codegen-units = 16
 
 # For trying a change in the window: `cargo dev` (an alias for
@@ -112,7 +112,7 @@ incremental = true
 # lanes, run the panes, format a waveform - is light enough that nothing
 # on screen tells the difference; if something ever does, the shipping
 # build is `--profile app`.
-[profile.quick.package.concat]
+[profile.quick.package.clipcut]
 opt-level = 0
 codegen-units = 256
 
