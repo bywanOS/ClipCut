@@ -4,17 +4,17 @@
 # was not in the folder, an old DirectML.dll found in System32 instead of
 # a new one (#303), an instruction an Ivy Bridge does not have (#313).
 #
-#   scripts/ci/smoke-windows.ps1 -Bundle stage\Concat-<version>-windows-<arch> [-Sde path\to\sde.exe]
+#   scripts/ci/smoke-windows.ps1 -Bundle stage\ClipCut-<version>-windows-<arch> [-Sde path\to\sde.exe]
 #
 # 1. Every DLL any program or library in the folder imports is either in
 #    the folder or one Windows itself provides. A DLL that only happens to
 #    be on this machine - the Visual C++ runtime, DirectML, ONNX Runtime,
 #    which Windows 11 carries a copy of its own - counts as missing.
-# 2. `concat.exe --version` exits 0 with PATH cut down to Windows' own
+# 2. `clipcut.exe --version` exits 0 with PATH cut down to Windows' own
 #    folders, so every DLL comes from the folder or from System32 - as on
 #    a machine with nothing else installed. It touches no GPU: it proves
 #    the program and every DLL it loads at start load and initialise.
-# 3. `concat.exe --smoke` exits 0 the same way: the start-up runs through
+# 3. `clipcut.exe --smoke` exits 0 the same way: the start-up runs through
 #    the first frame of the window, then the program leaves. Then
 #    `--smoke-export` makes a project of a fixture clip and exports it.
 # 4. With -Sde, `--version` again under Intel's emulator posing as an Ivy
@@ -22,7 +22,7 @@
 #    instruction that chip does not have; then `--whisper-cpu`, loading
 #    whisper's CPU kernels, posing as a Sandy Bridge. x86_64 only.
 #
-# concat.exe is a GUI program: it has no console, so it is judged by its
+# clipcut.exe is a GUI program: it has no console, so it is judged by its
 # exit code and not by what it prints. Windows' error dialogs are turned
 # off for the programs this starts, so a missing DLL is an exit code here
 # rather than a dialog waiting for a click on a runner nobody is watching.
@@ -34,7 +34,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $bundle = (Resolve-Path $Bundle).Path
-$exe = Join-Path $bundle "concat.exe"
+$exe = Join-Path $bundle "clipcut.exe"
 if (-not (Test-Path $exe)) { throw "$exe is not there" }
 
 function Say($text) { Write-Host ""; Write-Host "== $text" }
