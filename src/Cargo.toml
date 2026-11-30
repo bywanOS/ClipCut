@@ -1,6 +1,13 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# concat-clip is excluded for now: it is not wired into the app yet, and
+# its dependency (tract-onnx) is not in Cargo.lock. Letting cargo re-resolve
+# the lock to add it breaks bindgen 0.73.2: its syn/prettyplease pair splits
+# across syn 2 and syn 3 and the build dies with E0277 (Build app #1).
+# Remove this exclusion when concat-clip is wired in, after regenerating
+# Cargo.lock with `cargo update` on a machine with the Rust toolchain.
+exclude = ["crates/concat-clip"]
 
 [workspace.package]
 version = "0.2.13"
