@@ -2,9 +2,9 @@
 resolver = "3"
 members = ["crates/*"]
 # concat-clip is wired in now (clip.auto, download step). The exclusion is
-# gone; instead the syn/prettyplease pins below keep bindgen 0.73.2 on the
-# pair it was locked to, so re-resolving the lock to add tract-onnx cannot
-# split it across syn 2 and syn 3 again (E0277, Build app #1).
+# gone; the prettyplease pin below keeps bindgen 0.73.2 on the same syn as
+# prettyplease, so re-resolving the lock to add tract-onnx cannot split the
+# pair across syn 2 and syn 3 again (E0277, Build app #1 and #8).
 
 [workspace.package]
 version = "0.2.13"
@@ -35,11 +35,14 @@ concat-import = { path = "crates/concat-import" }
 clipcut = { path = "crates/concat" }
 concat-clip = { path = "crates/concat-clip" }
 
-# Resolver pins for bindgen 0.73.2 (see the note above): keep it on the
-# syn 2 / prettyplease 0.2 pair it was locked to. concat-clip depends on
-# both, so the pins bite on the whole graph.
-syn = "=2.0.119"
-prettyplease = "=0.2.37"
+# Resolver pin for bindgen 0.73.2 (see the note above): prettyplease 0.3,
+# which uses syn 3. bindgen allows syn >=2, <4 and prettyplease <0.4, so
+# on re-resolution it unifies onto syn 3 — the version 22 crates in the
+# graph already require. Pinning syn 2 instead (Build #8) did not work:
+# cargo still gave bindgen syn 3 while prettyplease 0.2 kept syn 2, and
+# the pair split again (E0277). concat-clip depends on prettyplease, so
+# this pin bites on the whole graph.
+prettyplease = "=0.3.0"
 
 # float_roundtrip: every number a save writes is read back as the same
 # number. Without it the parser is faster and a last digit off for about
