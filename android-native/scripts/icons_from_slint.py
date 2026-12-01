@@ -22,7 +22,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "src" / "crates" / "concat" / "ui" / "icons.slint"
+SOURCE = ROOT / "src" / "crates" / "clipcut" / "ui" / "icons.slint"
 TARGET = (
     ROOT
     / "android-native"
@@ -31,7 +31,7 @@ TARGET = (
     / "main"
     / "java"
     / "app"
-    / "concat"
+    / "clipcut"
     / "editor"
     / "spike"
     / "ui"

@@ -68,14 +68,14 @@ step() {
 }
 
 cd "$repo/src"
-step "compositor tests" env CONCAT_REQUIRE_GPU=1 cargo test -p concat-render --lib
-step "effects within budget" env CONCAT_REQUIRE_GPU=1 cargo test -p concat-render --lib \
+step "compositor tests" env CONCAT_REQUIRE_GPU=1 cargo test -p clipcut-render --lib
+step "effects within budget" env CONCAT_REQUIRE_GPU=1 cargo test -p clipcut-render --lib \
   every_shader_package_draws_a_4k_frame_within_its_budget -- --nocapture
-step "worker runtime" cargo test -p concat-worker
-step "app build" cargo build --profile quick --bin concat
-step "export" cargo run --profile quick --bin concat -- --smoke-export "$clip"
+step "worker runtime" cargo test -p clipcut-worker
+step "app build" cargo build --profile quick --bin clipcut
+step "export" cargo run --profile quick --bin clipcut -- --smoke-export "$clip"
 step "export, first worker crashes" env CONCAT_TEST_EXPORT_WORKER_ABORT=1 \
-  cargo run --profile quick --bin concat -- --smoke-export "$clip"
+  cargo run --profile quick --bin clipcut -- --smoke-export "$clip"
 
 echo
 echo "gpu-check on $(command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=name,driver_version --format=csv,noheader || echo "this machine's GPU")"

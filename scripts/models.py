@@ -37,15 +37,15 @@ CRATES = ROOT / "src" / "crates"
 # The repository the mirror lives on, and the engine constant that must
 # agree with this file about which release holds it.
 REPO = "jub0t/Concat"
-HOST_MODELS = CRATES / "concat-host" / "src" / "models.rs"
+HOST_MODELS = CRATES / "clipcut-host" / "src" / "models.rs"
 
 # Where each family's table lives in the engine, for --check.
 TABLES = {
-    "cutout": CRATES / "concat-vision" / "src" / "models.rs",
-    "chatterbox": CRATES / "concat-speech" / "src" / "chatterbox.rs",
-    "whisper": CRATES / "concat-speech" / "src" / "transcribe.rs",
-    "parakeet": CRATES / "concat-speech" / "src" / "parakeet.rs",
-    "kokoro": CRATES / "concat-speech" / "src" / "kokoro" / "mod.rs",
+    "cutout": CRATES / "clipcut-vision" / "src" / "models.rs",
+    "chatterbox": CRATES / "clipcut-speech" / "src" / "chatterbox.rs",
+    "whisper": CRATES / "clipcut-speech" / "src" / "transcribe.rs",
+    "parakeet": CRATES / "clipcut-speech" / "src" / "parakeet.rs",
+    "kokoro": CRATES / "clipcut-speech" / "src" / "kokoro" / "mod.rs",
 }
 
 # The bundles a release publishes, as build-app.yml and mobile.yml name

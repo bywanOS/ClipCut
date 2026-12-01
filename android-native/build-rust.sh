@@ -39,10 +39,10 @@ flags=()
 [ "$profile" = release ] && flags+=(--release)
 cd "$workspace"
 started=$(date +%s)
-cargo ndk -t "$abi" --platform 26 build "${flags[@]}" -p concat-mobile
+cargo ndk -t "$abi" --platform 26 build "${flags[@]}" -p clipcut-mobile
 echo "cargo ndk took $(( $(date +%s) - started ))s"
 
-so=$CARGO_TARGET_DIR/$target/$profile/libconcat_mobile.so
+so=$CARGO_TARGET_DIR/$target/$profile/libclipcut_mobile.so
 libs=$here/app/src/main/jniLibs/$abi
 mkdir -p "$libs"
 cp "$so" "$libs/"

@@ -90,8 +90,8 @@ function Show-Crash($file, $since) {
 # it can be far above (#824 - the first device loss came before the
 # export's first line).
 function Find-Log($since) {
-  $folder = Join-Path $env:LOCALAPPDATA "app.concat.editor\logs"
-  Get-ChildItem $folder -Filter "concat-*.log" -ErrorAction SilentlyContinue |
+  $folder = Join-Path $env:LOCALAPPDATA "app.clipcut.editor\logs"
+  Get-ChildItem $folder -Filter "clipcut-*.log" -ErrorAction SilentlyContinue |
     Where-Object { $_.LastWriteTime -ge $since.AddSeconds(-2) } |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
 }
@@ -200,7 +200,7 @@ Expect-Ok "clipcut.exe --smoke" $exe @("--smoke") $bare 180
 # the Export sheet's own messages; exit 0 once the file is written. A
 # launch alone never reaches an export (#747).
 Say "clipcut.exe --smoke-export, with only Windows on the path"
-$clip = (Resolve-Path (Join-Path $PSScriptRoot "..\..\src\crates\concat-media\fixtures\picture-starts-late.mov")).Path
+$clip = (Resolve-Path (Join-Path $PSScriptRoot "..\..\src\crates\clipcut-media\fixtures\picture-starts-late.mov")).Path
 $exportStarted = Get-Date
 $exportFailed = $null
 try {

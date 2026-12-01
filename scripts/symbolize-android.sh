@@ -45,7 +45,7 @@ symbolizer=$(tool llvm-symbolizer)
 readelf=$(tool llvm-readelf)
 
 text=$(cat "$trace")
-ours=$(printf '%s\n' "$text" | grep -E 'libconcat_(mobile|android)\.so' | grep -E '(^|[^[:alnum:]])pc [0-9a-fA-F]+' || true)
+ours=$(printf '%s\n' "$text" | grep -E 'libclipcut_(mobile|android)\.so' | grep -E '(^|[^[:alnum:]])pc [0-9a-fA-F]+' || true)
 if [ -z "$ours" ]; then
   echo "no frame in libconcat_mobile.so (or libconcat_android.so) in the trace" >&2
   exit 1
@@ -62,7 +62,7 @@ fi
 # thread's block opens with its quoted name.
 printf '%s\n' "$text" | awk '
   /^[[:space:]]*"/ { sub(/^[[:space:]]+/, ""); thread = $0; next }
-  /libconcat_(mobile|android)\.so/ && match($0, /(^|[^[:alnum:]])pc [0-9a-fA-F]+/) {
+  /libclipcut_(mobile|android)\.so/ && match($0, /(^|[^[:alnum:]])pc [0-9a-fA-F]+/) {
     pc = substr($0, RSTART, RLENGTH); sub(/.*pc /, "", pc)
     frame = "#?"; if (match($0, /#[0-9]+ pc/)) { frame = substr($0, RSTART, RLENGTH - 3) }
     if (thread != shown) { print "T " thread; shown = thread }

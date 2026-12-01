@@ -47,7 +47,7 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CRATE = ROOT / "src" / "crates" / "concat"
+CRATE = ROOT / "src" / "crates" / "clipcut"
 LOCALES = CRATE / "locales"
 I18N = CRATE / "src" / "i18n.rs"
 DOCS = ROOT / "docs"
