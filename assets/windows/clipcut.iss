@@ -120,8 +120,8 @@ Filename: "{app}\clipcut.exe"; Description: "{cm:LaunchProgram,ClipCut}"; Flags:
 
 [CustomMessages]
 ; In English for every language: the vendored translations stay verbatim.
-RemoveLocalData=Remove Concat's downloaded models, caches and logs as well?%n%n%1%n%nYour settings are kept.
-RemoveLocalDataFailed=Could not remove all of Concat's local data:%n%n%1%n%nSome files may be in use. You can delete this folder manually.
+RemoveLocalData=Remove ClipCut's downloaded models, caches and logs as well?%n%n%1%n%nYour settings are kept.
+RemoveLocalDataFailed=Could not remove all of ClipCut's local data:%n%n%1%n%nSome files may be in use. You can delete this folder manually.
 
 [Code]
 // The models, caches and logs live in %LOCALAPPDATA%\app.concat.editor

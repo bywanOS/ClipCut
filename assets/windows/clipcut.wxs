@@ -8,9 +8,9 @@
   Group Policy, Intune, winget - and it installs for the machine, into
   Program Files, with a Start menu entry and a clean uninstall. Handed in:
 
-    wix build -arch x64 -d Version=0.2.13 -d Root=C:\...\Concat
+    wix build -arch x64 -d Version=0.2.13 -d Root=C:\...\ClipCut
               -d Stage=C:\...\stage\ClipCut-0.2.13-windows-x86_64
-              -o stage\Concat-0.2.13-windows-x86_64.msi assets\windows\concat.wxs
+              -o stage\ClipCut-0.2.13-windows-x86_64.msi assets\windows\clipcut.wxs
 
   Root is the repository: WiX resolves a source path against where it is
   run from, not against this file.
@@ -59,7 +59,7 @@
            squares: it turns off Settings > General > Draw on the GPU,
            which that window hides. -->
       <Shortcut Id="SafeGraphicsShortcut"
-                Name="Concat (safe graphics)"
+                Name="ClipCut (safe graphics)"
                 Description="ClipCut, drawn in software"
                 Target="[INSTALLFOLDER]clipcut.exe"
                 Arguments="--software"
