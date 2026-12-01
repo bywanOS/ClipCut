@@ -70,6 +70,12 @@ ggml-cpu-sse42.dll             16    0     0      0          0
 ggml-cpu-sandybridge.dll       16    0     0      0          0
 ggml-cpu-ivybridge.dll         16    0     0      0          0
 ggml.dll                       32    0     0      0          0
+# ggml-base itself: 6 vpsravd measured in ClipCut run #6, after
+# GGML_VULKAN went OFF (upstream's build holds none). The same MSVC
+# STL static code as in the modules above, and the emulated Ivy
+# Bridge smoke test passed with it in run #6, so it is not on a path
+# an old CPU reaches: a margin of 16, like the modules.
+ggml-base.dll                  16    0     0      0          0
 whisper.dll                    48    0     0      0          0
 
 # Concat itself. It holds dispatched code of its own - memchr, aho-corasick
@@ -88,3 +94,7 @@ whisper.dll                    48    0     0      0          0
 # Haswell fails the build.
 concat.exe                     -     -     ~1000  -          -
 concat                         -     -     ~1000  -          -
+# ClipCut itself: the same rows under the new binary name (the old
+# rows stay for the record; no file named concat is shipped now).
+clipcut.exe                    -     -     ~1000  -          -
+clipcut                        -     -     ~1000  -          -

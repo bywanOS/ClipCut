@@ -188,23 +188,23 @@ Write-Host "  every import resolves to the folder or to Windows"
 $bare = @($system, $env:SystemRoot, (Join-Path $system "Wbem"), (Join-Path $system "WindowsPowerShell\v1.0")) -join ";"
 
 # ── 2. --version ───────────────────────────────────────────────────────
-Say "concat.exe --version, with only Windows on the path"
-Expect-Ok "concat.exe --version" $exe @("--version") $bare 60
+Say "clipcut.exe --version, with only Windows on the path"
+Expect-Ok "clipcut.exe --version" $exe @("--version") $bare 60
 
 # ── 3. --smoke ─────────────────────────────────────────────────────────
-Say "concat.exe --smoke, with only Windows on the path"
-Expect-Ok "concat.exe --smoke" $exe @("--smoke") $bare 180
+Say "clipcut.exe --smoke, with only Windows on the path"
+Expect-Ok "clipcut.exe --smoke" $exe @("--smoke") $bare 180
 
 # ── 3b. --smoke-export ─────────────────────────────────────────────────
 # A project of a two-second clip from the media fixtures, exported through
 # the Export sheet's own messages; exit 0 once the file is written. A
 # launch alone never reaches an export (#747).
-Say "concat.exe --smoke-export, with only Windows on the path"
+Say "clipcut.exe --smoke-export, with only Windows on the path"
 $clip = (Resolve-Path (Join-Path $PSScriptRoot "..\..\src\crates\concat-media\fixtures\picture-starts-late.mov")).Path
 $exportStarted = Get-Date
 $exportFailed = $null
 try {
-  Expect-Ok "concat.exe --smoke-export" $exe @("--smoke-export", $clip) $bare 300
+  Expect-Ok "clipcut.exe --smoke-export" $exe @("--smoke-export", $clip) $bare 300
 } catch { $exportFailed = $_ }
 
 # An export that lost its GPU device and finished on the CPU exits 0 - the
@@ -214,7 +214,7 @@ if (-not $exportFailed) {
   $log = Find-Log $exportStarted
   if ($log -and (Select-String -Path $log.FullName -SimpleMatch "going on drawing on the CPU" -Quiet)) {
     Show-Log $exportStarted
-    $exportFailed = "concat.exe --smoke-export: the GPU device was lost and the export finished on the CPU"
+    $exportFailed = "clipcut.exe --smoke-export: the GPU device was lost and the export finished on the CPU"
   }
 }
 
@@ -279,19 +279,19 @@ if ($exportFailed) { Fail "$exportFailed" }
 
 # ── 4. On an emulated Ivy Bridge ───────────────────────────────────────
 if ($Sde) {
-  Say "concat.exe --version on an emulated Ivy Bridge"
+  Say "clipcut.exe --version on an emulated Ivy Bridge"
   $sdeExe = (Resolve-Path $Sde).Path
   # The emulator's own folder too: it loads its pieces from beside itself.
   $path = (Split-Path $sdeExe) + ";" + $bare
-  Expect-Ok "concat.exe --version under SDE -ivb" $sdeExe @("-ivb", "--", $exe, "--version") $path 600
+  Expect-Ok "clipcut.exe --version under SDE -ivb" $sdeExe @("-ivb", "--", $exe, "--version") $path 600
 
   # whisper's CPU kernels, one DLL per CPU generation: ggml loads every
   # one to score it against the CPU before it keeps the best, so the
   # Haswell and Ice Lake DLLs are loaded here too, on a Sandy Bridge - AVX
   # without even F16C, like #318's i7-2600 - which must come out with the
   # sandybridge DLL and no illegal instruction.
-  Say "concat.exe --whisper-cpu on an emulated Sandy Bridge"
-  Expect-Ok "concat.exe --whisper-cpu under SDE -snb" $sdeExe @("-snb", "--", $exe, "--whisper-cpu") $path 600
+  Say "clipcut.exe --whisper-cpu on an emulated Sandy Bridge"
+  Expect-Ok "clipcut.exe --whisper-cpu under SDE -snb" $sdeExe @("-snb", "--", $exe, "--whisper-cpu") $path 600
 }
 
 Say "ok"
