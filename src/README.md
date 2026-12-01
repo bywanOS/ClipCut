@@ -6,46 +6,46 @@ The video engine behind Concat. Rust, no GC, no hidden control flow.
 
 | Crate | What it is | Dependencies |
 |---|---|---|
-| `concat-core` | Time, arena, frames, timeline model. The vocabulary every other crate speaks. | **none** (std only) |
-| `concat-media` | Getting pixels and samples in and out of files. Links FFmpeg (libav*), and is the only crate that knows it exists. | `concat-core`, ffmpeg-the-third |
-| `concat-doc` | The edit itself: the document model, every edit as a command checked before it is kept, undo, and the project file. | serde, serde_json |
-| `concat-render` | Turning a timeline plus a timestamp into one finished frame. | `concat-core`, wgpu (optional) |
-| `concat-effects` | Effect packages: manifests, WGSL shaders for pictures and FFmpeg chain templates for sound, the catalogue. Each built-in effect is a folder under `packages/`. | `concat-doc`, serde, toml |
-| `concat-export` | Timeline to file: flatten, the frame-by-frame render loop, the paused monitor's true frame. | `concat-core`, `concat-media`, `concat-render`, `concat-doc`, `concat-effects` |
-| `concat-api` | The Concat API: JSON requests in, responses and events out. Projects, edits, media, the catalogue, templates, exports as jobs, frames. | `concat-host`, `concat-export`, `concat-effects`, `concat-doc` |
-| `concat-server` | The API on a socket: JSON-RPC lines over TCP or a Unix socket. One dispatcher, many callers. | `concat-api` |
-| `concat-cli` | A binary to drive the above: `probe`, `render`, `api` (the API over stdin and stdout) and `serve` (the API on a socket). | `concat-server`, `concat-api`, the engine crates |
-| `concat-host` | What the window needs that is not the edit: sessions, project folders, previews, playback, templates, job slots. | `concat-media`, `concat-doc`, `concat-export`, cpal |
-| `concat-speech` | Transcription (whisper.cpp, in-process) and text to speech (Kokoro via sherpa-onnx). | `concat-host`, `concat-media`, whisper-rs, sherpa-onnx |
-| `concat` | The editor window: every pane, dialog and primitive, in Slint. The app a user launches. | slint, `concat-host`, `concat-speech` |
-| `concat-mobile` | The engine for the Android app (`android-native/`, Kotlin and Compose): the API and the preview, through UniFFI. | `concat-api`, `concat-host`, uniffi |
+| `clipcut-core` | Time, arena, frames, timeline model. The vocabulary every other crate speaks. | **none** (std only) |
+| `clipcut-media` | Getting pixels and samples in and out of files. Links FFmpeg (libav*), and is the only crate that knows it exists. | `clipcut-core`, ffmpeg-the-third |
+| `clipcut-doc` | The edit itself: the document model, every edit as a command checked before it is kept, undo, and the project file. | serde, serde_json |
+| `clipcut-render` | Turning a timeline plus a timestamp into one finished frame. | `clipcut-core`, wgpu (optional) |
+| `clipcut-effects` | Effect packages: manifests, WGSL shaders for pictures and FFmpeg chain templates for sound, the catalogue. Each built-in effect is a folder under `packages/`. | `clipcut-doc`, serde, toml |
+| `clipcut-export` | Timeline to file: flatten, the frame-by-frame render loop, the paused monitor's true frame. | `clipcut-core`, `clipcut-media`, `clipcut-render`, `clipcut-doc`, `clipcut-effects` |
+| `clipcut-api` | The Concat API: JSON requests in, responses and events out. Projects, edits, media, the catalogue, templates, exports as jobs, frames. | `clipcut-host`, `clipcut-export`, `clipcut-effects`, `clipcut-doc` |
+| `clipcut-server` | The API on a socket: JSON-RPC lines over TCP or a Unix socket. One dispatcher, many callers. | `clipcut-api` |
+| `clipcut-cli` | A binary to drive the above: `probe`, `render`, `api` (the API over stdin and stdout) and `serve` (the API on a socket). | `clipcut-server`, `clipcut-api`, the engine crates |
+| `clipcut-host` | What the window needs that is not the edit: sessions, project folders, previews, playback, templates, job slots. | `clipcut-media`, `clipcut-doc`, `clipcut-export`, cpal |
+| `clipcut-speech` | Transcription (whisper.cpp, in-process) and text to speech (Kokoro via sherpa-onnx). | `clipcut-host`, `clipcut-media`, whisper-rs, sherpa-onnx |
+| `concat` | The editor window: every pane, dialog and primitive, in Slint. The app a user launches. | slint, `clipcut-host`, `clipcut-speech` |
+| `clipcut-mobile` | The engine for the Android app (`android-native/`, Kotlin and Compose): the API and the preview, through UniFFI. | `clipcut-api`, `clipcut-host`, uniffi |
 
 The dependency arrows point one way:
 
 ```
-concat -> concat-speech -> concat-host -> {export, doc, media} -> core
+concat -> clipcut-speech -> clipcut-host -> {export, doc, media} -> core
                                        -> render -> core
                                           export -> effects -> doc
-concat-cli -> concat-server -> concat-api -> concat-host
+clipcut-cli -> clipcut-server -> clipcut-api -> clipcut-host
 ```
 
 If you ever find yourself wanting `core` to depend on `media`, something has
 been put in the wrong crate.
 
-`concat` is the app. It opens project folders through `concat-host`, reads
+`concat` is the app. It opens project folders through `clipcut-host`, reads
 the engine's project to draw the bin and the lanes, and writes every edit as
-a `concat-doc` command.
+a `clipcut-doc` command.
 
 ## Build and run
 
 ```sh
 cargo build
 cargo test
-cargo run -p concat-cli -- probe some-video.mp4
-cargo run -p concat-cli -- render some-video.mp4 out.mp4 --frames 120
-cargo run -p concat-cli -- api '{"method":"catalogue.list","kind":"filter"}'
-cargo run -p concat-cli -- api < edits.jsonl   # one JSON-RPC call per line; see below
-cargo run -p concat-cli -- serve               # the same API on 127.0.0.1:7420
+cargo run -p clipcut-cli -- probe some-video.mp4
+cargo run -p clipcut-cli -- render some-video.mp4 out.mp4 --frames 120
+cargo run -p clipcut-cli -- api '{"method":"catalogue.list","kind":"filter"}'
+cargo run -p clipcut-cli -- api < edits.jsonl   # one JSON-RPC call per line; see below
+cargo run -p clipcut-cli -- serve               # the same API on 127.0.0.1:7420
 cargo run -p concat                    # the editor window, debug
 cargo run --profile quick -p concat    # optimised, rebuilds in seconds: for trying changes
 cargo build --profile app -p concat    # the shipping binary: fat LTO, panic=abort, stripped
@@ -69,7 +69,7 @@ x86_64 and aarch64.
 ### Android
 
 The engine builds for Android (arm64). The app is `android-native/`,
-Kotlin and Jetpack Compose over `concat-mobile`. Two native libraries come
+Kotlin and Jetpack Compose over `clipcut-mobile`. Two native libraries come
 from source for a phone, because no prebuilt covers them: FFmpeg, which
 `scripts/ffmpeg-mobile.sh` cross-builds as static archives with
 MediaCodec turned on, and whisper.cpp, which its crate builds with cmake
@@ -102,7 +102,7 @@ page per transport - lives on the website at
 is the short version.
 
 Everything the window does to a project, a script can do through the Concat
-API: `concat-api` is the one dispatcher, and the transports only carry it.
+API: `clipcut-api` is the one dispatcher, and the transports only carry it.
 On a line - stdin, TCP, a Unix socket - a call is JSON-RPC 2.0, one object
 per line, and the response comes back with the call's id:
 
@@ -117,7 +117,7 @@ per line, and the response comes back with the call's id:
 {"jsonrpc":"2.0","method":"export.done","params":{"job":"j1","path":"/edits/Reel","output":"/edits/reel.mp4","width":1920,"height":1080}}
 ```
 
-An `edit.apply` carries a `concat-doc` command as it is, so every edit
+An `edit.apply` carries a `clipcut-doc` command as it is, so every edit
 the window can make is one a caller can make, with the same refusals. An
 error is `{"code": -32001, "message": "...", "data": {"code": "notOpen"}}`:
 the number is JSON-RPC's, the name in `data` is the API's - `parse`,
@@ -125,7 +125,7 @@ the number is JSON-RPC's, the name in `data` is the API's - `parse`,
 `unauthorized`. Exports are jobs: the response names one at once and its
 events follow, to every connected caller, each naming its job and project.
 
-`concat-cli serve` puts the same lines on a socket. It binds loopback unless
+`clipcut-cli serve` puts the same lines on a socket. It binds loopback unless
 told otherwise, and every connection, loopback included, presents a token
 as its first line, `{"jsonrpc":"2.0","id":0,"method":"auth","params":{"token":"..."}}`:
 the one given with `--token` (or `CONCAT_API_TOKEN`), or else one minted
@@ -143,8 +143,8 @@ reply's `capabilities` names what the build serves (`events`, `json-rpc`,
 
 ## Conventions
 
-- **Time is exact.** All timestamps are `concat_core::time::Rational` seconds, never `f64`.
+- **Time is exact.** All timestamps are `clipcut_core::time::Rational` seconds, never `f64`.
   Frame-accurate editing and floating point do not mix.
-- **Graphs use handles, not pointers.** `concat_core::arena` explains why.
+- **Graphs use handles, not pointers.** `clipcut_core::arena` explains why.
 - **Shallow generics.** Concrete types until three call sites demand otherwise.
 - **Threads, not async.** The render path is CPU-bound; `async` buys nothing here.

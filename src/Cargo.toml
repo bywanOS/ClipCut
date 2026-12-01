@@ -13,25 +13,25 @@ rust-version = "1.95"
 license = "AGPL-3.0-or-later"
 
 [workspace.dependencies]
-concat-core = { path = "crates/concat-core" }
-concat-media = { path = "crates/concat-media" }
-concat-stretch = { path = "crates/concat-stretch" }
-concat-render = { path = "crates/concat-render" }
-concat-export = { path = "crates/concat-export" }
-concat-host = { path = "crates/concat-host" }
-concat-api = { path = "crates/concat-api" }
-concat-server = { path = "crates/concat-server" }
-concat-mcp = { path = "crates/concat-mcp" }
-concat-speech = { path = "crates/concat-speech" }
-concat-effects = { path = "crates/concat-effects" }
-concat-text = { path = "crates/concat-text" }
-concat-vision = { path = "crates/concat-vision" }
-concat-infer = { path = "crates/concat-infer" }
-concat-log = { path = "crates/concat-log" }
-concat-sched = { path = "crates/concat-sched" }
-concat-worker = { path = "crates/concat-worker" }
-concat-doc = { path = "crates/concat-doc" }
-concat-import = { path = "crates/concat-import" }
+clipcut-core = { path = "crates/clipcut-core" }
+clipcut-media = { path = "crates/clipcut-media" }
+clipcut-stretch = { path = "crates/clipcut-stretch" }
+clipcut-render = { path = "crates/clipcut-render" }
+clipcut-export = { path = "crates/clipcut-export" }
+clipcut-host = { path = "crates/clipcut-host" }
+clipcut-api = { path = "crates/clipcut-api" }
+clipcut-server = { path = "crates/clipcut-server" }
+clipcut-mcp = { path = "crates/clipcut-mcp" }
+clipcut-speech = { path = "crates/clipcut-speech" }
+clipcut-effects = { path = "crates/clipcut-effects" }
+clipcut-text = { path = "crates/clipcut-text" }
+clipcut-vision = { path = "crates/clipcut-vision" }
+clipcut-infer = { path = "crates/clipcut-infer" }
+clipcut-log = { path = "crates/clipcut-log" }
+clipcut-sched = { path = "crates/clipcut-sched" }
+clipcut-worker = { path = "crates/clipcut-worker" }
+clipcut-doc = { path = "crates/clipcut-doc" }
+clipcut-import = { path = "crates/clipcut-import" }
 clipcut = { path = "crates/concat" }
 concat-clip = { path = "crates/concat-clip" }
 
@@ -43,12 +43,12 @@ concat-clip = { path = "crates/concat-clip" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 thiserror = "2"
 clap = { version = "4", features = ["derive", "env"] }
-# JSON Schemas for the API's request types, behind concat-api's `schema`
-# feature: what concat-mcp hands an agent as each tool's input schema,
+# JSON Schemas for the API's request types, behind clipcut-api's `schema`
+# feature: what clipcut-mcp hands an agent as each tool's input schema,
 # generated from the types so it cannot drift.
 schemars = "1"
 
-# The GPU compositor, behind concat-render's `gpu` feature. A heavy tree, which
+# The GPU compositor, behind clipcut-render's `gpu` feature. A heavy tree, which
 # is exactly why it is optional: engine-only work never pays for it. Pinned to
 # the major Slint 1.19 can share a device with, so the window's renderer and
 # the engine's compositor draw on one device and a preview frame never leaves
@@ -62,7 +62,7 @@ pollster = "0.4"
 #
 # ort's default features less the API version, which is not one for every
 # target: the ONNX Runtime an Intel Mac gets is older than the others, and
-# a feature cannot be taken away per target, only added. concat-vision's
+# a feature cannot be taken away per target, only added. clipcut-vision's
 # manifest adds it, and says why.
 ort = { version = "=2.0.0-rc.13", default-features = false, features = ["std", "ndarray", "tracing", "download-binaries", "tls-native", "copy-dylibs"] }
 

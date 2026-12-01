@@ -26,14 +26,14 @@ val concatVersionCode: Int = concatVersion.substringBefore('-').split('.').map {
 val abis: List<String> = (findProperty("abis") as String? ?: "arm64-v8a").split(',').map { it.trim() }
 
 android {
-    namespace = "app.concat.editor"
+    namespace = "app.clipcut.editor"
     compileSdk = 35
     // The NDK the engine is built with; AGP strips the .so's symbols with it.
     ndkVersion = "28.2.13676358"
 
     defaultConfig {
         // The shipping app's id: this replaces the Slint app on the phone.
-        applicationId = "app.concat.editor"
+        applicationId = "app.clipcut.editor"
         minSdk = 26
         targetSdk = 35
         versionCode = concatVersionCode

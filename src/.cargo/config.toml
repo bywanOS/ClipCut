@@ -1,5 +1,5 @@
 # Where the FFmpeg development build lives is machine configuration, not
-# repository configuration: concat-media links FFmpeg through
+# repository configuration: clipcut-media links FFmpeg through
 # ffmpeg-the-third, which finds it by pkg-config or by FFMPEG_DIR pointing
 # at an unpacked shared build. Set those in your own environment, never
 # here - a machine path committed to this file breaks every other checkout.

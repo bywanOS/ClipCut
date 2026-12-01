@@ -4,8 +4,8 @@
 # Concat for Android (Kotlin + Jetpack Compose)
 
 The native phone app: Compose screens over the Rust engine
-(`src/crates/concat-mobile`). The app edits only through the editor's
-JSON API (`concat-api`), one `EditorApi.call(json)` per request plus an
+(`src/crates/clipcut-mobile`). The app edits only through the editor's
+JSON API (`clipcut-api`), one `EditorApi.call(json)` per request plus an
 events callback, and draws the preview on a SurfaceView through `Preview`.
 
 ## Engine or in-memory stand-in
@@ -18,7 +18,7 @@ Everything in `app/src/main` talks to `engine.EngineBridge`:
   first video. It is used whenever the native bridge is missing or its
   library fails to load.
 - `NativeEngineBridge` (`app/src/native/java`): wraps the generated
-  `uniffi.concat_mobile.EditorApi` / `Preview` / `ApiEvents`.
+  `uniffi.clipcut_mobile.EditorApi` / `Preview` / `ApiEvents`.
 
 `app/build.gradle.kts` adds `src/native/java` to the main source set only
 when `app/src/main/java/uniffi` exists. `build-rust.sh` generates that
@@ -28,7 +28,7 @@ folder, and so does CI's `android-native` job. `EngineFactory` loads
 | `app/src/main/java/uniffi` | What builds | What runs |
 |---|---|---|
 | absent | the fake bridge only | the in-memory engine (the projects screen says so) |
-| present (+ `jniLibs`) | both | the engine; the fake if `libconcat_mobile.so` will not load |
+| present (+ `jniLibs`) | both | the engine; the fake if `libclipcut_mobile.so` will not load |
 
 `BuildConfig.ENGINE_BINDINGS` records which case a build was made in.
 
@@ -45,7 +45,7 @@ folder, and so does CI's `android-native` job. `EngineFactory` loads
 On Windows, set `JAVA_HOME` to Android Studio's `jbr` and point
 `local.properties` at the SDK (`sdk.dir=C:/Users/<you>/AppData/Local/Android/Sdk`).
 
-This is the app that ships as `app.concat.editor`, the Slint app's id, so
+This is the app that ships as `app.clipcut.editor`, the Slint app's id, so
 it installs over it as an update: same key (CI signs a release with the
 repository's), a version code that continues the old numbering (see
 `app/build.gradle.kts`), and the same folders, so projects in recents,
@@ -57,7 +57,7 @@ instead of running on the in-memory stand-in.
 # An emulator on an x86_64 machine, with CI's export check (Smoke.kt):
 ./build-rust.sh release x86_64-linux-android
 ./gradlew :app:assembleRelease -Pabis=x86_64 -Psmoke=true
-../scripts/ci/smoke-android.sh --export ../src/crates/concat-media/fixtures/picture-starts-late.mov \
+../scripts/ci/smoke-android.sh --export ../src/crates/clipcut-media/fixtures/picture-starts-late.mov \
   app/build/outputs/apk/release/app-release.apk
 ```
 
@@ -78,4 +78,4 @@ below, tools along the bottom.
   `media.peaks` through `media/MediaCache.kt`, an in-memory LRU cache; the
   in-memory engine paints stand-ins for both.
 - The projects screen shows the frame and length the editor leaves in each
-  project folder as it closes (`.concat-thumb.png`, `.concat-card.json`).
+  project folder as it closes (`.clipcut-thumb.png`, `.clipcut-card.json`).

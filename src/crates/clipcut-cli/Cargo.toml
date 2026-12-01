@@ -1,0 +1,38 @@
+[package]
+name = "clipcut-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Command line driver for the Concat engine."
+
+# `concat` is the editor window's binary; the driver gets the suffix.
+[[bin]]
+name = "clipcut-cli"
+path = "src/main.rs"
+
+[dependencies]
+clipcut-core.workspace = true
+clipcut-media.workspace = true
+clipcut-render.workspace = true
+# The `api` command: the Concat API over stdin and stdout. The `serve`
+# command: the same on a socket.
+clipcut-api.workspace = true
+clipcut-server.workspace = true
+serde_json.workspace = true
+# `preview` draws one effect's card, as the window does; `check` loads
+# packages and runs their probes.
+clipcut-effects.workspace = true
+clipcut-host.workspace = true
+clipcut-worker.workspace = true
+clap.workspace = true
+# What `api` and `serve` could not load, on standard error with the
+# engine's own lines.
+log = "0.4"
+
+[dev-dependencies]
+# The still the worker tests put on the timeline.
+png = "0.17"
+
+[lints]
+workspace = true

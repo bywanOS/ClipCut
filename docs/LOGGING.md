@@ -25,7 +25,7 @@ Download/Concat). When the last run closed on its own, the next launch says so
 and offers the same.
 
 There is one file per run, named for when the run started
-(`concat-20261111-052233.log`, in UTC). The newest ten are kept. When you report
+(`clipcut-20261111-052233.log`, in UTC). The newest ten are kept. When you report
 a problem, attach the file from the run it happened in. If Concat closed on you,
 that is usually the second newest: the newest is the run you opened to find the
 log.
@@ -42,7 +42,7 @@ more:
 
 ```text
 CONCAT_LOG=debug                       Concat at debug
-CONCAT_LOG=debug,concat_media=trace    and one part of it at trace
+CONCAT_LOG=debug,clipcut_media=trace    and one part of it at trace
 CONCAT_LOG=info,wgpu_core=debug        a library underneath, by name
 CONCAT_LOG=all=debug                   everything, the libraries included
 ```
@@ -51,15 +51,15 @@ CONCAT_LOG=all=debug                   everything, the libraries included
 
 ```text
 Concat log · 2026-11-11 · times are UTC
-05:22:31.004 INFO  build      Concat 0.2.10 · macos-aarch64 · commit 784021e7d9d7 · optimised build  [concat_host::logs, main]
-05:22:31.004 INFO  system     macOS 26.1  [concat_host::logs, main]
-05:22:31.005 INFO  cpu        Apple M5 · 10 threads  [concat_host::logs, main]
-05:22:31.005 INFO  memory     32.00 GB  [concat_host::logs, main]
-05:22:31.369 INFO  gpu        Apple M5 · integrated · Metal  [concat::gpu, main]
-05:22:41.090 INFO  project    opened Trip to Hunza in 212 ms · 3 tracks, 48 clips, 2 m 14 s  [concat::studio::project_files, main]
-05:23:10.551 INFO  captions   done in 43.2 s · 120 captions · small model, 2 m 14 s of sound · load model 1.21 s · find speech 812 ms · transcribe 40.9 s  [concat_speech::transcribe, concat-worker-2]
-05:23:11.900 ERROR gpu        the compositor's device was lost: the driver stopped answering; drawing in software from here  [concat_render::gpu, concat-worker-0]
-05:31:02.118 INFO  log        run ended cleanly after 8 m 31 s  [concat_log, main]
+05:22:31.004 INFO  build      Concat 0.2.10 · macos-aarch64 · commit 784021e7d9d7 · optimised build  [clipcut_host::logs, main]
+05:22:31.004 INFO  system     macOS 26.1  [clipcut_host::logs, main]
+05:22:31.005 INFO  cpu        Apple M5 · 10 threads  [clipcut_host::logs, main]
+05:22:31.005 INFO  memory     32.00 GB  [clipcut_host::logs, main]
+05:22:31.369 INFO  gpu        Apple M5 · integrated · Metal  [clipcut::gpu, main]
+05:22:41.090 INFO  project    opened Trip to Hunza in 212 ms · 3 tracks, 48 clips, 2 m 14 s  [clipcut::studio::project_files, main]
+05:23:10.551 INFO  captions   done in 43.2 s · 120 captions · small model, 2 m 14 s of sound · load model 1.21 s · find speech 812 ms · transcribe 40.9 s  [clipcut_speech::transcribe, clipcut-worker-2]
+05:23:11.900 ERROR gpu        the compositor's device was lost: the driver stopped answering; drawing in software from here  [clipcut_render::gpu, clipcut-worker-0]
+05:31:02.118 INFO  log        run ended cleanly after 8 m 31 s  [clipcut_log, main]
 ```
 
 From the left, a line is **when** it happened, **how bad** it is, **what it is
@@ -96,17 +96,17 @@ library, up to 40 frames each. The screens run on the main thread, listed
 first. Frames in Concat look like this:
 
 ```text
-#06 pc 000000000b739820  libconcat_mobile.so (BuildId: e21abbfd2b1e...)
+#06 pc 000000000b739820  libclipcut_mobile.so (BuildId: e21abbfd2b1e...)
 ```
 
 A frame in Concat's library names the offset after `pc`, and the function
 when the trace's unwinder read it. Every phone build in CI keeps the library
-as the artifact `symbols-concat-<version>-aarch64-linux-android` of its "Build for
+as the artifact `symbols-clipcut-<version>-aarch64-linux-android` of its "Build for
 phones" run, for 90 days. Download the one for the version in the log's
 `build` line, then:
 
 ```sh
-scripts/symbolize-android.sh libconcat_mobile-0.2.13-aarch64-linux-android.so concat-20261115-101500.log
+scripts/symbolize-android.sh libclipcut_mobile-0.2.13-aarch64-linux-android.so clipcut-20261115-101500.log
 ```
 
 It names the function of each Concat frame (the library carries no line
@@ -116,7 +116,7 @@ tables, which the phone build cannot link with in CI's memory), and refuses a li
 ## Writing a line
 
 The log goes through the `log` crate everywhere: `log::info!("export: started")`.
-`concat-log` (in `src/crates/concat-log`) is what is on the other end. Its
+`clipcut-log` (in `src/crates/clipcut-log`) is what is on the other end. Its
 `Op` times a piece of work step by step.
 
 ### What is worth a line
@@ -162,8 +162,8 @@ log::error!("export: stopped at frame {frame} of {frames}: {error}; the file was
 - **Say the thing, then the detail**, joined with ` · `. A reader who stops at
   the first clause should still have the fact.
 - **Numbers carry their unit**, written by the helpers so they read the same
-  everywhere: `concat_log::span(duration)` gives `843 ms`, `1.24 s`, `43.2 s`,
-  `2 m 05 s`; `concat_log::bytes(count)` gives `812 KB`, `41.3 MB`, `2.75 GB`.
+  everywhere: `clipcut_log::span(duration)` gives `843 ms`, `1.24 s`, `43.2 s`,
+  `2 m 05 s`; `clipcut_log::bytes(count)` gives `812 KB`, `41.3 MB`, `2.75 GB`.
   Sizes are `1920x1080`, rates `60 fps`, `48 kHz`.
 - **A warning says what was wanted and what happened instead.** An error says
   what was being done, why it failed (the underlying error, as it came), and
@@ -205,8 +205,8 @@ Add a topic when something new does not fit; keep it one or two short words.
 Anything a person waits for is an `Op`:
 
 ```rust
-let mut op = concat_log::op!("captions");
-op.note(format_args!("{model} model, {} of sound", concat_log::span(length)));
+let mut op = clipcut_log::op!("captions");
+op.note(format_args!("{model} model, {} of sound", clipcut_log::span(length)));
 op.step("load model");
 let model = load(model)?;          // an early return is logged too: "left unfinished"
 op.step("transcribe");

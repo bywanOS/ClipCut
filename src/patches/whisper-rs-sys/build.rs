@@ -502,7 +502,7 @@ fn get_cpp_link_stdlib(target: &str) -> Option<&'static str> {
 // makes hundreds - CMakeFiles, a .tlog per target, the Vulkan backend's
 // shader tool as a build of its own - which put 335 paths and 42,740
 // characters on every dependent crate's rustc command line, past Windows'
-// 32,767, and concat-speech failed to find its own dependencies (E0463).
+// 32,767, and clipcut-speech failed to find its own dependencies (E0463).
 fn add_link_search_path(dir: &std::path::Path) -> std::io::Result<()> {
     if dir.is_dir() {
         let mut libraries = false;

@@ -52,7 +52,7 @@ slower everywhere else (#388). One change, marked `Concat:` in `build.rs`:
   at run time, links the three libraries rather than the static archives,
   and copies the runtime files into the profile directory for `cargo run`.
   With `GGML_CPU_ALL_VARIANTS=ON` the CPU backend is one module per x86_64
-  generation, and ggml loads the best one the CPU can run; concat-speech's
+  generation, and ggml loads the best one the CPU can run; clipcut-speech's
   `cpu_backend` tells it where to look. build-app.yml turns both on for the
   x86_64 Windows and Linux bundles. Unset, the build is the published one.
 
@@ -91,7 +91,7 @@ includes this fix before reapplying it.
 
 wgpu's memory gates refuse a resource once the driver's budget is 95%
 spent and lose the device at 99% (Concat opens every device with them;
-see `MEMORY_BUDGET` in concat-render's gpu.rs). On Vulkan the published
+see `MEMORY_BUDGET` in clipcut-render's gpu.rs). On Vulkan the published
 crate checks the heap of the memory type gpu-allocator *prefers*. For a
 buffer the CPU writes (`MemoryLocation::CpuToGpu`) that is a type both
 device-local and host-visible, which on a card without resizable BAR is

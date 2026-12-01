@@ -200,15 +200,15 @@ jobs:
           set -o pipefail
           status=0
           cargo nextest run --workspace --build-jobs 1 --profile ci \
-            -E 'not package(concat-corpus)' 2>&1 | tee nextest-workspace.log || status=$?
+            -E 'not package(clipcut-corpus)' 2>&1 | tee nextest-workspace.log || status=$?
           mv target/nextest/ci/junit.xml target/nextest/ci/junit-workspace.xml 2>/dev/null || true
           exit "$status"
-      # The corpus (src/corpus, run by concat-corpus): small projects built
+      # The corpus (src/corpus, run by clipcut-corpus): small projects built
       # through the API, exported through the app's own export and checked
       # frame by frame. In a step of its own, so a red corpus and a red
       # unit test are told apart at a glance, with a timeout of its own;
       # it runs whether or not the tests above passed. --workspace and a
-      # filter rather than -p concat-corpus: -p resolves the features of
+      # filter rather than -p clipcut-corpus: -p resolves the features of
       # that one package, and the tree built above would be built again.
       - name: Run the corpus
         if: ${{ !cancelled() && steps.build-tests.outcome == 'success' }}
@@ -220,7 +220,7 @@ jobs:
           set -o pipefail
           status=0
           cargo nextest run --workspace --build-jobs 1 --profile ci \
-            -E 'package(concat-corpus)' 2>&1 | tee nextest-corpus.log || status=$?
+            -E 'package(clipcut-corpus)' 2>&1 | tee nextest-corpus.log || status=$?
           mv target/nextest/ci/junit.xml target/nextest/ci/junit-corpus.xml 2>/dev/null || true
           exit "$status"
       # nextest does not run the examples in the documentation; cargo does.
@@ -408,7 +408,7 @@ jobs:
         working-directory: src
         run: |
           set -o pipefail
-          cargo test -p concat-corpus 2>&1 | tee nextest-corpus.log
+          cargo test -p clipcut-corpus 2>&1 | tee nextest-corpus.log
 
       # Windows: compile, then run, then the one scenario that has hung
       # here on its own. Each step has its own timeout, so a red run says
@@ -443,7 +443,7 @@ jobs:
         run: |
           status=0
           cargo nextest run --workspace --build-jobs 2 --profile ci \
-            -E 'not test(=every_edit_still_exports) and not package(concat-corpus)' 2>&1 | tee nextest-workspace.log || status=$?
+            -E 'not test(=every_edit_still_exports) and not package(clipcut-corpus)' 2>&1 | tee nextest-workspace.log || status=$?
           mv target/nextest/ci/junit.xml target/nextest/ci/junit-workspace.xml 2>/dev/null || true
           exit "$status"
       # What this Windows' AAC encoder does with a sound's start, said in
@@ -456,9 +456,9 @@ jobs:
         shell: bash
         run: |
           status=0
-          cargo nextest run -p concat-media --build-jobs 2 --profile ci --no-capture \
+          cargo nextest run -p clipcut-media --build-jobs 2 --profile ci --no-capture \
             -E 'test(windows_encoder_is_measured)' 2>&1 | tee nextest-encoder.log || status=$?
-          cargo nextest run -p concat-media --build-jobs 2 --profile ci 2>&1 | tee nextest-sound.log || status=$?
+          cargo nextest run -p clipcut-media --build-jobs 2 --profile ci 2>&1 | tee nextest-sound.log || status=$?
           mv target/nextest/ci/junit.xml target/nextest/ci/junit-sound.xml 2>/dev/null || true
           exit "$status"
       # The corpus, as on Linux: its own step and timeout, on WARP, which
@@ -472,7 +472,7 @@ jobs:
         run: |
           status=0
           cargo nextest run --workspace --build-jobs 2 --profile ci \
-            -E 'package(concat-corpus)' 2>&1 | tee nextest-corpus.log || status=$?
+            -E 'package(clipcut-corpus)' 2>&1 | tee nextest-corpus.log || status=$?
           mv target/nextest/ci/junit.xml target/nextest/ci/junit-corpus.xml 2>/dev/null || true
           exit "$status"
       # every_edit_still_exports passes on Linux in under a minute and has
@@ -487,7 +487,7 @@ jobs:
         shell: bash
         run: |
           status=0
-          cargo nextest run -p concat-host --test export --build-jobs 2 --profile ci --no-capture \
+          cargo nextest run -p clipcut-host --test export --build-jobs 2 --profile ci --no-capture \
             -E 'test(=every_edit_still_exports)' 2>&1 | tee nextest-every-edit.log || status=$?
           mv target/nextest/ci/junit.xml target/nextest/ci/junit-every-edit.xml 2>/dev/null || true
           exit "$status"

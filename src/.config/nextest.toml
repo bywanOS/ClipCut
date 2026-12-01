@@ -39,7 +39,7 @@ store-failure-output = true
 filter = "test(=every_edit_still_exports)"
 slow-timeout = { period = "60s", terminate-after = 12 }
 
-# The corpus (concat-corpus) exports through the GPU compositor and the
+# The corpus (clipcut-corpus) exports through the GPU compositor and the
 # platform's encoder, one case a test. One case at a time: side by side
 # on a runner's software adapter they compete for the same cores and the
 # same device, and a slow case then looks like a stuck one. A case is
@@ -52,6 +52,6 @@ slow-timeout = { period = "60s", terminate-after = 12 }
 corpus = { max-threads = 1 }
 
 [[profile.default.overrides]]
-filter = "package(concat-corpus)"
+filter = "package(clipcut-corpus)"
 test-group = "corpus"
 slow-timeout = { period = "120s", terminate-after = 5 }

@@ -101,7 +101,7 @@ env:
   # the last release Microsoft made for them. It serves API 23, which is
   # what ort asks for there, and it is built for macOS 13.4, so it is not
   # linked: the app loads it at first use, and not on an older macOS (see
-  # concat-vision's manifest and onnx.rs, and #333).
+  # clipcut-vision's manifest and onnx.rs, and #333).
   ORT_INTEL_MAC_VERSION: 1.23.2
   # WiX for the Windows .msi, as a dotnet tool, pinned by version.
   WIX_VERSION: 6.0.2
@@ -196,7 +196,7 @@ jobs:
       #   generation - ggml-cpu-x64, -sse42, -sandybridge, -haswell,
       #   -skylakex, -icelake, -alderlake and more - shipped beside the
       #   program. At the first transcription ggml scores each against the
-      #   CPU's CPUID and loads the best it can run (concat-speech's
+      #   CPU's CPUID and loads the best it can run (clipcut-speech's
       #   `cpu_backend`), so a Haswell or a Ryzen gets AVX2 and FMA, and a
       #   Sandy Bridge the AVX kernels it had. The modules are what the
       #   whisper.cpp and llama.cpp projects ship their own x86 builds as.
@@ -217,7 +217,7 @@ jobs:
       # the rest and registers a GPU only where the driver's Vulkan
       # loader is there and a device answers; anywhere else the module
       # does not load, or finds nothing, and whisper runs on the CPU
-      # modules as before (concat-speech's `whisper_gpu` logs which).
+      # modules as before (clipcut-speech's `whisper_gpu` logs which).
       # Temporarily OFF (2026-12-01): ggml's nested vulkan-shaders-gen
       # CMake configure cannot find a C/C++ compiler on the Windows
       # runner, so the Windows build fails (upstream Concat run #10
@@ -654,7 +654,7 @@ jobs:
 
           # ONNX Runtime is never linked at launch: on an Intel Mac it is
           # loaded at first use from Frameworks, under the name the app
-          # looks for (concat-vision's onnx.rs), and on Apple silicon it is
+          # looks for (clipcut-vision's onnx.rs), and on Apple silicon it is
           # inside the binary. A link here is #333 back: the app closing at
           # launch on every macOS older than the runtime.
           if otool -L "$app/Contents/MacOS/clipcut" | grep libonnxruntime ; then
@@ -773,7 +773,7 @@ jobs:
           # the cache satisfied does not run that script again, and the
           # cache does not promise to keep loose files at the top of a
           # profile. In lib/ the rpath finds the libraries and
-          # concat-speech's `cpu_backend` the modules.
+          # clipcut-speech's `cpu_backend` the modules.
           if [ "${{ matrix.ggml }}" = variants ]; then
             # Newest first by time, which find does not sort by; the names
             # are cargo's hashed folders, plain letters and digits.
@@ -1013,7 +1013,7 @@ jobs:
           # (the job's `env` says why), from the bin\ whisper-rs-sys
           # installed them to; see the Linux stage for why not from beside
           # the program. Beside clipcut.exe Windows finds the DLLs and
-          # concat-speech's `cpu_backend` the modules.
+          # clipcut-speech's `cpu_backend` the modules.
           if ("${{ matrix.ggml }}" -eq "variants") {
             $built = Get-ChildItem "src\target\${{ matrix.target }}\app\build\whisper-rs-sys-*\out\bin\ggml-cpu-x64.dll" |
               Sort-Object LastWriteTime -Descending | Select-Object -First 1

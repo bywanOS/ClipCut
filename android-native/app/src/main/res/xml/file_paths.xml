@@ -5,5 +5,5 @@
      gallery, and the log Settings shares. -->
 <paths>
     <cache-path name="exports" path="exports/" />
-    <files-path name="logs" path="app.concat.editor/logs/" />
+    <files-path name="logs" path="app.clipcut.editor/logs/" />
 </paths>

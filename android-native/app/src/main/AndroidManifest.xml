@@ -23,7 +23,7 @@
     </queries>
 
     <application
-        android:name=".ConcatApplication"
+        android:name=".ClipCutApplication"
         android:label="Concat"
         android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar">

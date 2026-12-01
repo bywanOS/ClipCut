@@ -98,7 +98,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     # The app is android-native/: Kotlin and Jetpack Compose over the engine
-    # (crates/concat-mobile) through UniFFI. Gradle's release APK, signed
+    # (crates/clipcut-mobile) through UniFFI. Gradle's release APK, signed
     # with the debug key Gradle makes, then over again with the repository's
     # key on a release.
     env:
@@ -291,11 +291,11 @@ jobs:
           set -euo pipefail
           eval "$(src/scripts/mobile-env.sh "$TARGET")"
           readelf=$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -path '*/bin/llvm-readelf' | head -1)
-          built=src/target/$TARGET/release/libconcat_mobile.so
-          packed=$RUNNER_TEMP/packed-libconcat_mobile.so
-          unzip -p "$APK" 'lib/${{ matrix.android_abi }}/libconcat_mobile.so' > "$packed"
+          built=src/target/$TARGET/release/libclipcut_mobile.so
+          packed=$RUNNER_TEMP/packed-libclipcut_mobile.so
+          unzip -p "$APK" 'lib/${{ matrix.android_abi }}/libclipcut_mobile.so' > "$packed"
           if "$readelf" -S --wide "$packed" | grep -q '\.debug_'; then
-            echo "::error::the APK's libconcat_mobile.so carries debug sections; it would ship larger"
+            echo "::error::the APK's libclipcut_mobile.so carries debug sections; it would ship larger"
             exit 1
           fi
           if ! "$readelf" -S --wide "$built" | grep -q '\.symtab'; then
@@ -312,13 +312,13 @@ jobs:
             exit 1
           fi
           mkdir symbols
-          cp "$built" "symbols/libconcat_mobile-$VERSION-$TARGET.so"
+          cp "$built" "symbols/libclipcut_mobile-$VERSION-$TARGET.so"
           echo "BuildId $(id_of "$built")"
           ls -l symbols "$packed"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.ship
         with:
-          name: symbols-concat-${{ steps.version.outputs.version }}-${{ matrix.target }}
+          name: symbols-clipcut-${{ steps.version.outputs.version }}-${{ matrix.target }}
           path: symbols/*
           retention-days: 90
           if-no-files-found: error
@@ -366,7 +366,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.ship
         with:
-          name: concat-native-android-arm64
+          name: clipcut-native-android-arm64
           path: |
             android-native/app/src/main/jniLibs/arm64-v8a/*.so
             android-native/app/src/main/java/uniffi/**
@@ -392,7 +392,7 @@ jobs:
           ref: ${{ inputs.ref }}
           sparse-checkout: |
             scripts/ci
-            src/crates/concat-media/fixtures
+            src/crates/clipcut-media/fixtures
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         timeout-minutes: 10
         with:
@@ -436,7 +436,7 @@ jobs:
           disable-animations: true
           script: |
             scripts/ci/smoke-android.sh --out smoke-android --wait 60 apk/Concat-*.apk
-            scripts/ci/smoke-android.sh --out smoke-android/export --no-install --export src/crates/concat-media/fixtures/picture-starts-late.mov apk/Concat-*.apk
+            scripts/ci/smoke-android.sh --out smoke-android/export --no-install --export src/crates/clipcut-media/fixtures/picture-starts-late.mov apk/Concat-*.apk
 
       # The log, the screenshot and the rest, pass or fail.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
