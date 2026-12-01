@@ -46,8 +46,8 @@ DisableProgramGroupPage=yes
 LicenseFile=..\..\LICENSE
 OutputDir={#Out}
 OutputBaseFilename=ClipCut-{#Version}-windows-{#Suffix}-setup
-SetupIconFile=..\icons\concat.ico
-UninstallDisplayIcon={app}\concat.ico
+SetupIconFile=..\icons\clipcut.ico
+UninstallDisplayIcon={app}\clipcut.ico
 UninstallDisplayName=ClipCut
 Compression=lzma2/max
 SolidCompression=yes
@@ -106,14 +106,14 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\icons\concat.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\icons\clipcut.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\ClipCut"; Filename: "{app}\clipcut.exe"; IconFilename: "{app}\concat.ico"
+Name: "{autoprograms}\ClipCut"; Filename: "{app}\clipcut.exe"; IconFilename: "{app}\clipcut.ico"
 ; The way in when a graphics driver draws the window as coloured squares:
 ; it turns off Settings > General > Draw on the GPU, which that window hides.
-Name: "{autoprograms}\ClipCut (safe graphics)"; Filename: "{app}\clipcut.exe"; Parameters: "--software"; IconFilename: "{app}\concat.ico"
-Name: "{autodesktop}\ClipCut"; Filename: "{app}\clipcut.exe"; IconFilename: "{app}\concat.ico"; Tasks: desktopicon
+Name: "{autoprograms}\ClipCut (safe graphics)"; Filename: "{app}\clipcut.exe"; Parameters: "--software"; IconFilename: "{app}\clipcut.ico"
+Name: "{autodesktop}\ClipCut"; Filename: "{app}\clipcut.exe"; IconFilename: "{app}\clipcut.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\clipcut.exe"; Description: "{cm:LaunchProgram,ClipCut}"; Flags: nowait postinstall skipifsilent
