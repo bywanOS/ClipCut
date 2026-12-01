@@ -319,6 +319,22 @@ pub enum Request {
         #[serde(default)]
         height: Option<u32>,
     },
+    /// Downloads one segment of a video, as a job: [`Event::ClipProgress`]
+    /// as it goes, ending in [`Event::ClipDone`] with the downloaded file
+    /// or [`Event::ClipFailed`]. This is the first step of Auto Clip: the
+    /// segment is what the later steps (transcribe, track, build) work on.
+    /// Nothing is placed on a timeline yet.
+    #[serde(rename = "clip.auto")]
+    ClipAuto {
+        /// The video's URL.
+        url: String,
+        /// Where the segment starts, "mm:ss" or "hh:mm:ss".
+        start: String,
+        /// Where the segment ends, "mm:ss" or "hh:mm:ss".
+        end: String,
+        /// The file to write the segment to.
+        output: String,
+    },
     /// Where each title and shape is drawn, as the painter measured it:
     /// what a transform box is drawn from, so it sits on the words rather
     /// than on a guess at them. Sizes are before the clip's own scale.
@@ -1148,6 +1164,40 @@ pub enum Event {
         /// went wrong.
         error: ApiError,
     },
+    /// An Auto Clip job moved on.
+    #[serde(rename = "clip.progress")]
+    ClipProgress {
+        /// The job.
+        job: String,
+        /// The file the job will write.
+        path: String,
+        /// "download" for now; later "transcribe", "track", "project".
+        stage: String,
+        /// How far the job is, `0..=1`.
+        fraction: f32,
+    },
+    /// An Auto Clip job finished: the downloaded segment, ready for the
+    /// next steps. The job is over.
+    #[serde(rename = "clip.done")]
+    ClipDone {
+        /// The job.
+        job: String,
+        /// The file the job wrote.
+        path: String,
+        /// The downloaded segment.
+        output: String,
+    },
+    /// An Auto Clip job did not finish. The job is over.
+    #[serde(rename = "clip.failed")]
+    ClipFailed {
+        /// The job.
+        job: String,
+        /// The file the job was writing.
+        path: String,
+        /// Why: [`ErrorCode::Cancelled`] when asked to stop, otherwise what
+        /// went wrong.
+        error: ApiError,
+    },
     /// A model's download moved on.
     #[serde(rename = "models.progress")]
     ModelsProgress {
@@ -1278,6 +1328,9 @@ impl Event {
             | Event::CaptionsProgress { job, .. }
             | Event::CaptionsDone { job, .. }
             | Event::CaptionsFailed { job, .. }
+            | Event::ClipProgress { job, .. }
+            | Event::ClipDone { job, .. }
+            | Event::ClipFailed { job, .. }
             | Event::ModelsProgress { job, .. }
             | Event::ModelsDone { job, .. }
             | Event::ModelsFailed { job, .. }
