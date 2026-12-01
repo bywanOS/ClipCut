@@ -14,8 +14,5 @@ license = "AGPL-3.0-or-later"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tract-onnx = "0.22"
-# Resolver pin (see src/Cargo.toml): prettyplease 0.3 (syn 3), so bindgen
-# 0.73.2 and prettyplease share one syn and the pair cannot split (E0277).
-prettyplease.workspace = true
 
 [dev-dependencies]

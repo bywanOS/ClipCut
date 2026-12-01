@@ -2,9 +2,9 @@
 resolver = "3"
 members = ["crates/*"]
 # concat-clip is wired in now (clip.auto, download step). The exclusion is
-# gone; the prettyplease pin below keeps bindgen 0.73.2 on the same syn as
-# prettyplease, so re-resolving the lock to add tract-onnx cannot split the
-# pair across syn 2 and syn 3 again (E0277, Build app #1 and #8).
+# gone; bindgen 0.73.2 is vendor-patched below (patches/bindgen) so its syn
+# and prettyplease cannot split across syn 2 and syn 3 again (E0277, Build
+# app #1, #8 and #9).
 
 [workspace.package]
 version = "0.2.13"
@@ -34,15 +34,6 @@ concat-doc = { path = "crates/concat-doc" }
 concat-import = { path = "crates/concat-import" }
 clipcut = { path = "crates/concat" }
 concat-clip = { path = "crates/concat-clip" }
-
-# Resolver pin for bindgen 0.73.2 (see the note above): prettyplease 0.3,
-# which uses syn 3. bindgen allows syn >=2, <4 and prettyplease <0.4, so
-# on re-resolution it unifies onto syn 3 — the version 22 crates in the
-# graph already require. Pinning syn 2 instead (Build #8) did not work:
-# cargo still gave bindgen syn 3 while prettyplease 0.2 kept syn 2, and
-# the pair split again (E0277). concat-clip depends on prettyplease, so
-# this pin bites on the whole graph.
-prettyplease = "=0.3.0"
 
 # float_roundtrip: every number a save writes is read back as the same
 # number. Without it the parser is faster and a last digit off for about
@@ -210,3 +201,12 @@ whisper-rs-sys = { path = "patches/whisper-rs-sys" }
 # longer loses the device (#746; see patches/README.md). 30.0.1 exactly;
 # bump it with wgpu, re-applying the change.
 wgpu-hal = { path = "patches/wgpu-hal" }
+# bindgen, as published, with its syn and prettyplease pinned to the pair
+# it was locked to (syn 2.0.119, prettyplease 0.2.37). Upstream allows syn
+# >=2, <4 and prettyplease <0.4, so on re-resolution cargo gave bindgen syn
+# 3 while prettyplease stayed 0.2 and the pair split (E0277, Build app #1,
+# #8, #9). Workspace pins cannot force bindgen's own choice: bindgen 0.72.1
+# (ffmpeg-sys, whisper-rs-sys) keeps prettyplease 0.2 in the graph, so the
+# resolver keeps 0.2 for bindgen 0.73.2 too. 0.73.2 exactly; bump it with
+# skia-bindings, re-applying the pins (see patches/README.md).
+bindgen = { path = "patches/bindgen" }

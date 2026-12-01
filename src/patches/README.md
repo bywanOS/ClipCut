@@ -117,3 +117,14 @@ Textures, buffers the GPU alone uses, readback buffers and Direct3D 12 are
 gated exactly as published. Nothing else differs from the published crate;
 `Cargo.lock` and the registry metadata files are left out. Drop the copy
 once wgpu's own gate follows the allocator's fallback.
+
+## bindgen 0.73.2
+
+The published manifest ranges `syn` as `>=2, <4` and `prettyplease` as
+`>=0.2.7, <0.4`; this copy pins both in its `Cargo.toml` so the build
+stays on the syn 2 / prettyplease 0.2 line (E0277, Build app #1/#8/#9):
+
+- `syn`: `version = "=2.0.119"`.
+- `prettyplease`: `version = "=0.2.37"`.
+
+Nothing else differs from the published crate.
