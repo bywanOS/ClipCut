@@ -1,13 +1,10 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
-# concat-clip is excluded for now: it is not wired into the app yet, and
-# its dependency (tract-onnx) is not in Cargo.lock. Letting cargo re-resolve
-# the lock to add it breaks bindgen 0.73.2: its syn/prettyplease pair splits
-# across syn 2 and syn 3 and the build dies with E0277 (Build app #1).
-# Remove this exclusion when concat-clip is wired in, after regenerating
-# Cargo.lock with `cargo update` on a machine with the Rust toolchain.
-exclude = ["crates/concat-clip"]
+# concat-clip is wired in now (clip.auto, download step). The exclusion is
+# gone; instead the syn/prettyplease pins below keep bindgen 0.73.2 on the
+# pair it was locked to, so re-resolving the lock to add tract-onnx cannot
+# split it across syn 2 and syn 3 again (E0277, Build app #1).
 
 [workspace.package]
 version = "0.2.13"
@@ -36,6 +33,13 @@ concat-worker = { path = "crates/concat-worker" }
 concat-doc = { path = "crates/concat-doc" }
 concat-import = { path = "crates/concat-import" }
 clipcut = { path = "crates/concat" }
+concat-clip = { path = "crates/concat-clip" }
+
+# Resolver pins for bindgen 0.73.2 (see the note above): keep it on the
+# syn 2 / prettyplease 0.2 pair it was locked to. concat-clip depends on
+# both, so the pins bite on the whole graph.
+syn = "=2.0.119"
+prettyplease = "=0.2.37"
 
 # float_roundtrip: every number a save writes is read back as the same
 # number. Without it the parser is faster and a last digit off for about

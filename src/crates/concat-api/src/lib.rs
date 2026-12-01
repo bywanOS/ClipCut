@@ -535,6 +535,14 @@ impl Api {
             } => Ok(Reply::Started(
                 self.transcribe(&path, &clip_id, model, language)?,
             )),
+            Request::ClipAuto {
+                url,
+                start,
+                end,
+                output,
+            } => Ok(Reply::Started(
+                self.clip_auto(&url, &start, &end, &output)?,
+            )),
             Request::CaptionsPlace {
                 path,
                 clip_id,
@@ -1242,6 +1250,73 @@ impl Api {
                     job,
                     path: project_path,
                     error: halt_error(halt, "The transcription was cancelled"),
+                },
+            }
+        })
+    }
+
+    /// [`Request::ClipAuto`]: downloads one segment of a video with yt-dlp,
+    /// as a job: [`Event::ClipProgress`] as it goes, ending in
+    /// [`Event::ClipDone`] with the downloaded file or
+    /// [`Event::ClipFailed`]. The first step of Auto Clip; transcription,
+    /// face tracking and the project builder come next.
+    fn clip_auto(
+        &mut self,
+        url: &str,
+        start: &str,
+        end: &str,
+        output: &str,
+    ) -> Result<Started, ApiError> {
+        if url.trim().is_empty() {
+            return Err(ApiError::invalid("the video URL is empty".to_owned()));
+        }
+        if start.trim().is_empty() || end.trim().is_empty() {
+            return Err(ApiError::invalid(
+                "the segment needs a start and an end time (mm:ss)".to_owned(),
+            ));
+        }
+        if output.trim().is_empty() {
+            return Err(ApiError::invalid("the segment needs an output file".to_owned()));
+        }
+        let started = Started {
+            job: self.jobs.mint(),
+            path: output.to_owned(),
+            output: output.to_owned(),
+        };
+        let job = started.job.clone();
+        let url = url.to_owned();
+        let start = start.to_owned();
+        let end = end.to_owned();
+        let output_path = std::path::PathBuf::from(output);
+        let events = Arc::clone(&self.events);
+        self.background(started, "clip", move || {
+            let events = Arc::clone(&events);
+            let (job, path) = (job.clone(), output_path.to_string_lossy().into_owned());
+            events(Event::ClipProgress {
+                job: job.clone(),
+                path: path.clone(),
+                stage: "download".to_owned(),
+                fraction: 0.0,
+            });
+            let outcome = concat_clip::download::download_youtube_segment(
+                &url,
+                &start,
+                &end,
+                &output_path,
+                std::path::Path::new("yt-dlp"),
+                std::path::Path::new("ffmpeg"),
+                |_| {},
+            );
+            match outcome {
+                Ok(()) => Event::ClipDone {
+                    job,
+                    path,
+                    output: output_path.to_string_lossy().into_owned(),
+                },
+                Err(message) => Event::ClipFailed {
+                    job,
+                    path,
+                    error: ApiError::failed(message),
                 },
             }
         })
