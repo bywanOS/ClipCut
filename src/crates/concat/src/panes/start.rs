@@ -98,7 +98,7 @@ pub fn shown<'a>(
 /// the same site as [`HOME`], under its own paths.
 const SITE: &str = "https://concatapp.com";
 /// Concat's home on the web: its library and its forum.
-const HOME: &str = "https://concatapp.com/";
+const HOME: &str = "https://github.com/bywanOS/ClipCut";
 /// The repository: the code, the issues, the releases.
 pub const REPOSITORY: &str = "https://github.com/jub0t/Concat";
 
