@@ -218,7 +218,12 @@ jobs:
       # loader is there and a device answers; anywhere else the module
       # does not load, or finds nothing, and whisper runs on the CPU
       # modules as before (concat-speech's `whisper_gpu` logs which).
-      GGML_VULKAN: ${{ matrix.platform == 'windows' && matrix.ggml == 'variants' && 'ON' || 'OFF' }}
+       # Temporarily OFF (2026-12-01): ggml's nested vulkan-shaders-gen
+       # CMake configure cannot find a C/C++ compiler on the Windows
+       # runner, so the Windows build fails (upstream Concat run #10
+       # fails the same way). Whisper still runs on the CPU modules.
+       # Revert to the expression above once upstream fixes it.
+       GGML_VULKAN: "OFF"
       GGML_CPU_ALL_VARIANTS: ${{ matrix.ggml == 'variants' && 'ON' || 'OFF' }}
       GGML_AVX2: ${{ matrix.ggml == 'haswell' && 'ON' || 'OFF' }}
       GGML_FMA: ${{ matrix.ggml == 'haswell' && 'ON' || 'OFF' }}
@@ -1018,7 +1023,7 @@ jobs:
             foreach ($module in "x64", "sandybridge", "haswell") {
               if (-not (Test-Path "$dir\ggml-cpu-$module.dll")) { throw "ggml-cpu-$module.dll is missing from the build" }
             }
-            if (-not (Test-Path "$dir\ggml-vulkan.dll")) { throw "ggml-vulkan.dll is missing from the build" }
+            if ($env:GGML_VULKAN -eq "ON" -and -not (Test-Path "$dir\ggml-vulkan.dll")) { throw "ggml-vulkan.dll is missing from the build" }
           }
           Copy-Item LICENSE, THIRD_PARTY_NOTICES.md $dir
           # The Visual C++ runtime DLLs anything in the folder imports, from
