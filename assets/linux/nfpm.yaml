@@ -1,25 +1,25 @@
-# Concat's Linux packages: one description for the .deb and the .rpm.
+# ClipCut's Linux packages: one description for the .deb and the .rpm.
 #
 # Built by build-app.yml with nfpm from the staged folder the AppImage is
 # also made of, so every Linux bundle ships the same files. The program lives
-# whole under /opt/concat - the binary finds its libraries in lib/ beside
+# whole under /opt/clipcut - the binary finds its libraries in lib/ beside
 # itself, by rpath, and nothing else on the system has to line up - with
 # a launcher on the path, a desktop entry and an icon where the desktop
 # looks for them. The version and architecture are handed in as
 # environment; the files are named relative to the staged folder, which
 # is where nfpm is run from:
 #
-#   cd stage/Concat-0.2.13-linux-x86_64
+#   cd stage/ClipCut-0.2.13-linux-x86_64
 #   VERSION=0.2.13 NFPM_ARCH=amd64 nfpm package -f ../../assets/linux/nfpm.yaml -p deb -t ..
-name: concat
+name: clipcut
 arch: ${NFPM_ARCH}
 platform: linux
 version: ${VERSION}
 section: video
 priority: optional
 maintainer: Concat contributors <jub0trd@gmail.com>
-vendor: Concat contributors
-homepage: https://github.com/jub0t/Concat
+vendor: ClipCut contributors
+homepage: https://github.com/bywanOS/ClipCut
 license: AGPL-3.0-or-later
 description: |
   Free and open source video editor.
@@ -27,24 +27,24 @@ description: |
   with FFmpeg underneath and hardware-accelerated preview and export.
 
 contents:
-  - src: concat
-    dst: /opt/concat/concat
+  - src: clipcut
+    dst: /opt/clipcut/clipcut
     file_info:
       mode: 0755
   - src: lib/*
     dst: /opt/concat/lib/
-  - src: pkg/concat
-    dst: /usr/bin/concat
+  - src: pkg/clipcut
+    dst: /usr/bin/clipcut
     file_info:
       mode: 0755
-  - src: pkg/concat.desktop
-    dst: /usr/share/applications/concat.desktop
-  - src: concat.png
-    dst: /usr/share/icons/hicolor/256x256/apps/concat.png
+  - src: pkg/clipcut.desktop
+    dst: /usr/share/applications/clipcut.desktop
+  - src: clipcut.png
+    dst: /usr/share/icons/hicolor/256x256/apps/clipcut.png
   - src: LICENSE
-    dst: /usr/share/doc/concat/LICENSE
+    dst: /usr/share/doc/clipcut/LICENSE
   - src: THIRD_PARTY_NOTICES.md
-    dst: /usr/share/doc/concat/THIRD_PARTY_NOTICES.md
+    dst: /usr/share/doc/clipcut/THIRD_PARTY_NOTICES.md
 
 # What the binary loads from the system rather than from lib/: the
 # toolkit the file dialogs use, sound, fonts and OpenGL. Named as each
