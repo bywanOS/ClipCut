@@ -24,7 +24,7 @@ fn main() -> Result<(), slint::PlatformError> {
     // with no standard output - is not a reason to panic.
     if launch == Ok(Launch::Version) {
         use std::io::Write;
-        let _ = writeln!(std::io::stdout(), "concat {}", env!("CARGO_PKG_VERSION"));
+        let _ = writeln!(std::io::stdout(), "clipcut {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
     // The API's contract, for a client generator or the docs: no log, no
@@ -97,7 +97,7 @@ fn main() -> Result<(), slint::PlatformError> {
             }
         }
         let served = concat_mcp::run(mode).map_err(|error| {
-            log::error!("api: the MCP server for an agent stopped: {error}; Concat exits");
+            log::error!("api: the MCP server for an agent stopped: {error}; ClipCut exits");
             slint::PlatformError::Other(error)
         });
         log::logger().flush();
@@ -105,28 +105,28 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     // A desktop's console is its standard error, which a packaged build
     // has wired to nowhere; hence the file underneath it.
-    concat::open_logging(None);
+    clipcut::open_logging(None);
     // A failure here is the one this binary would otherwise swallow: with
     // no console, the runtime's "Error: ..." on standard error is lost.
     // https://github.com/jub0t/Concat/issues/135
     let launch = launch
         .map_err(slint::PlatformError::Other)
-        .inspect_err(concat::report_startup_failure)?;
+        .inspect_err(clipcut::report_startup_failure)?;
     match launch {
         Launch::Normal(project) => {
-            concat::run_with_project(project).inspect_err(concat::report_startup_failure)
+            clipcut::run_with_project(project).inspect_err(clipcut::report_startup_failure)
         }
         Launch::Software => {
-            concat::draw_in_software();
-            concat::run_with_project(None).inspect_err(concat::report_startup_failure)
+            clipcut::draw_in_software();
+            clipcut::run_with_project(None).inspect_err(clipcut::report_startup_failure)
         }
         // Logged and returned, never put up in a dialog: a smoke run is a
         // machine's, and a modal box with nobody to press OK would hang it
         // rather than fail it. Returning the error exits non-zero.
-        Launch::Smoke => concat::smoke().inspect_err(|error| {
+        Launch::Smoke => clipcut::smoke().inspect_err(|error| {
             log::error!("smoke: could not start: {error}");
         }),
-        Launch::SmokeExport(clip) => concat::smoke_export(clip).inspect_err(|error| {
+        Launch::SmokeExport(clip) => clipcut::smoke_export(clip).inspect_err(|error| {
             log::error!("smoke: could not start: {error}");
         }),
         // Answered above, before the log was opened.
