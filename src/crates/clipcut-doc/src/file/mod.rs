@@ -151,6 +151,10 @@ use out::{Obj, Out};
 /// The key the file starts with, and what says it is a project's.
 pub const MARKER: &str = "clipcut-project";
 
+/// The marker a project saved by Concat carries. ClipCut still opens
+/// those projects; on write they carry the new marker.
+const LEGACY_MARKER: &str = "concat-project";
+
 /// The edition of the format this build reads and writes.
 pub const EDITION: u64 = 1;
 
@@ -216,7 +220,7 @@ impl fmt::Display for Refused {
         match self {
             Refused::NotText => f.write_str("this is not a Concat project: it is not text"),
             Refused::NotJson(why) => write!(f, "this project's file is damaged: {why}"),
-            Refused::NotAProject => f.write_str("this is not a Concat project"),
+            Refused::NotAProject => f.write_str("this is not a ClipCut project"),
             Refused::Earlier => f.write_str(
                 "this project was saved by an earlier Concat, whose projects this one does not open",
             ),
@@ -445,7 +449,7 @@ pub fn read(bytes: &[u8]) -> Result<Opened, Refused> {
     let text = std::str::from_utf8(bytes).map_err(|_| Refused::NotText)?;
     let top = json::parse(text).map_err(|error| Refused::NotJson(error.to_string()))?;
     let object = top.object().ok_or(Refused::NotAProject)?;
-    match object.get(MARKER) {
+    match object.get(MARKER).or_else(|| object.get(LEGACY_MARKER)) {
         None if object.get("concat").and_then(Node::str).is_some()
             && object.get("version").is_some() =>
         {
@@ -512,7 +516,7 @@ impl<'n, 'a> Reading<'n, 'a> {
         let mut parts = Parts::default();
         let (residual, derived) = record(top, &mut self.cx, |key, node, _| {
             match key {
-                MARKER => {}
+                MARKER | LEGACY_MARKER => {}
                 "mint" => parts.mint = Some(node),
                 "view" => parts.view = Some(node),
                 "cover" => parts.cover = Some(node),

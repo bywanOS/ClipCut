@@ -130,19 +130,19 @@ pub(crate) fn topic<'a>(target: &'a str, body: &'a str) -> (&'a str, &'a str) {
 }
 
 /// One word for where a line came from: the module's own name for one of
-/// Concat's (`clipcut_media::hardware` is `hardware`, `clipcut_export` is
+/// ClipCut's (`clipcut_media::hardware` is `hardware`, `clipcut_export` is
 /// `export`), and the crate for anything else (`wgpu_hal::dx12` is
 /// `wgpu_hal`), since a library's module names mean nothing to the reader.
 fn place(target: &str) -> &str {
-    if !target.starts_with("concat") {
-        return target.split("::").next().unwrap_or(target);
+    if target.starts_with("clipcut") || target.starts_with("concat") {
+        let last = target.rsplit("::").next().unwrap_or(target);
+        return match last.strip_prefix("clipcut_") {
+            Some(part) => part,
+            None if last == "clipcut" || last == "concat" => "app",
+            None => last,
+        };
     }
-    let last = target.rsplit("::").next().unwrap_or(target);
-    match last.strip_prefix("clipcut_") {
-        Some(part) => part,
-        None if last == "concat" => "app",
-        None => last,
-    }
+    target.split("::").next().unwrap_or(target)
 }
 
 /// A colour for a topic, the same one every time: a part of the app is

@@ -11,8 +11,11 @@
 use std::path::Path;
 use tract_onnx::prelude::*;
 
+/// A runnable YuNet model, named because the plan type is long.
+type FaceModel = SimplePlan<TypedFact, Box<dyn TypedOp>, Graph<TypedFact, Box<dyn TypedOp>>>;
+
 pub struct FaceDetector {
-    model: SimplePlan<TypedFact, Box<dyn TypedOp>, Graph<TypedFact, Box<dyn TypedOp>>>,
+    model: FaceModel,
     input_width: u32,
     input_height: u32,
 }
@@ -25,7 +28,7 @@ impl FaceDetector {
         let model = tract_onnx::onnx()
             .model_for_path(model_path)
             .map_err(|e| format!("Failed to load ONNX model: {}", e))?
-            .with_input_fact(0, f32::fact(&[1, 3, h, w]).into())
+            .with_input_fact(0, f32::fact([1, 3, h, w]).into())
             .map_err(|e| format!("Failed to set input fact: {}", e))?
             .into_optimized()
             .map_err(|e| format!("Failed to optimize model: {}", e))?
@@ -130,8 +133,8 @@ impl FaceDetector {
                 let c_stride = (dest_h * dest_w) as usize;
                 let offset = (dy * dest_w + dx) as usize;
                 // YuNet ONNX expects BGR float32
-                tensor_data[0 * c_stride + offset] = b;
-                tensor_data[1 * c_stride + offset] = g;
+                tensor_data[offset] = b;
+                tensor_data[c_stride + offset] = g;
                 tensor_data[2 * c_stride + offset] = r;
             }
         }
@@ -152,7 +155,7 @@ impl POVTracker {
     pub fn new(frame_w: u32, frame_h: u32, alpha: f32) -> Self {
         // Target 9:16 vertical crop width (even number)
         let mut target_w = (frame_h * 9) / 16;
-        if target_w % 2 != 0 {
+        if !target_w.is_multiple_of(2) {
             target_w += 1;
         }
         let default_x = (frame_w as f32 - target_w as f32) / 2.0;
@@ -180,7 +183,7 @@ impl POVTracker {
 
         let final_x = self.current_x.round() as u32;
         // Pastikan genap buat FFmpeg
-        if final_x % 2 != 0 {
+        if !final_x.is_multiple_of(2) {
             final_x.saturating_sub(1)
         } else {
             final_x

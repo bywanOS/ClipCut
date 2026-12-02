@@ -284,10 +284,7 @@ impl Logger {
             day: Some(clock::day(at)),
         };
         if let Some(file) = &mut state.file {
-            file.write(&format!(
-                "Concat log · {} · times are UTC\n",
-                clock::date(at)
-            ));
+            file.write(&format!("---- {} · times are UTC ----\n", clock::date(at)));
         }
         Logger {
             filter,
@@ -581,7 +578,7 @@ mod tests {
         // No flush, no end: the file already has it.
         let text = read(&logger);
         assert!(
-            text.starts_with("Concat log · 2024-09-14 · times are UTC\n"),
+            text.starts_with("---- 2024-09-14 · times are UTC ----\n"),
             "{text}"
         );
         // The file was opened as if on another day, so the day is said

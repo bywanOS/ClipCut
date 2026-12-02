@@ -87,6 +87,11 @@ impl Console {
                 .name("concat log console".to_owned())
                 .spawn(move || {
                     for text in queued {
+                        let _ = sink.write_all(text.as_bytes());
+                        let _ = sink.flush();
+                        // The count follows the line it follows: a reader that was
+                        // away still sees the first line first, and the lines that
+                        // were not shown after it.
                         let dropped = shared.dropped.swap(0, Ordering::Relaxed);
                         if dropped > 0 {
                             let _ = writeln!(
@@ -95,8 +100,6 @@ impl Console {
                                 if dropped == 1 { "" } else { "s" }
                             );
                         }
-                        let _ = sink.write_all(text.as_bytes());
-                        let _ = sink.flush();
                         shared.written();
                     }
                 })

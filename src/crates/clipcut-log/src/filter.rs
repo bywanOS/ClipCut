@@ -23,7 +23,7 @@ use log::LevelFilter;
 /// What a run writes down; see the module.
 #[derive(Debug)]
 pub struct Filter {
-    /// Concat's own crates. The one level that changes while a run goes
+    /// ClipCut's own crates. The one level that changes while a run goes
     /// on - Settings has a picker for it - hence the atomic.
     own: AtomicUsize,
     /// Every other crate.
@@ -31,7 +31,7 @@ pub struct Filter {
     /// Exceptions, longest module path first, so the most exact one that
     /// matches is the one that decides.
     rules: Vec<(String, LevelFilter)>,
-    /// Whether a level for Concat's crates was named outright, which is
+    /// Whether a level for ClipCut's crates was named outright, which is
     /// what makes a run's environment outrank the remembered setting.
     named: bool,
 }
@@ -127,9 +127,9 @@ impl Filter {
     }
 }
 
-/// Whether a target is one of Concat's own crates.
+/// Whether a target is one of ClipCut's own crates.
 fn own(target: &str) -> bool {
-    target.starts_with("concat")
+    target.starts_with("clipcut") || target.starts_with("concat")
 }
 
 /// Whether `target` is `module` or a module inside it: `wgpu` covers
