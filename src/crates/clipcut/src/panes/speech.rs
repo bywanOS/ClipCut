@@ -709,7 +709,7 @@ impl SpeechPane {
                     })
                     .flatten()
                     .and_then(|program| {
-                        clipcut_speech::apart::speak(&program, &dirs, &request, report.clone())
+                        clipcut_speech::apart::speak(&program, &dirs, &request, report)
                     }) {
                     Some(spoken) => spoken?,
                     None => speech.speak(&dirs, &request, report)?,
