@@ -21,3 +21,7 @@ tempfile = "3"
 
 [lints]
 workspace = true
+
+[[bin]]
+name = "clipcut-mcp"
+path = "src/bin/clipcut-mcp.rs"

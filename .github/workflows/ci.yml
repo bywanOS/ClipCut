@@ -162,14 +162,14 @@ jobs:
         working-directory: src
         run: |
           set -o pipefail
-          cargo clippy --workspace --exclude concat --all-targets -- -D warnings 2>&1 | tee clippy.log
+          cargo clippy --workspace --exclude clipcut --all-targets -- -D warnings 2>&1 | tee clippy.log
       - name: Clippy (the window)
         if: ${{ !cancelled() }}
         timeout-minutes: 30
         working-directory: src
         run: |
           set -o pipefail
-          cargo clippy -p concat --lib --profile test -- -D warnings 2>&1 | tee clippy-window.log
+          cargo clippy -p clipcut --lib --profile test -- -D warnings 2>&1 | tee clippy-window.log
       # The tests are compiled in a step of their own, so a slow compile
       # and a slow test are told apart by which step ran out of time. One
       # job at a time and no debug info, to stay inside the runner's
@@ -390,15 +390,15 @@ jobs:
         working-directory: src
         run: |
           set -o pipefail
-          cargo check --workspace --exclude concat --all-targets 2>&1 | tee check.log
-          cargo check -p concat --bins 2>&1 | tee -a check.log
+          cargo check --workspace --exclude clipcut --all-targets 2>&1 | tee check.log
+          cargo check -p clipcut --bins 2>&1 | tee -a check.log
       - name: Check the window's tests
         if: runner.os != 'Windows' && matrix.verb == 'Compiles'
         timeout-minutes: 30
         working-directory: src
         run: |
           set -o pipefail
-          cargo check -p concat --lib --profile test 2>&1 | tee check-window.log
+          cargo check -p clipcut --lib --profile test 2>&1 | tee check-window.log
 
       # By the package, with cargo's own runner: nothing else is built in
       # this job, so there is no workspace build for it to disagree with.
@@ -422,8 +422,8 @@ jobs:
       # memory", run 42918745880). So everything but the libraries' unit
       # tests is built first (the window's library among it, once), then
       # the unit tests, when the window's are the only build of the UI
-      # left. Both select the whole workspace: -p concat or --exclude
-      # concat would resolve other features, and the run below would
+      # left. Both select the whole workspace: -p clipcut or --exclude
+      # clipcut would resolve other features, and the run below would
       # build both again, side by side.
       - name: Build the tests (Windows)
         id: build-tests
