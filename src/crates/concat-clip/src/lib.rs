@@ -12,6 +12,7 @@
 
 pub mod download;
 pub mod face;
+pub mod transcribe;
 
 use std::path::PathBuf;
 
@@ -24,8 +25,7 @@ pub struct AutoClipRequest {
     pub is_pov: bool,
     /// Smoothing POVTracker, 0.05 = halus / cinematic (default Klipku).
     pub alpha: f32,
-    /// "small" (cepat) atau "turbo" (akurat, Bahasa Indonesia).
-    /// Lihat config/models.toml — folder HF, bukan file ggml.
+    /// Model id selected in Settings > Transcriber, e.g. "small".
     pub whisper_model: String,
     pub channel_name: Option<String>,
     /// Folder project Concat yang akan dibuat.

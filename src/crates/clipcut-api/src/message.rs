@@ -319,11 +319,11 @@ pub enum Request {
         #[serde(default)]
         height: Option<u32>,
     },
-    /// Downloads one segment of a video, as a job: [`Event::ClipProgress`]
-    /// as it goes, ending in [`Event::ClipDone`] with the downloaded file
-    /// or [`Event::ClipFailed`]. This is the first step of Auto Clip: the
-    /// segment is what the later steps (transcribe, track, build) work on.
-    /// Nothing is placed on a timeline yet.
+    /// Downloads and transcribes one video segment, as a job:
+    /// [`Event::ClipProgress`] reports the download and transcription,
+    /// ending in [`Event::ClipDone`] with the segment, adjacent SRT path,
+    /// and caption count, or [`Event::ClipFailed`]. Nothing is placed on a
+    /// timeline yet.
     #[serde(rename = "clip.auto")]
     ClipAuto {
         /// The video's URL.
@@ -1171,13 +1171,13 @@ pub enum Event {
         job: String,
         /// The file the job will write.
         path: String,
-        /// "download" for now; later "transcribe", "track", "project".
+        /// "download", "transcribe", or "done".
         stage: String,
         /// How far the job is, `0..=1`.
         fraction: f32,
     },
-    /// An Auto Clip job finished: the downloaded segment, ready for the
-    /// next steps. The job is over.
+    /// An Auto Clip job finished: the downloaded segment and its SRT
+    /// captions, ready for the next steps. The job is over.
     #[serde(rename = "clip.done")]
     ClipDone {
         /// The job.
@@ -1186,6 +1186,10 @@ pub enum Event {
         path: String,
         /// The downloaded segment.
         output: String,
+        /// Captions written to the adjacent SRT file.
+        captions: String,
+        /// Number of caption cues written.
+        caption_count: usize,
     },
     /// An Auto Clip job did not finish. The job is over.
     #[serde(rename = "clip.failed")]

@@ -1253,11 +1253,8 @@ impl Api {
         })
     }
 
-    /// [`Request::ClipAuto`]: downloads one segment of a video with yt-dlp,
-    /// as a job: [`Event::ClipProgress`] as it goes, ending in
-    /// [`Event::ClipDone`] with the downloaded file or
-    /// [`Event::ClipFailed`]. The first step of Auto Clip; transcription,
-    /// face tracking and the project builder come next.
+    /// [`Request::ClipAuto`]: downloads and transcribes one video segment,
+    /// ending with the segment and its adjacent SRT captions.
     fn clip_auto(
         &mut self,
         url: &str,
@@ -1288,6 +1285,8 @@ impl Api {
         let start = start.to_owned();
         let end = end.to_owned();
         let output_path = std::path::PathBuf::from(output);
+        let dirs = self.dirs.clone();
+        let transcriber = Arc::clone(&self.transcriber);
         let events = Arc::clone(&self.events);
         self.background(started, "clip", move || {
             let events = Arc::clone(&events);
@@ -1307,12 +1306,71 @@ impl Api {
                 std::path::Path::new("ffmpeg"),
                 |_| {},
             );
-            match outcome {
-                Ok(()) => Event::ClipDone {
+            if let Err(message) = outcome {
+                return Event::ClipFailed {
                     job,
                     path,
-                    output: output_path.to_string_lossy().into_owned(),
-                },
+                    error: ApiError::failed(message),
+                };
+            }
+            events(Event::ClipProgress {
+                job: job.clone(),
+                path: path.clone(),
+                stage: "transcribe".to_owned(),
+                fraction: 0.0,
+            });
+            let model_id = match Self::clip_auto_model(&dirs) {
+                Ok(model) => model,
+                Err(message) => {
+                    return Event::ClipFailed {
+                        job,
+                        path,
+                        error: ApiError::failed(message),
+                    };
+                }
+            };
+            let srt_path = output_path.with_extension("srt");
+            let progress = {
+                let events = Arc::clone(&events);
+                let (job, path) = (job.clone(), path.clone());
+                move |stage| {
+                    let fraction = match stage {
+                        clipcut_speech::JobStage::Working { done, .. } => done,
+                        clipcut_speech::JobStage::Reading | clipcut_speech::JobStage::Loading => {
+                            0.0
+                        }
+                    };
+                    events(Event::ClipProgress {
+                        job: job.clone(),
+                        path: path.clone(),
+                        stage: "transcribe".to_owned(),
+                        fraction,
+                    });
+                }
+            };
+            match concat_clip::transcribe::transcribe_segment(
+                &output_path,
+                &srt_path,
+                &dirs,
+                &transcriber,
+                &model_id,
+                progress,
+            ) {
+                Ok(caption_count) => {
+                    events(Event::ClipProgress {
+                        job: job.clone(),
+                        path: path.clone(),
+                        stage: "done".to_owned(),
+                        fraction: 1.0,
+                    });
+                    Event::ClipDone {
+                        job,
+                        path,
+                        output: output_path.to_string_lossy().into_owned(),
+                        captions: srt_path.to_string_lossy().into_owned(),
+                        caption_count,
+                    }
+                }
                 Err(message) => Event::ClipFailed {
                     job,
                     path,
@@ -1320,6 +1378,47 @@ impl Api {
                 },
             }
         })
+    }
+
+    fn clip_auto_model(dirs: &AppDirs) -> Result<String, String> {
+        let settings_path = dirs.config.join("settings.json");
+        let selected = match std::fs::read(&settings_path) {
+            Ok(bytes) => serde_json::from_slice::<serde_json::Value>(&bytes)
+                .map_err(|error| {
+                    format!(
+                        "could not read the selected transcriber in {}: {error}",
+                        settings_path.display()
+                    )
+                })?
+                .get("transcriberModel")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(error) => {
+                return Err(format!(
+                    "could not read the selected transcriber in {}: {error}",
+                    settings_path.display()
+                ));
+            }
+        };
+        let status = clipcut_speech::Transcriber::status(dirs)?;
+        let installed = |id: &str| {
+            status
+                .models
+                .iter()
+                .any(|model| model.id == id && model.downloaded)
+        };
+        if let Some(selected) = selected.filter(|id| installed(id)) {
+            return Ok(selected);
+        }
+        status
+            .models
+            .into_iter()
+            .find(|model| model.downloaded)
+            .map(|model| model.id)
+            .ok_or_else(|| {
+                "no transcription model is installed - see Settings > Transcriber".to_owned()
+            })
     }
 
     /// [`Request::CaptionsPlace`]: one title a stretch of speech, over the
@@ -2449,6 +2548,27 @@ mod tests {
             Arc::new(move |event| sink.lock().expect("events").push(event)),
         );
         (api, scratch, events)
+    }
+
+    #[test]
+    fn clip_auto_uses_the_installed_transcriber_selected_in_settings() {
+        let scratch = tempfile::tempdir().expect("scratch");
+        let dirs = AppDirs {
+            config: scratch.path().join("config"),
+            data: scratch.path().join("data"),
+        };
+        let models = dirs.data.join("whisper-models");
+        std::fs::create_dir_all(&dirs.config).expect("creates config");
+        std::fs::create_dir_all(&models).expect("creates model directory");
+        std::fs::write(
+            dirs.config.join("settings.json"),
+            r#"{"transcriberModel":"small"}"#,
+        )
+        .expect("writes settings");
+        std::fs::write(models.join("ggml-tiny.bin"), b"").expect("installs tiny");
+        std::fs::write(models.join("ggml-small.bin"), b"").expect("installs small");
+
+        assert_eq!(Api::clip_auto_model(&dirs).expect("selects model"), "small");
     }
 
     fn ok(response: Response) -> Reply {

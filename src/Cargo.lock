@@ -1537,8 +1537,13 @@ dependencies = [
 name = "concat-clip"
 version = "0.1.0"
 dependencies = [
+ "clipcut-core",
+ "clipcut-host",
+ "clipcut-media",
+ "clipcut-speech",
  "serde",
  "serde_json",
+ "tempfile",
  "tract-onnx",
 ]
 
