@@ -12,6 +12,7 @@
 
 pub mod download;
 pub mod face;
+pub mod moments;
 pub mod transcribe;
 
 use std::path::PathBuf;
@@ -35,7 +36,7 @@ pub struct AutoClipRequest {
 /// Progress job, dikirim ke UI / JSON-RPC seperti export job di Concat.
 #[derive(Debug, Clone)]
 pub struct ClipProgress {
-    pub stage: &'static str, // "download" | "transcribe" | "track" | "project" | "done" | "error"
+    pub stage: &'static str, // "download" | "transcribe" | "moments" | "track" | "project" | "done" | "error"
     pub progress: f32,       // 0.0 .. 100.0
     pub message: String,
 }

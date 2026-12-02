@@ -1348,7 +1348,7 @@ impl Api {
                     });
                 }
             };
-            match concat_clip::transcribe::transcribe_segment(
+            let transcription = match concat_clip::transcribe::transcribe_segment(
                 &output_path,
                 &srt_path,
                 &dirs,
@@ -1356,26 +1356,57 @@ impl Api {
                 &model_id,
                 progress,
             ) {
-                Ok(caption_count) => {
-                    events(Event::ClipProgress {
-                        job: job.clone(),
-                        path: path.clone(),
-                        stage: "done".to_owned(),
-                        fraction: 1.0,
-                    });
-                    Event::ClipDone {
+                Ok(transcription) => transcription,
+                Err(message) => {
+                    return Event::ClipFailed {
                         job,
                         path,
-                        output: output_path.to_string_lossy().into_owned(),
-                        captions: srt_path.to_string_lossy().into_owned(),
-                        caption_count,
-                    }
+                        error: ApiError::failed(message),
+                    };
                 }
-                Err(message) => Event::ClipFailed {
+            };
+            events(Event::ClipProgress {
+                job: job.clone(),
+                path: path.clone(),
+                stage: "moments".to_owned(),
+                fraction: 0.0,
+            });
+            let moments = match concat_clip::moments::pick_moments(
+                &transcription.segments,
+                transcription.duration_seconds,
+            ) {
+                Ok(moments) => moments,
+                Err(message) => {
+                    return Event::ClipFailed {
+                        job,
+                        path,
+                        error: ApiError::failed(message),
+                    };
+                }
+            };
+            let moments_path = srt_path.with_extension("moments.json");
+            if let Err(message) = concat_clip::moments::save_moments(&moments_path, &moments) {
+                return Event::ClipFailed {
                     job,
                     path,
                     error: ApiError::failed(message),
-                },
+                };
+            }
+            let moment_count = moments.len();
+            events(Event::ClipProgress {
+                job: job.clone(),
+                path: path.clone(),
+                stage: "done".to_owned(),
+                fraction: 1.0,
+            });
+            Event::ClipDone {
+                job,
+                path,
+                output: output_path.to_string_lossy().into_owned(),
+                captions: srt_path.to_string_lossy().into_owned(),
+                caption_count: transcription.caption_count,
+                moments: moments_path.to_string_lossy().into_owned(),
+                moment_count,
             }
         })
     }

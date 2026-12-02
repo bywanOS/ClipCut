@@ -1545,6 +1545,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tract-onnx",
+ "ureq 2.12.1",
 ]
 
 [[package]]

@@ -1171,13 +1171,13 @@ pub enum Event {
         job: String,
         /// The file the job will write.
         path: String,
-        /// "download", "transcribe", or "done".
+        /// "download", "transcribe", "moments", or "done".
         stage: String,
         /// How far the job is, `0..=1`.
         fraction: f32,
     },
-    /// An Auto Clip job finished: the downloaded segment and its SRT
-    /// captions, ready for the next steps. The job is over.
+    /// An Auto Clip job finished: the downloaded segment, its SRT captions,
+    /// and the Gemini moments JSON, ready for the next steps. The job is over.
     #[serde(rename = "clip.done")]
     ClipDone {
         /// The job.
@@ -1190,6 +1190,10 @@ pub enum Event {
         captions: String,
         /// Number of caption cues written.
         caption_count: usize,
+        /// Moments picked by Gemini, written to the adjacent JSON file.
+        moments: String,
+        /// Number of moments picked by Gemini.
+        moment_count: usize,
     },
     /// An Auto Clip job did not finish. The job is over.
     #[serde(rename = "clip.failed")]

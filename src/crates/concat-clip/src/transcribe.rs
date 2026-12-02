@@ -15,9 +15,22 @@ const SAMPLE_RATE: u32 = 16_000;
 const BYTES_PER_SECOND: u64 = SAMPLE_RATE as u64 * 2;
 static NEXT_AUDIO: AtomicU64 = AtomicU64::new(0);
 
-/// Extracts the segment's sound through FFmpeg into mono 16 kHz PCM16 WAV,
+/// The result of transcribing one segment: the caption count, the timed
+/// transcript segments, and the segment duration in seconds.
+#[derive(Debug)]
+pub struct Transcription {
+    /// Number of captions written to the SRT file.
+    pub caption_count: usize,
+    /// Timed transcript segments, in seconds from the segment start.
+    pub segments: Vec<Segment>,
+    /// Exact decoded duration of the segment, in seconds.
+    pub duration_seconds: f64,
+}
+
+/// Extracts the segment audio through FFmpeg into mono 16 kHz PCM16 WAV,
 /// then transcribes it with the same model directory and loader as Settings.
-/// The returned count is the number of captions written to `srt_path`.
+/// The returned transcription keeps the timed segments (for the moments
+/// step) as well as the caption count written to `srt_path`.
 pub fn transcribe_segment(
     input: &Path,
     srt_path: &Path,
@@ -25,7 +38,7 @@ pub fn transcribe_segment(
     transcriber: &Transcriber,
     model_id: &str,
     progress: impl FnMut(JobStage) + Send + 'static,
-) -> Result<usize, String> {
+) -> Result<Transcription, String> {
     let audio_path = temporary_audio_path();
     let duration = extract_whisper_wav(input, &audio_path)?;
     let audio = RemoveOnDrop::new(audio_path);
@@ -43,7 +56,12 @@ pub fn transcribe_segment(
             Halt::Cancelled => "transcription was cancelled".to_owned(),
             Halt::Failed(message) => message,
         })?;
-    write_srt(srt_path, &segments)
+    let caption_count = write_srt(srt_path, &segments)?;
+    Ok(Transcription {
+        caption_count,
+        segments,
+        duration_seconds: duration,
+    })
 }
 
 /// Decodes a media file to mono 16 kHz signed 16-bit PCM in a WAV container.
