@@ -7,6 +7,7 @@ license = "AGPL-3.0-or-later"
 
 [dependencies]
 clipcut-core.workspace = true
+clipcut-doc.workspace = true
 clipcut-host.workspace = true
 clipcut-media.workspace = true
 clipcut-speech.workspace = true

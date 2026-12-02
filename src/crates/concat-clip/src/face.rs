@@ -249,6 +249,20 @@ pub const YUNET_MODEL_ENV: &str = "CLIPCUT_YUNET_MODEL";
 /// The YuNet model file name.
 pub const YUNET_MODEL_FILE: &str = "face_detection_yunet_2023mar.onnx";
 
+/// What [`track_video`] found: the crop keyframes, and the frame size they
+/// were tracked in. The project builder needs the frame size to scale the
+/// 9:16 crop to the source, so it travels with the keyframes instead of
+/// being probed again.
+#[derive(Debug, Clone)]
+pub struct TrackedVideo {
+    /// One crop keyframe per sampled moment, in time order.
+    pub keyframes: Vec<CropKeyframe>,
+    /// The decoded frame's width in pixels.
+    pub frame_width: u32,
+    /// The decoded frame's height in pixels.
+    pub frame_height: u32,
+}
+
 /// How [`track_video`] should follow faces.
 #[derive(Debug, Clone, Copy)]
 pub struct TrackOptions {
@@ -314,7 +328,7 @@ fn load_detector(
 /// [`resolve_yunet_model`]) the crop follows the highest-scoring face
 /// through [`POVTracker`]; without one, or when the model cannot load, the
 /// crop stays centered and the fallback is logged instead of failing the job.
-pub fn track_video(video: &Path, options: &TrackOptions) -> Result<Vec<CropKeyframe>, String> {
+pub fn track_video(video: &Path, options: &TrackOptions) -> Result<TrackedVideo, String> {
     let detector = match load_detector(options, resolve_yunet_model()) {
         Ok(detector) => detector,
         Err(message) => {
@@ -359,7 +373,11 @@ pub fn track_video(video: &Path, options: &TrackOptions) -> Result<Vec<CropKeyfr
     if keyframes.is_empty() {
         return Err(format!("{} has no video frames to track", video.display()));
     }
-    Ok(keyframes)
+    Ok(TrackedVideo {
+        keyframes,
+        frame_width: frame_w,
+        frame_height: frame_h,
+    })
 }
 
 /// The time of a decoded frame in seconds: the decoder's own position when
@@ -575,11 +593,13 @@ mod tests {
             env!("CARGO_MANIFEST_DIR")
         );
         let fixture = std::path::Path::new(&fixture);
-        let keyframes =
-            track_video(fixture, &TrackOptions::default()).expect("track fixture video");
+        let tracked = track_video(fixture, &TrackOptions::default()).expect("track fixture video");
+        let keyframes = &tracked.keyframes;
         assert!(!keyframes.is_empty());
         let info = clipcut_media::probe(fixture).expect("probe fixture video");
         let video = info.video.expect("fixture has a video stream");
+        assert_eq!(tracked.frame_width, video.width);
+        assert_eq!(tracked.frame_height, video.height);
         let expected_x = center_crop_x(video.width, video.height);
         assert!(keyframes
             .iter()

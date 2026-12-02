@@ -1171,14 +1171,14 @@ pub enum Event {
         job: String,
         /// The file the job will write.
         path: String,
-        /// "download", "transcribe", "moments", or "done".
+        /// "download", "transcribe", "moments", "track", "project", or "done".
         stage: String,
         /// How far the job is, `0..=1`.
         fraction: f32,
     },
     /// An Auto Clip job finished: the downloaded segment, its SRT captions,
-    /// the Gemini moments JSON and the face-tracking keyframes JSON, ready
-    /// for the next steps. The job is over.
+    /// the Gemini moments JSON, the face-tracking keyframes JSON, and the built
+    /// 9:16 ClipCut project, ready for the next steps. The job is over.
     #[serde(rename = "clip.done")]
     ClipDone {
         /// The job.
@@ -1199,6 +1199,8 @@ pub enum Event {
         keyframes: String,
         /// Number of crop keyframes written.
         keyframe_count: usize,
+        /// The built 9:16 ClipCut project (project.concat) next to the segment.
+        project: String,
     },
     /// An Auto Clip job did not finish. The job is over.
     #[serde(rename = "clip.failed")]

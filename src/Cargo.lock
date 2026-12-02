@@ -1538,6 +1538,7 @@ name = "concat-clip"
 version = "0.1.0"
 dependencies = [
  "clipcut-core",
+ "clipcut-doc",
  "clipcut-host",
  "clipcut-media",
  "clipcut-speech",

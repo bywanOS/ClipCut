@@ -1404,14 +1404,14 @@ impl Api {
                 stage: "track".to_owned(),
                 fraction: 0.0,
             });
-            let keyframes = match concat_clip::face::track_video(
+            let tracked = match concat_clip::face::track_video(
                 &output_path,
                 &concat_clip::face::TrackOptions {
                     pov: true,
                     alpha: concat_clip::face::DEFAULT_POV_ALPHA,
                 },
             ) {
-                Ok(keyframes) => keyframes,
+                Ok(tracked) => tracked,
                 Err(message) => {
                     return Event::ClipFailed {
                         job,
@@ -1420,6 +1420,11 @@ impl Api {
                     };
                 }
             };
+            let concat_clip::face::TrackedVideo {
+                keyframes,
+                frame_width,
+                frame_height,
+            } = tracked;
             let keyframes_path = srt_path.with_extension("keyframes.json");
             if let Err(message) = concat_clip::face::save_keyframes(&keyframes_path, &keyframes) {
                 return Event::ClipFailed {
@@ -1429,6 +1434,33 @@ impl Api {
                 };
             }
             let keyframe_count = keyframes.len();
+            // Project builder (Klipku auto-cut step 5): turn the segment,
+            // captions, moments and crop keyframes into an editable 9:16
+            // ClipCut project next to the segment.
+            events(Event::ClipProgress {
+                job: job.clone(),
+                path: path.clone(),
+                stage: "project".to_owned(),
+                fraction: 0.0,
+            });
+            let project_path = match concat_clip::project::build_project(
+                &output_path,
+                &transcription.segments,
+                &moments,
+                &keyframes,
+                transcription.duration_seconds,
+                frame_width,
+                frame_height,
+            ) {
+                Ok(project_path) => project_path,
+                Err(message) => {
+                    return Event::ClipFailed {
+                        job,
+                        path,
+                        error: ApiError::failed(message),
+                    };
+                }
+            };
             events(Event::ClipProgress {
                 job: job.clone(),
                 path: path.clone(),
@@ -1445,6 +1477,7 @@ impl Api {
                 moment_count,
                 keyframes: keyframes_path.to_string_lossy().into_owned(),
                 keyframe_count,
+                project: project_path.to_string_lossy().into_owned(),
             }
         })
     }
