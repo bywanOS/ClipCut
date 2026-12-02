@@ -8,7 +8,10 @@
 //! Di fork Concat, daftar `(t, crop_x)` itu disimpan jadi keyframe di timeline,
 //! bukan di-render langsung jadi MP4 seperti Klipku.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+use clipcut_media::FrameSource;
+use serde::{Deserialize, Serialize};
 use tract_onnx::prelude::*;
 
 /// A runnable YuNet model, named because the plan type is long.
@@ -153,11 +156,9 @@ pub struct POVTracker {
 
 impl POVTracker {
     pub fn new(frame_w: u32, frame_h: u32, alpha: f32) -> Self {
-        // Target 9:16 vertical crop width (even number)
-        let mut target_w = (frame_h * 9) / 16;
-        if !target_w.is_multiple_of(2) {
-            target_w += 1;
-        }
+        // Target 9:16 vertical crop width (even number, same rule as
+        // `target_crop_size` so the tracker and the fast path agree).
+        let (target_w, _) = target_crop_size(frame_w, frame_h);
         let default_x = (frame_w as f32 - target_w as f32) / 2.0;
         Self {
             current_x: default_x,
@@ -191,9 +192,398 @@ impl POVTracker {
     }
 }
 
-/// Hitung lebar crop 9:16 dari tinggi frame. Contoh 1920x1080 -> 607x1080.
+/// Hitung lebar crop 9:16 dari tinggi frame. Contoh 1920x1080 -> 608x1080.
+///
+/// The width is rounded up to an even number: FFmpeg's crop filter needs
+/// even dimensions for most pixel formats. It never exceeds the frame width.
 pub fn target_crop_size(frame_w: u32, frame_h: u32) -> (u32, u32) {
-    let target_w = (frame_h as f32 * 9.0 / 16.0).round() as u32;
-    let crop_w = target_w.min(frame_w);
+    let mut crop_w = (frame_h * 9) / 16;
+    if !crop_w.is_multiple_of(2) {
+        crop_w += 1;
+    }
+    let crop_w = crop_w.min(frame_w);
+    let crop_w = if crop_w.is_multiple_of(2) {
+        crop_w
+    } else {
+        crop_w.saturating_sub(1)
+    };
     (crop_w, frame_h)
+}
+
+/// The static center crop for the fast path: the 9:16 crop centered
+/// horizontally, rounded down to an even x for FFmpeg.
+pub fn center_crop_x(frame_w: u32, frame_h: u32) -> u32 {
+    let (crop_w, _) = target_crop_size(frame_w, frame_h);
+    let x = frame_w.saturating_sub(crop_w) / 2;
+    if x.is_multiple_of(2) {
+        x
+    } else {
+        x.saturating_sub(1)
+    }
+}
+
+/// One crop keyframe for the Concat timeline: at `t` seconds into the
+/// segment, the 9:16 crop starts `crop_x` pixels from the left edge of the
+/// frame. The crop width and height come from [`target_crop_size`]; the
+/// timeline renders the crop later, so this file never holds pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct CropKeyframe {
+    pub t: f32,
+    pub crop_x: u32,
+}
+
+/// Default EMA smoothing, from Klipku (`config/models.toml`: `pov_alpha`).
+pub const DEFAULT_POV_ALPHA: f32 = 0.05;
+
+/// Detect a face on frame 1 and then every Nth frame (`config/models.toml`:
+/// `detect_every_n_frames`).
+pub const DETECT_EVERY_N_FRAMES: u32 = 3;
+
+/// Environment variable holding the path of the YuNet model file
+/// ([`YUNET_MODEL_FILE`]). The model is not in the repo and is never
+/// downloaded by this code; see `config/models.toml` for the upstream URL.
+/// When the variable is unset, or the file is missing, tracking uses the
+/// static center crop instead of failing the job.
+pub const YUNET_MODEL_ENV: &str = "CLIPCUT_YUNET_MODEL";
+
+/// The YuNet model file name.
+pub const YUNET_MODEL_FILE: &str = "face_detection_yunet_2023mar.onnx";
+
+/// How [`track_video`] should follow faces.
+#[derive(Debug, Clone, Copy)]
+pub struct TrackOptions {
+    /// Ask for YuNet POV tracking when a model is available. With no model
+    /// file this is a no-op: tracking falls back to the static center crop.
+    pub pov: bool,
+    /// EMA smoothing for the tracker, 0.05 = smooth / cinematic (Klipku default).
+    pub alpha: f32,
+}
+
+impl Default for TrackOptions {
+    fn default() -> Self {
+        Self {
+            pov: false,
+            alpha: DEFAULT_POV_ALPHA,
+        }
+    }
+}
+
+/// Resolve the YuNet model path from [`YUNET_MODEL_ENV`], or `None` when the
+/// variable is unset or the file is not there.
+pub fn resolve_yunet_model() -> Option<PathBuf> {
+    resolve_yunet_model_from(std::env::var_os(YUNET_MODEL_ENV).as_deref())
+}
+
+/// Same as [`resolve_yunet_model`], but for an explicit value: this is what
+/// the tests exercise, so they do not have to touch the process environment.
+pub fn resolve_yunet_model_from(value: Option<&std::ffi::OsStr>) -> Option<PathBuf> {
+    let path = PathBuf::from(value?);
+    if path.is_file() {
+        Some(path)
+    } else {
+        None
+    }
+}
+
+/// Load the YuNet detector when POV tracking was requested and a model file
+/// is available. Returns `Ok(None)` for the fast path, and `Err` with a
+/// plain-language reason when POV was requested but the model cannot be
+/// used; the caller falls back to the fast path and logs the reason.
+fn load_detector(
+    options: &TrackOptions,
+    model: Option<PathBuf>,
+) -> Result<Option<FaceDetector>, String> {
+    if !options.pov {
+        return Ok(None);
+    }
+    let Some(path) = model else {
+        return Err(format!(
+            "YuNet model not found: set {YUNET_MODEL_ENV} to the path of {YUNET_MODEL_FILE}"
+        ));
+    };
+    FaceDetector::new(&path)
+        .map(Some)
+        .map_err(|error| format!("failed to load YuNet model {}: {error}", path.display()))
+}
+
+/// Track faces through `video` and return the crop keyframes for the Concat
+/// timeline, one per sampled frame (frame 1, then every 3rd frame).
+///
+/// Frames are decoded with clipcut-media (FFmpeg); nothing shells out to
+/// `ffmpeg` and no frames are rendered here. With a YuNet model (see
+/// [`resolve_yunet_model`]) the crop follows the highest-scoring face
+/// through [`POVTracker`]; without one, or when the model cannot load, the
+/// crop stays centered and the fallback is logged instead of failing the job.
+pub fn track_video(video: &Path, options: &TrackOptions) -> Result<Vec<CropKeyframe>, String> {
+    let detector = match load_detector(options, resolve_yunet_model()) {
+        Ok(detector) => detector,
+        Err(message) => {
+            eprintln!("clip.auto track: {message}; falling back to a static center crop");
+            None
+        }
+    };
+    // The frame rate is only a fallback clock for frames whose container
+    // gives no timestamp; the decoder's own position is preferred.
+    let frame_rate = clipcut_media::probe(video)
+        .ok()
+        .and_then(|info| info.video.map(|stream| stream.frame_rate));
+    let mut decoder = clipcut_media::Decoder::open(video, &clipcut_media::DecodeOptions::default())
+        .map_err(|error| {
+            format!(
+                "failed to open {} for face tracking: {error}",
+                video.display()
+            )
+        })?;
+    let frame_w = decoder.width();
+    let frame_h = decoder.height();
+    if frame_w == 0 || frame_h == 0 {
+        return Err(format!("{} has no video frames to track", video.display()));
+    }
+    let mut sampler = KeyframeSampler::new(frame_w, frame_h, options.alpha);
+    let mut index: u64 = 0;
+    loop {
+        let frame = decoder.next_frame().map_err(|error| {
+            format!(
+                "failed to decode {} for face tracking: {error}",
+                video.display()
+            )
+        })?;
+        let Some(frame) = frame else {
+            break;
+        };
+        let t = frame_time(&decoder, frame_rate.as_ref(), index);
+        sampler.push_frame(t, frame.pixels(), detector.as_ref());
+        index += 1;
+    }
+    let keyframes = sampler.finish();
+    if keyframes.is_empty() {
+        return Err(format!("{} has no video frames to track", video.display()));
+    }
+    Ok(keyframes)
+}
+
+/// The time of a decoded frame in seconds: the decoder's own position when
+/// the container gives one, else the frame index at the probed frame rate,
+/// else 30 fps so keyframes still land in frame order.
+fn frame_time(
+    decoder: &clipcut_media::Decoder,
+    frame_rate: Option<&clipcut_core::time::FrameRate>,
+    index: u64,
+) -> f32 {
+    if let Some(position) = decoder.position() {
+        return position.as_f64() as f32;
+    }
+    if let Some(rate) = frame_rate {
+        let index = i64::try_from(index).unwrap_or(i64::MAX);
+        return rate.time_of_frame(index).as_f64() as f32;
+    }
+    index as f32 / 30.0
+}
+
+/// Drop the alpha channel from RGBA frame pixels so [`FaceDetector`] gets
+/// the RGB24 buffer it expects. Returns `None` when the buffer is not a
+/// whole frame of RGBA pixels, so a bad frame is skipped instead of read
+/// out of bounds.
+fn rgba_to_rgb24(rgba: &[u8], frame_w: u32, frame_h: u32) -> Option<Vec<u8>> {
+    let expected = (frame_w as usize)
+        .checked_mul(frame_h as usize)?
+        .checked_mul(4)?;
+    if rgba.len() != expected {
+        return None;
+    }
+    let mut rgb = Vec::with_capacity(expected / 4 * 3);
+    for pixel in rgba.chunks_exact(4) {
+        rgb.extend_from_slice(&pixel[..3]);
+    }
+    Some(rgb)
+}
+
+/// Turns decoded frames into crop keyframes: detect on frame 1 and every
+/// 3rd frame after it, hold the tracker between detections, and drift back
+/// to the center crop when no face is found. Kept separate from
+/// [`track_video`] so tests can drive it with synthetic frames.
+pub struct KeyframeSampler {
+    tracker: POVTracker,
+    frame_w: u32,
+    frame_h: u32,
+    center_x: u32,
+    index: u64,
+    keyframes: Vec<CropKeyframe>,
+}
+
+impl KeyframeSampler {
+    pub fn new(frame_w: u32, frame_h: u32, alpha: f32) -> Self {
+        Self {
+            tracker: POVTracker::new(frame_w, frame_h, alpha),
+            frame_w,
+            frame_h,
+            center_x: center_crop_x(frame_w, frame_h),
+            index: 0,
+            keyframes: Vec::new(),
+        }
+    }
+
+    /// Feed one decoded frame as RGBA pixels (as returned by
+    /// clipcut-media) with its time in seconds. Only sampled frames
+    /// produce a keyframe; the rest only advance the frame counter.
+    pub fn push_frame(&mut self, t: f32, rgba: &[u8], detector: Option<&FaceDetector>) {
+        let index = self.index;
+        self.index += 1;
+        if !index.is_multiple_of(u64::from(DETECT_EVERY_N_FRAMES)) {
+            return;
+        }
+        let crop_x = match detector {
+            Some(detector) => {
+                let face = rgba_to_rgb24(rgba, self.frame_w, self.frame_h)
+                    .and_then(|rgb| detector.detect_face(&rgb, self.frame_w, self.frame_h));
+                self.tracker.update(face, self.frame_w)
+            }
+            None => self.center_x,
+        };
+        self.keyframes.push(CropKeyframe { t, crop_x });
+    }
+
+    /// The keyframes collected so far, in time order.
+    pub fn finish(self) -> Vec<CropKeyframe> {
+        self.keyframes
+    }
+}
+
+/// Write crop keyframes as JSON to `path`, next to the moments file, in the
+/// same shape as [`crate::moments::save_moments`].
+pub fn save_keyframes(path: &Path, keyframes: &[CropKeyframe]) -> Result<(), String> {
+    let json = serde_json::to_string_pretty(keyframes)
+        .map_err(|error| format!("Failed to encode keyframes as JSON: {error}"))?;
+    let path_display = path.to_string_lossy();
+    std::fs::write(path, json)
+        .map_err(|error| format!("Failed to write keyframes to {path_display}: {error}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    fn tracker(alpha: f32) -> POVTracker {
+        POVTracker::new(1920, 1080, alpha)
+    }
+
+    #[test]
+    fn tracker_ema_moves_halfway_to_the_face() {
+        let mut tracker = tracker(0.5);
+        // Centered at first: (1920 - 608) / 2 = 656.
+        assert_eq!(tracker.current_x, 656.0);
+        // Face centered at 1500: ideal crop x is 1500 - 304 = 1196.
+        let crop_x = tracker.update(Some((1400.0, 200.0, 200.0, 200.0)), 1920);
+        assert_eq!(crop_x, 926);
+        // Same face again: halfway from 926 to 1196 is 1061, rounded even.
+        let crop_x = tracker.update(Some((1400.0, 200.0, 200.0, 200.0)), 1920);
+        assert_eq!(crop_x, 1060);
+    }
+
+    #[test]
+    fn tracker_drifts_back_to_center_without_a_face() {
+        let mut tracker = tracker(0.5);
+        tracker.update(Some((1400.0, 200.0, 200.0, 200.0)), 1920);
+        // No face: drift halfway from 926 back to the center crop, 656.
+        let crop_x = tracker.update(None, 1920);
+        assert_eq!(crop_x, 790);
+    }
+
+    #[test]
+    fn tracker_clamps_to_the_frame_and_rounds_even() {
+        let mut tracker = tracker(1.0);
+        // Face off the left edge: ideal x is negative, clamped to 0.
+        let crop_x = tracker.update(Some((0.0, 200.0, 100.0, 200.0)), 1920);
+        assert_eq!(crop_x, 0);
+        // Face off the right edge: ideal x is past the last crop, clamped.
+        let crop_x = tracker.update(Some((1820.0, 200.0, 100.0, 200.0)), 1920);
+        assert_eq!(crop_x, 1312);
+    }
+
+    #[test]
+    fn fast_path_crop_is_9_by_16_and_even() {
+        assert_eq!(target_crop_size(1920, 1080), (608, 1080));
+        assert_eq!(target_crop_size(1280, 720), (406, 720));
+        assert_eq!(target_crop_size(640, 360), (202, 360));
+        // A frame narrower than the 9:16 crop: the crop is the frame.
+        assert_eq!(target_crop_size(400, 1080), (400, 1080));
+    }
+
+    #[test]
+    fn fast_path_center_crop_is_even() {
+        assert_eq!(center_crop_x(1920, 1080), 656);
+        assert_eq!(center_crop_x(1280, 720), 436);
+        assert_eq!(center_crop_x(400, 1080), 0);
+    }
+
+    #[test]
+    fn sampler_detects_on_frame_1_and_every_third_frame() {
+        let mut sampler = KeyframeSampler::new(1920, 1080, 0.05);
+        let frame = vec![0u8; 1920 * 1080 * 4];
+        for index in 0..10 {
+            sampler.push_frame(index as f32 / 30.0, &frame, None);
+        }
+        let keyframes = sampler.finish();
+        // Frames 1, 4, 7, 10 (indices 0, 3, 6, 9).
+        assert_eq!(keyframes.len(), 4);
+        assert!((keyframes[0].t - 0.0).abs() < f32::EPSILON);
+        assert!((keyframes[1].t - 0.1).abs() < 1e-6);
+        assert!((keyframes[3].t - 0.3).abs() < 1e-6);
+        assert!(keyframes.iter().all(|keyframe| keyframe.crop_x == 656));
+    }
+
+    #[test]
+    fn model_resolution_ignores_a_missing_file() {
+        assert_eq!(resolve_yunet_model_from(None), None);
+        assert_eq!(
+            resolve_yunet_model_from(Some(std::ffi::OsStr::new("/definitely/not/here.onnx"))),
+            None
+        );
+    }
+
+    #[test]
+    fn model_resolution_accepts_an_existing_file() {
+        let mut file = tempfile::NamedTempFile::new().expect("temp model file");
+        file.write_all(b"not a real model")
+            .expect("write temp model file");
+        let path = file.path().to_path_buf();
+        assert_eq!(resolve_yunet_model_from(Some(path.as_os_str())), Some(path));
+    }
+
+    #[test]
+    fn pov_request_without_a_model_falls_back_to_the_fast_path() {
+        let options = TrackOptions {
+            pov: true,
+            alpha: DEFAULT_POV_ALPHA,
+        };
+        // No model file: the request fails with the reason the caller logs
+        // before falling back to the static center crop.
+        let error = match load_detector(&options, None) {
+            Err(error) => error,
+            Ok(_) => panic!("a POV request without a model should fail"),
+        };
+        assert!(error.contains(YUNET_MODEL_ENV), "{error}");
+        let fast = load_detector(&TrackOptions::default(), None).expect("fast path");
+        assert!(fast.is_none());
+    }
+
+    #[test]
+    fn track_video_fast_path_uses_the_center_crop() {
+        let fixture = format!(
+            "{}/../clipcut-media/fixtures/vfr-still-screen.mp4",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let fixture = std::path::Path::new(&fixture);
+        let keyframes =
+            track_video(fixture, &TrackOptions::default()).expect("track fixture video");
+        assert!(!keyframes.is_empty());
+        let info = clipcut_media::probe(fixture).expect("probe fixture video");
+        let video = info.video.expect("fixture has a video stream");
+        let expected_x = center_crop_x(video.width, video.height);
+        assert!(keyframes
+            .iter()
+            .all(|keyframe| keyframe.crop_x == expected_x));
+        assert!(keyframes.windows(2).all(|pair| pair[1].t >= pair[0].t));
+    }
 }

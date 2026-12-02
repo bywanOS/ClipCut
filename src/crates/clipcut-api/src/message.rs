@@ -1177,7 +1177,8 @@ pub enum Event {
         fraction: f32,
     },
     /// An Auto Clip job finished: the downloaded segment, its SRT captions,
-    /// and the Gemini moments JSON, ready for the next steps. The job is over.
+    /// the Gemini moments JSON and the face-tracking keyframes JSON, ready
+    /// for the next steps. The job is over.
     #[serde(rename = "clip.done")]
     ClipDone {
         /// The job.
@@ -1194,6 +1195,10 @@ pub enum Event {
         moments: String,
         /// Number of moments picked by Gemini.
         moment_count: usize,
+        /// Crop keyframes from face tracking, written to the adjacent JSON file.
+        keyframes: String,
+        /// Number of crop keyframes written.
+        keyframe_count: usize,
     },
     /// An Auto Clip job did not finish. The job is over.
     #[serde(rename = "clip.failed")]

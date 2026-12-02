@@ -1253,8 +1253,9 @@ impl Api {
         })
     }
 
-    /// [`Request::ClipAuto`]: downloads and transcribes one video segment,
-    /// ending with the segment and its adjacent SRT captions.
+    /// [`Request::ClipAuto`]: downloads, transcribes and face-tracks one video
+    /// segment, ending with the segment, its adjacent SRT captions, the Gemini
+    /// moments and the crop keyframes.
     fn clip_auto(
         &mut self,
         url: &str,
@@ -1393,6 +1394,41 @@ impl Api {
                 };
             }
             let moment_count = moments.len();
+            // Face tracking (Klipku auto-cut step 4): crop keyframes for the
+            // timeline. POV tracking runs when a YuNet model is available
+            // (CLIPCUT_YUNET_MODEL); otherwise the static center crop is used,
+            // so this stage never fails the job for a missing model.
+            events(Event::ClipProgress {
+                job: job.clone(),
+                path: path.clone(),
+                stage: "track".to_owned(),
+                fraction: 0.0,
+            });
+            let keyframes = match concat_clip::face::track_video(
+                &output_path,
+                &concat_clip::face::TrackOptions {
+                    pov: true,
+                    alpha: concat_clip::face::DEFAULT_POV_ALPHA,
+                },
+            ) {
+                Ok(keyframes) => keyframes,
+                Err(message) => {
+                    return Event::ClipFailed {
+                        job,
+                        path,
+                        error: ApiError::failed(message),
+                    };
+                }
+            };
+            let keyframes_path = srt_path.with_extension("keyframes.json");
+            if let Err(message) = concat_clip::face::save_keyframes(&keyframes_path, &keyframes) {
+                return Event::ClipFailed {
+                    job,
+                    path,
+                    error: ApiError::failed(message),
+                };
+            }
+            let keyframe_count = keyframes.len();
             events(Event::ClipProgress {
                 job: job.clone(),
                 path: path.clone(),
@@ -1407,6 +1443,8 @@ impl Api {
                 caption_count: transcription.caption_count,
                 moments: moments_path.to_string_lossy().into_owned(),
                 moment_count,
+                keyframes: keyframes_path.to_string_lossy().into_owned(),
+                keyframe_count,
             }
         })
     }
