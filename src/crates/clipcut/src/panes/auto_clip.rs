@@ -74,8 +74,6 @@ pub enum AutoClipMsg {
 pub struct ClipDone {
     /// The built project file, `<segment-stem>/project.concat`.
     pub project: PathBuf,
-    /// The downloaded segment the project was built from.
-    pub segment: PathBuf,
     /// How many moments Gemini picked.
     pub moments: usize,
     /// How many crop keyframes face tracking wrote.
@@ -441,7 +439,6 @@ fn run_clip(
     )?;
     Ok(ClipDone {
         project,
-        segment: output,
         moments: moments.len(),
         keyframes: tracked.keyframes.len(),
         captions: transcription.caption_count,
@@ -488,10 +485,10 @@ fn clip_auto_model(dirs: &clipcut_host::AppDirs) -> Result<String, String> {
         .iter()
         .filter(|model| model.downloaded)
         .collect();
-    if let Some(model) = selected {
-        if downloaded.iter().any(|download| download.id == model) {
-            return Ok(model);
-        }
+    if let Some(model) = selected
+        && downloaded.iter().any(|download| download.id == model)
+    {
+        return Ok(model);
     }
     downloaded
         .first()
