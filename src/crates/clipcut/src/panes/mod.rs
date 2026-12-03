@@ -14,6 +14,7 @@
 //! The panes move here one at a time from the window's controller; the
 //! export sheet is the first, and the shape the rest follow.
 
+pub mod auto_clip;
 pub mod captions;
 pub mod export;
 pub mod media_bin;
@@ -34,6 +35,8 @@ pub mod voiceover;
 pub enum Msg {
     /// To the export sheet.
     Export(export::ExportMsg),
+    /// To the Auto Clip dialog.
+    AutoClip(auto_clip::AutoClipMsg),
     /// To the settings sheet.
     Settings(settings::SettingsMsg),
     /// To the captions sheet.
@@ -66,6 +69,7 @@ pub enum Msg {
 /// project's name, a server's token - and an outcome by its path or its
 /// count rather than its data.
 pub fn activity(msg: &Msg) -> Option<Activity> {
+    use auto_clip::AutoClipMsg;
     use captions::CaptionsMsg;
     use export::ExportMsg;
     use log::Level::{Debug, Error, Info, Warn};
@@ -105,6 +109,21 @@ pub fn activity(msg: &Msg) -> Option<Activity> {
             return Some(Activity::once(
                 Error,
                 format!("export: failed: {error}; no file was finished"),
+            ));
+        }
+        Msg::AutoClip(AutoClipMsg::Start) => {
+            return Some(Activity::once(Info, "auto clip: started".to_owned()));
+        }
+        Msg::AutoClip(AutoClipMsg::Finished(Ok(done))) => {
+            return Some(Activity::once(
+                Info,
+                format!("auto clip: finished · {}", done.project.display()),
+            ));
+        }
+        Msg::AutoClip(AutoClipMsg::Finished(Err(error))) => {
+            return Some(Activity::once(
+                Error,
+                format!("auto clip: failed: {error}; no project was built"),
             ));
         }
         Msg::Captions(CaptionsMsg::Begin) => {

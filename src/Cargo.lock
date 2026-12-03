@@ -1143,6 +1143,7 @@ dependencies = [
  "clipcut-text",
  "clipcut-vision",
  "clipcut-worker",
+ "concat-clip",
  "dirs",
  "image",
  "libc",

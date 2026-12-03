@@ -1,0 +1,305 @@
+// Auto Clip: run clip.auto from the editor window, like the Export sheet.
+// The dialog collects the YouTube link, the segment, the face-tracking
+// choice and the subtitle style, shows the pipeline's progress, and on
+// ClipDone offers to open the built project in the editor.
+import { I18n } from "../i18n.slint";
+import { Theme } from "../theme/theme.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { Button, DialogRow, DialogSection, Field, Progress } from "../primitives/modal.slint";
+import { NumberField } from "../primitives/number-field.slint";
+import { Switch } from "../inspector/controls.slint";
+import { Slider } from "std-widgets.slint";
+import { Fmt } from "../util.slint";
+
+export enum AutoClipPhase {
+    idle,
+    running,
+    done,
+    failed,
+}
+
+export struct AutoClipData {
+    open: bool,
+    url: string,
+    start: string,
+    end: string,
+    is-pov: bool,
+    alpha: float,
+    caption-font: string,
+    caption-size: float,
+    caption-color: string,
+    phase: AutoClipPhase,
+    stage: string,
+    progress: float,
+    message: string,
+    project-path: string,
+    moments: int,
+    keyframes: int,
+    captions: int,
+}
+
+component SourceSection inherits DialogSection {
+    in property <AutoClipData> data;
+    callback url-changed(url: string);
+    callback start-changed(start: string);
+    callback end-changed(end: string);
+    title: I18n.t("autoClip.source");
+    DialogRow {
+        Field {
+            value: root.data.url;
+            placeholder: "https://www.youtube.com/watch?v=…";
+            edited(text) => { root.url-changed(text); }
+        }
+    }
+    DialogRow {
+        Text {
+            text: I18n.t("autoClip.startTime");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        Field {
+            value: root.data.start;
+            placeholder: "mm:ss";
+            edited(text) => { root.start-changed(text); }
+        }
+        Text {
+            text: I18n.t("autoClip.endTime");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        Field {
+            value: root.data.end;
+            placeholder: "mm:ss";
+            edited(text) => { root.end-changed(text); }
+        }
+    }
+}
+
+component FaceSection inherits DialogSection {
+    in property <AutoClipData> data;
+    callback pov-changed(on: bool);
+    callback alpha-changed(alpha: float);
+    title: I18n.t("autoClip.faceTracking");
+    DialogRow {
+        Switch {
+            checked: root.data.is-pov;
+            toggled(on) => { root.pov-changed(on); }
+        }
+        Text {
+            text: I18n.t("autoClip.pov");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+    }
+    Text {
+        text: I18n.t("autoClip.povHint");
+        color: Theme.fg-dim;
+        font-size: Theme.fs-sm;
+        wrap: TextWrap.word-wrap;
+    }
+    DialogRow {
+        Text {
+            text: I18n.t("autoClip.alpha");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        Slider {
+            minimum: 0.01;
+            maximum: 0.5;
+            step: 0.01;
+            value: root.data.alpha;
+            enabled: root.data.is-pov;
+            changed(value) => { root.alpha-changed(value); }
+        }
+        Text {
+            text: "" + Fmt.round-to(root.data.alpha, 2);
+            color: Theme.fg-dim;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component SubtitlesSection inherits DialogSection {
+    in property <AutoClipData> data;
+    callback font-changed(font: string);
+    callback size-changed(size: float);
+    callback color-changed(color: string);
+    title: I18n.t("autoClip.subtitles");
+    DialogRow {
+        Text {
+            text: I18n.t("autoClip.font");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        Field {
+            value: root.data.caption-font;
+            edited(text) => { root.font-changed(text); }
+        }
+    }
+    DialogRow {
+        Text {
+            text: I18n.t("autoClip.size");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        NumberField {
+            value: root.data.caption-size;
+            minimum: 0.01;
+            maximum: 0.2;
+            step: 0.01;
+            precision: 2;
+            changed(value) => { root.size-changed(value); }
+        }
+        Text {
+            text: I18n.t("common.color");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        Field {
+            value: root.data.caption-color;
+            placeholder: "#ffffff";
+            edited(text) => { root.color-changed(text); }
+        }
+    }
+}
+
+export component AutoClipDialog inherits Rectangle {
+    in property <AutoClipData> data;
+    in property <length> inset-top;
+    in property <length> inset-bottom;
+    in property <length> inset-left;
+    in property <length> inset-right;
+
+    callback closed();
+    callback url-changed(url: string);
+    callback start-changed(start: string);
+    callback end-changed(end: string);
+    callback pov-changed(on: bool);
+    callback alpha-changed(alpha: float);
+    callback font-changed(font: string);
+    callback size-changed(size: float);
+    callback color-changed(color: string);
+    callback begin();
+    callback cancel();
+    callback open-project();
+
+    property <bool> running: root.data.phase == AutoClipPhase.running;
+    property <bool> done: root.data.phase == AutoClipPhase.done;
+    property <bool> failed: root.data.phase == AutoClipPhase.failed;
+
+    visible: root.data.open;
+    background: Theme.panel;
+    clip: true;
+
+    VerticalLayout {
+        padding-top: root.inset-top + 16px;
+        padding-bottom: root.inset-bottom + 16px;
+        padding-left: root.inset-left + 16px;
+        padding-right: root.inset-right + 16px;
+        spacing: 12px;
+        alignment: start;
+
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: space-between;
+            Text {
+                text: I18n.t("autoClip.title");
+                color: Theme.fg;
+                font-size: Theme.fs-lg;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+            Button {
+                label: I18n.t("common.close");
+                clicked => { root.closed(); }
+            }
+        }
+
+        SourceSection {
+            data: root.data;
+            url-changed(url) => { root.url-changed(url); }
+            start-changed(start) => { root.start-changed(start); }
+            end-changed(end) => { root.end-changed(end); }
+        }
+        FaceSection {
+            data: root.data;
+            pov-changed(on) => { root.pov-changed(on); }
+            alpha-changed(alpha) => { root.alpha-changed(alpha); }
+        }
+        SubtitlesSection {
+            data: root.data;
+            font-changed(font) => { root.font-changed(font); }
+            size-changed(size) => { root.size-changed(size); }
+            color-changed(color) => { root.color-changed(color); }
+        }
+
+        if root.running || root.done || root.failed: VerticalLayout {
+            spacing: 8px;
+            Progress {
+                value: root.data.progress;
+                live: root.running;
+            }
+            Text {
+                text: root.data.stage;
+                color: Theme.fg;
+                font-size: Theme.fs-prose;
+                wrap: TextWrap.word-wrap;
+            }
+            if root.failed: Text {
+                text: root.data.message;
+                color: Theme.danger;
+                font-size: Theme.fs-prose;
+                wrap: TextWrap.word-wrap;
+            }
+            if root.done: VerticalLayout {
+                spacing: 8px;
+                Text {
+                    text: I18n.t("autoClip.done");
+                    color: Theme.fg;
+                    font-size: Theme.fs-prose;
+                    font-weight: 700;
+                }
+                Text {
+                    text: root.data.project-path;
+                    color: Theme.fg-dim;
+                    font-size: Theme.fs-sm;
+                    wrap: TextWrap.word-wrap;
+                }
+                Text {
+                    text: I18n.t("autoClip.moments") + ": " + root.data.moments + " · " + I18n.t("autoClip.keyframes") + ": " + root.data.keyframes + " · " + I18n.t("autoClip.captions") + ": " + root.data.captions;
+                    color: Theme.fg-dim;
+                    font-size: Theme.fs-sm;
+                    wrap: TextWrap.word-wrap;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: end;
+            if root.running: Button {
+                label: I18n.t("common.cancel");
+                clicked => { root.cancel(); }
+            }
+            if root.done: Button {
+                label: I18n.t("autoClip.openProject");
+                glyph: Glyph.import;
+                clicked => { root.open-project(); }
+            }
+            Button {
+                label: I18n.t("autoClip.start");
+                glyph: Glyph.sparkle;
+                enabled: !root.running;
+                clicked => { root.begin(); }
+            }
+        }
+    }
+}

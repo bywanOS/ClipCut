@@ -105,6 +105,8 @@ clipcut-speech = { workspace = true, features = ["beats", "chatterbox", "isolate
 # window is open, as JSON-RPC lines.
 clipcut-server.workspace = true
 clipcut-api.workspace = true
+# The Auto Clip dialog runs clip.auto in the window, not through the API.
+concat-clip.workspace = true
 # `concat --mcp`: the same API to an AI agent, as an MCP server on standard
 # input and output, with no window (docs/MCP.md).
 clipcut-mcp.workspace = true

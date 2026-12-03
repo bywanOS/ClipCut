@@ -90,6 +90,7 @@ mod wayland_drop {
 use dock::{Dock, SEAT_MIN_GRAB, SEAT_MIN_H, SEAT_MIN_W};
 use host::{Host, Shell};
 use panes::Msg;
+use panes::auto_clip::AutoClipMsg;
 use panes::captions::CaptionsMsg;
 use panes::export::ExportMsg;
 use panes::media_bin::MediaMsg;
@@ -2198,6 +2199,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_export_clicked(on_window!(|state| {
         state.handle(Msg::Export(ExportMsg::Open));
     }));
+    app.on_auto_clip_clicked(on_window!(|state| {
+        state.handle(Msg::AutoClip(AutoClipMsg::Open));
+    }));
     app.on_open_settings(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::Open));
     }));
@@ -2359,6 +2363,44 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     }));
     app.on_export_start(on_window!(|state| {
         state.handle(Msg::Export(ExportMsg::Start));
+    }));
+
+    // — auto clip —
+    app.on_auto_clip_closed(on_window!(|state| {
+        state.handle(Msg::AutoClip(AutoClipMsg::Close));
+    }));
+    app.on_auto_clip_url_changed(on_window!(|state, url: SharedString| {
+        state.handle(Msg::AutoClip(AutoClipMsg::UrlChanged(url.to_string())));
+    }));
+    app.on_auto_clip_start_changed(on_window!(|state, start: SharedString| {
+        state.handle(Msg::AutoClip(AutoClipMsg::StartChanged(start.to_string())));
+    }));
+    app.on_auto_clip_end_changed(on_window!(|state, end: SharedString| {
+        state.handle(Msg::AutoClip(AutoClipMsg::EndChanged(end.to_string())));
+    }));
+    app.on_auto_clip_pov_changed(on_window!(|state, on: bool| {
+        state.handle(Msg::AutoClip(AutoClipMsg::PovChanged(on)));
+    }));
+    app.on_auto_clip_alpha_changed(on_window!(|state, alpha: f32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::AlphaChanged(alpha)));
+    }));
+    app.on_auto_clip_font_changed(on_window!(|state, font: SharedString| {
+        state.handle(Msg::AutoClip(AutoClipMsg::FontChanged(font.to_string())));
+    }));
+    app.on_auto_clip_size_changed(on_window!(|state, size: f32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::SizeChanged(size)));
+    }));
+    app.on_auto_clip_color_changed(on_window!(|state, color: SharedString| {
+        state.handle(Msg::AutoClip(AutoClipMsg::ColorChanged(color.to_string())));
+    }));
+    app.on_auto_clip_start(on_window!(|state| {
+        state.handle(Msg::AutoClip(AutoClipMsg::Start));
+    }));
+    app.on_auto_clip_cancel(on_window!(|state| {
+        state.handle(Msg::AutoClip(AutoClipMsg::Cancel));
+    }));
+    app.on_auto_clip_open_project(on_window!(|state| {
+        state.handle(Msg::AutoClip(AutoClipMsg::OpenProject));
     }));
 
     // ── settings ──
@@ -2686,6 +2728,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                             },
                         ),
                         "export" => state.handle(Msg::Export(ExportMsg::Open)),
+                        "auto-clip" => state.handle(Msg::AutoClip(AutoClipMsg::Open)),
                         "template" => state.save_template(),
                         "speech" => state.handle(Msg::Speech(SpeechMsg::Open)),
                         "clear-cache" => state.clear_project_cache(),

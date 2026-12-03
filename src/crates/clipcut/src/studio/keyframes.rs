@@ -1963,6 +1963,12 @@ impl Studio {
             |data| app.set_export(data),
         );
         set_changed(
+            app.get_auto_clip(),
+            self.auto_clip.data(),
+            same_auto_clip,
+            |data| app.set_auto_clip(data),
+        );
+        set_changed(
             app.get_settings(),
             self.settings.data(self),
             same_settings,

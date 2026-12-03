@@ -159,6 +159,7 @@ export component TitleBar inherits Rectangle {
     /// A view was picked from the add-panel list.
     callback add-pane(kind: PaneKind);
     callback export-clicked();
+    callback auto-clip-clicked();
 
     height: 32px;
     // The window's ground, not a panel's: the strip is the frame the panes
@@ -287,6 +288,37 @@ export component TitleBar inherits Rectangle {
         }
 
         if !root.minimal && !root.covered: VerticalLayout {
+        alignment: center;
+        padding-left: 4px;
+        auto-clip-button := Rectangle {
+            width: auto-clip-label.width + auto-clip-icon.width + 26px;
+            height: 24px;
+            border-radius: Theme.r-sm;
+            background: auto-clip-touch.has-hover ? Theme.accent-hover : Theme.accent;
+            animate background { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+            auto-clip-icon := Icon {
+                x: 9px;
+                y: (parent.height - self.height) / 2;
+                glyph: Glyph.sparkle;
+                size: 12px;
+                tint: Theme.on-accent;
+            }
+            auto-clip-label := Text {
+                x: auto-clip-icon.x + auto-clip-icon.width + 5px;
+                y: (parent.height - self.height) / 2;
+                text: I18n.t("autoClip.title");
+                color: Theme.on-accent;
+                font-size: Theme.fs;
+                font-weight: Theme.weight-title;
+            }
+            auto-clip-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.auto-clip-clicked(); }
+            }
+        }
+    }
+
+    if !root.minimal && !root.covered: VerticalLayout {
             alignment: center;
             padding-left: 4px;
 

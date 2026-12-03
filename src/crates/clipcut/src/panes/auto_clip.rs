@@ -1,0 +1,557 @@
+//! Auto Clip: run `clip.auto` from the editor window, like the Export sheet.
+//!
+//! The editor window does not call the API dispatcher for this - the Export
+//! sheet does not call it for export either. Instead this pane claims the
+//! window-side one-at-a-time [`Clipper`] slot, then runs the `concat-clip`
+//! pipeline on the foreground lane through [`spawn_clip`], reporting each
+//! stage back to the window with [`on_ui`], exactly like export reports its
+//! progress. The stages themselves are unchanged: download the YouTube
+//! segment, transcribe it, let Gemini pick the moments, track faces, build
+//! the editable 1080x1920 project.
+//!
+//! The subtitle style the dialog collects is not part of the project
+//! builder - the builder always writes its default caption look. It is
+//! applied when the finished project is opened, with the existing
+//! `Command::SetCaptionLook` on the project's caption lane, so opening an
+//! Auto Clip project restyles its captions to what the dialog asked for.
+
+use std::path::{Path, PathBuf};
+
+use clipcut_doc::commands::Command;
+use clipcut_doc::model::Color;
+use clipcut_speech::JobStage;
+use concat_clip::face::{DEFAULT_POV_ALPHA, TrackOptions};
+
+use crate::host::{on_ui, spawn_clip};
+use crate::i18n::t;
+use crate::studio::Studio;
+use crate::ui::{AutoClipData, AutoClipPhase};
+
+/// The default subtitle font, the caption look the project builder writes.
+const DEFAULT_CAPTION_FONT: &str = "Hanken Grotesk";
+/// The default subtitle size, as a share of the frame height.
+const DEFAULT_CAPTION_SIZE: f32 = 0.05;
+/// The default subtitle colour, white.
+const DEFAULT_CAPTION_COLOR: &str = "#ffffff";
+
+/// What the Auto Clip pane tells the studio.
+#[derive(Debug, Clone)]
+pub enum AutoClipMsg {
+    /// Open the dialog, back at its idle state.
+    Open,
+    /// The YouTube URL field changed.
+    UrlChanged(String),
+    /// The start time field changed.
+    StartChanged(String),
+    /// The end time field changed.
+    EndChanged(String),
+    /// The POV (face tracking) switch changed.
+    PovChanged(bool),
+    /// The POV smoothing slider changed.
+    AlphaChanged(f32),
+    /// The subtitle font field changed.
+    FontChanged(String),
+    /// The subtitle size field changed.
+    SizeChanged(f32),
+    /// The subtitle colour field changed.
+    ColorChanged(String),
+    /// Start the job with the dialog's current fields.
+    Start,
+    /// Ask the running job to stop.
+    Cancel,
+    /// Close the dialog.
+    Close,
+    /// Open the finished project in the editor, with the dialog's subtitle style.
+    OpenProject,
+    /// One pipeline stage reported its progress, `0.0..=1.0` within the stage.
+    Progress { stage: String, fraction: f32 },
+    /// The job finished, carrying the built project or the error that stopped it.
+    Finished(Result<ClipDone, String>),
+}
+
+/// What a finished Auto Clip job leaves behind.
+#[derive(Debug, Clone)]
+pub struct ClipDone {
+    /// The built project file, `<segment-stem>/project.concat`.
+    pub project: PathBuf,
+    /// The downloaded segment the project was built from.
+    pub segment: PathBuf,
+    /// How many moments Gemini picked.
+    pub moments: usize,
+    /// How many crop keyframes face tracking wrote.
+    pub keyframes: usize,
+    /// How many caption segments the transcription produced.
+    pub captions: usize,
+}
+
+/// The Auto Clip pane: the dialog's fields and the job's state.
+#[derive(Debug, Clone)]
+pub struct AutoClipPane {
+    /// Whether the dialog is open.
+    pub open: bool,
+    /// The YouTube URL to cut from.
+    pub url: String,
+    /// Where the segment starts, `"mm:ss"` or `"hh:mm:ss"`.
+    pub start: String,
+    /// Where the segment ends, `"mm:ss"` or `"hh:mm:ss"`.
+    pub end: String,
+    /// Face tracking on, or a static centre crop.
+    pub is_pov: bool,
+    /// POV smoothing, `0.05` is smooth / cinematic.
+    pub alpha: f32,
+    /// The subtitle font family.
+    pub caption_font: String,
+    /// The subtitle size, as a share of the frame height.
+    pub caption_size: f32,
+    /// The subtitle colour, `"#rrggbb"`.
+    pub caption_color: String,
+    /// Where the job is: idle, running, done or failed.
+    pub phase: AutoClipPhase,
+    /// The stage currently running, as a readable label.
+    pub stage: String,
+    /// How far the current stage is, `0.0..=1.0`.
+    pub fraction: f32,
+    /// Why the job failed, or where the finished project is.
+    pub message: String,
+    /// The built project file, once the job is done.
+    pub project_path: String,
+    /// How many moments Gemini picked, once the job is done.
+    pub moments: usize,
+    /// How many crop keyframes face tracking wrote, once the job is done.
+    pub keyframes: usize,
+    /// How many caption segments the transcription produced, once done.
+    pub captions: usize,
+}
+
+impl Default for AutoClipPane {
+    fn default() -> Self {
+        Self {
+            open: false,
+            url: String::new(),
+            start: "00:00".to_owned(),
+            end: String::new(),
+            is_pov: false,
+            alpha: DEFAULT_POV_ALPHA,
+            caption_font: DEFAULT_CAPTION_FONT.to_owned(),
+            caption_size: DEFAULT_CAPTION_SIZE,
+            caption_color: DEFAULT_CAPTION_COLOR.to_owned(),
+            phase: AutoClipPhase::Idle,
+            stage: String::new(),
+            fraction: 0.0,
+            message: String::new(),
+            project_path: String::new(),
+            moments: 0,
+            keyframes: 0,
+            captions: 0,
+        }
+    }
+}
+
+impl AutoClipPane {
+    /// Handle one message from the dialog, like `ExportPane::update`.
+    pub fn update(&mut self, msg: AutoClipMsg, studio: &mut Studio) {
+        match msg {
+            AutoClipMsg::Open => {
+                self.open = true;
+                self.phase = AutoClipPhase::Idle;
+                self.stage = String::new();
+                self.fraction = 0.0;
+                self.message = String::new();
+                self.project_path = String::new();
+            }
+            AutoClipMsg::UrlChanged(url) => self.url = url,
+            AutoClipMsg::StartChanged(start) => self.start = start,
+            AutoClipMsg::EndChanged(end) => self.end = end,
+            AutoClipMsg::PovChanged(is_pov) => self.is_pov = is_pov,
+            AutoClipMsg::AlphaChanged(alpha) => self.alpha = alpha,
+            AutoClipMsg::FontChanged(font) => self.caption_font = font,
+            AutoClipMsg::SizeChanged(size) => self.caption_size = size,
+            AutoClipMsg::ColorChanged(color) => self.caption_color = color,
+            AutoClipMsg::Start => self.begin(studio),
+            AutoClipMsg::Cancel => {
+                studio.host.clipper.cancel();
+            }
+            AutoClipMsg::Close => self.open = false,
+            AutoClipMsg::OpenProject => self.open_project(studio),
+            AutoClipMsg::Progress { stage, fraction } => {
+                if self.phase == AutoClipPhase::Running {
+                    self.stage = stage;
+                    self.fraction = fraction.clamp(0.0, 1.0);
+                }
+            }
+            AutoClipMsg::Finished(Ok(done)) => {
+                self.phase = AutoClipPhase::Done;
+                self.stage = t("autoClip.done");
+                self.fraction = 1.0;
+                self.message = done.project.to_string_lossy().into_owned();
+                self.project_path = done.project.to_string_lossy().into_owned();
+                self.moments = done.moments;
+                self.keyframes = done.keyframes;
+                self.captions = done.captions;
+            }
+            AutoClipMsg::Finished(Err(error)) => {
+                self.phase = AutoClipPhase::Failed;
+                self.message = error;
+            }
+        }
+    }
+
+    /// The dialog's data, pushed to Slint after every message.
+    pub fn data(&self) -> AutoClipData {
+        AutoClipData {
+            open: self.open,
+            url: self.url.clone().into(),
+            start: self.start.clone().into(),
+            end: self.end.clone().into(),
+            is_pov: self.is_pov,
+            alpha: self.alpha,
+            caption_font: self.caption_font.clone().into(),
+            caption_size: self.caption_size,
+            caption_color: self.caption_color.clone().into(),
+            phase: self.phase,
+            stage: self.stage.clone().into(),
+            progress: self.fraction,
+            message: self.message.clone().into(),
+            project_path: self.project_path.clone().into(),
+            moments: self.moments as i32,
+            keyframes: self.keyframes as i32,
+            captions: self.captions as i32,
+        }
+    }
+
+    /// Validate the dialog's fields, claim the clip slot, and start the job.
+    fn begin(&mut self, studio: &mut Studio) {
+        if self.phase == AutoClipPhase::Running {
+            return;
+        }
+        let url = self.url.trim().to_owned();
+        if !(url.starts_with("http://") || url.starts_with("https://"))
+            || !(url.contains("youtube.com") || url.contains("youtu.be"))
+        {
+            self.phase = AutoClipPhase::Failed;
+            self.message = t("autoClip.urlNeedsToBeYoutube");
+            return;
+        }
+        let Some(start_seconds) = parse_time(&self.start) else {
+            self.phase = AutoClipPhase::Failed;
+            self.message = t("autoClip.timeNeedsToBeMmSs");
+            return;
+        };
+        let Some(end_seconds) = parse_time(&self.end) else {
+            self.phase = AutoClipPhase::Failed;
+            self.message = t("autoClip.timeNeedsToBeMmSs");
+            return;
+        };
+        if end_seconds <= start_seconds {
+            self.phase = AutoClipPhase::Failed;
+            self.message = t("autoClip.endMustBeAfterStart");
+            return;
+        }
+        if !(0.0..=1.0).contains(&self.alpha) {
+            self.phase = AutoClipPhase::Failed;
+            self.message = t("autoClip.alphaNeedsToBeBetweenZeroAndOne");
+            return;
+        }
+        if !(0.01..=0.2).contains(&self.caption_size) {
+            self.phase = AutoClipPhase::Failed;
+            self.message = t("autoClip.sizeNeedsToBeBetween");
+            return;
+        }
+        if parse_color(&self.caption_color).is_none() {
+            self.phase = AutoClipPhase::Failed;
+            self.message = t("autoClip.colorNeedsToBeHex");
+            return;
+        }
+        if self.caption_font.trim().is_empty() {
+            self.phase = AutoClipPhase::Failed;
+            self.message = t("autoClip.fontNeedsAName");
+            return;
+        }
+        let job = match studio.host.clipper.begin() {
+            Ok(job) => job,
+            Err(error) => {
+                self.phase = AutoClipPhase::Failed;
+                self.message = error;
+                return;
+            }
+        };
+        let cancel = job.cancel_handle();
+        let dirs = studio.host.dirs.clone();
+        let transcriber = std::sync::Arc::clone(&studio.host.transcriber);
+        let output = dirs.data.join("auto-clip").join("segment.mp4");
+        let srt_path = output.with_extension("srt");
+        let moments_path = output.with_extension("moments.json");
+        let is_pov = self.is_pov;
+        let alpha = self.alpha;
+        let start = self.start.trim().to_owned();
+        let end = self.end.trim().to_owned();
+        self.phase = AutoClipPhase::Running;
+        self.stage = stage_label("download");
+        self.fraction = 0.0;
+        self.message = String::new();
+        spawn_clip(
+            move || {
+                run_clip(
+                    job,
+                    cancel,
+                    url,
+                    start,
+                    end,
+                    output,
+                    srt_path,
+                    moments_path,
+                    dirs,
+                    transcriber,
+                    is_pov,
+                    alpha,
+                )
+            },
+            |studio, _, _, result| {
+                studio.handle(crate::panes::Msg::AutoClip(AutoClipMsg::Finished(result)));
+            },
+        );
+    }
+}
+
+impl AutoClipPane {
+    /// Open the finished project in the editor, with the dialog's subtitle style.
+    ///
+    /// This is the app's existing project-open path: the project folder is
+    /// the parent of the built `project.concat` file, and
+    /// [`Studio::open_project_at`] opens it. The subtitle style is then
+    /// applied to the project's caption lane with the existing
+    /// `Command::SetCaptionLook` - the project builder itself is untouched.
+    fn open_project(&mut self, studio: &mut Studio) {
+        if self.project_path.is_empty() {
+            return;
+        }
+        let folder = Path::new(&self.project_path)
+            .parent()
+            .map(|parent| parent.to_string_lossy().into_owned())
+            .unwrap_or_else(|| self.project_path.clone());
+        if let Err(error) = studio.open_project_at(&folder) {
+            self.phase = AutoClipPhase::Failed;
+            self.message = error;
+            return;
+        }
+        self.apply_caption_style(studio);
+        self.open = false;
+    }
+
+    /// Restyle the open project's caption lane to the dialog's subtitle style.
+    fn apply_caption_style(&self, studio: &mut Studio) {
+        let Some(lane) = crate::srt::busiest_title_lane(studio.doc()) else {
+            return;
+        };
+        let Some(view) = crate::doc_view::lane(studio.doc(), lane) else {
+            return;
+        };
+        let Some(mut look) = view.captions.clone() else {
+            return;
+        };
+        look.title.font_family = self.caption_font.clone();
+        look.title.font_size = self.caption_size as f64;
+        if let Some(color) = parse_color(&self.caption_color) {
+            look.title.color = color;
+        }
+        studio.apply(Command::SetCaptionLook {
+            lane,
+            look: Some(look),
+        });
+    }
+}
+
+/// The pipeline, off the UI thread - the same stages as the API's `clip.auto`.
+///
+/// `_job` is only held, not read: dropping it when this returns releases the
+/// clip slot. `cancel` is polled between stages, so Cancel stops the job at
+/// the next stage boundary.
+#[allow(clippy::too_many_arguments)]
+fn run_clip(
+    _job: clipcut_host::jobs::Job,
+    cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    url: String,
+    start: String,
+    end: String,
+    output: PathBuf,
+    srt_path: PathBuf,
+    moments_path: PathBuf,
+    dirs: clipcut_host::AppDirs,
+    transcriber: std::sync::Arc<clipcut_speech::Transcriber>,
+    is_pov: bool,
+    alpha: f32,
+) -> Result<ClipDone, String> {
+    use std::sync::atomic::Ordering;
+    let cancelled = || cancel.load(Ordering::Relaxed);
+    if let Some(parent) = output.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    report_progress("download", 0.0);
+    concat_clip::download::download_youtube_segment(
+        &url,
+        &start,
+        &end,
+        &output,
+        Path::new("yt-dlp"),
+        Path::new("ffmpeg"),
+        |_| {},
+    )?;
+    if cancelled() {
+        return Err(t("autoClip.cancelled"));
+    }
+    report_progress("transcribe", 0.0);
+    let model_id = clip_auto_model(&dirs)?;
+    let transcription = concat_clip::transcribe::transcribe_segment(
+        &output,
+        &srt_path,
+        &dirs,
+        &transcriber,
+        &model_id,
+        |stage| match stage {
+            JobStage::Reading | JobStage::Loading => report_progress("transcribe", 0.0),
+            JobStage::Working { done, .. } => report_progress("transcribe", done),
+        },
+    )?;
+    if cancelled() {
+        return Err(t("autoClip.cancelled"));
+    }
+    report_progress("moments", 0.0);
+    let moments = concat_clip::moments::pick_moments(
+        &transcription.segments,
+        transcription.duration_seconds,
+    )?;
+    concat_clip::moments::save_moments(&moments_path, &moments)?;
+    if cancelled() {
+        return Err(t("autoClip.cancelled"));
+    }
+    report_progress("track", 0.0);
+    let tracked = concat_clip::face::track_video(&output, &TrackOptions { pov: is_pov, alpha })?;
+    if cancelled() {
+        return Err(t("autoClip.cancelled"));
+    }
+    report_progress("project", 0.0);
+    let project = concat_clip::project::build_project(
+        &output,
+        &transcription.segments,
+        &moments,
+        &tracked.keyframes,
+        transcription.duration_seconds,
+        tracked.frame_width,
+        tracked.frame_height,
+    )?;
+    Ok(ClipDone {
+        project,
+        segment: output,
+        moments: moments.len(),
+        keyframes: tracked.keyframes.len(),
+        captions: transcription.caption_count,
+    })
+}
+
+/// Report one stage's progress back to the window, like export's report.
+fn report_progress(stage: &'static str, fraction: f32) {
+    let label = stage_label(stage);
+    on_ui(move |studio, _, _| {
+        studio.handle(crate::panes::Msg::AutoClip(AutoClipMsg::Progress {
+            stage: label,
+            fraction,
+        }));
+    });
+}
+
+/// The readable label for a pipeline stage.
+fn stage_label(stage: &str) -> String {
+    match stage {
+        "download" => t("autoClip.downloading"),
+        "transcribe" => t("autoClip.transcribing"),
+        "moments" => t("autoClip.pickingMoments"),
+        "track" => t("autoClip.trackingFaces"),
+        "project" => t("autoClip.buildingProject"),
+        _ => stage.to_owned(),
+    }
+}
+
+/// The Whisper model to transcribe with: the one in Settings, or the first
+/// downloaded one - the same choice as the API's `clip.auto`.
+fn clip_auto_model(dirs: &clipcut_host::AppDirs) -> Result<String, String> {
+    let selected = std::fs::read_to_string(dirs.config.join("settings.json"))
+        .ok()
+        .and_then(|json| serde_json::from_str::<serde_json::Value>(&json).ok())
+        .and_then(|json| {
+            json.get("transcriberModel")
+                .and_then(|model| model.as_str())
+                .map(str::to_owned)
+        });
+    let (downloaded, _) = clipcut_speech::Transcriber::status(dirs);
+    if let Some(model) = selected {
+        if downloaded.iter().any(|download| download.id == model) {
+            return Ok(model);
+        }
+    }
+    downloaded
+        .first()
+        .map(|model| model.id.clone())
+        .ok_or_else(|| t("autoClip.noTranscriptionModel"))
+}
+
+/// Parse `"mm:ss"` or `"hh:mm:ss"` into seconds, like the download step expects.
+fn parse_time(text: &str) -> Option<f64> {
+    let parts: Vec<&str> = text.trim().split(':').collect();
+    if parts.len() != 2 && parts.len() != 3 {
+        return None;
+    }
+    let mut seconds = 0.0;
+    for part in parts {
+        let value: f64 = part.parse().ok()?;
+        if !(0.0..60.0).contains(&value) && part != parts.last().copied().unwrap_or("") {
+            return None;
+        }
+        seconds = seconds * 60.0 + value;
+    }
+    Some(seconds)
+}
+
+/// Parse `"#rrggbb"` or `"rrggbb"` into a colour.
+fn parse_color(text: &str) -> Option<Color> {
+    let hex = text.trim().strip_prefix('#').unwrap_or(text.trim());
+    if hex.len() != 6 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let channel = |at: usize| u8::from_str_radix(&hex[at..at + 2], 16).ok();
+    Some(Color::rgb(channel(0)?, channel(2)?, channel(4)?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn time_parses_mm_ss_and_hh_mm_ss() {
+        assert_eq!(parse_time("00:00"), Some(0.0));
+        assert_eq!(parse_time("01:30"), Some(90.0));
+        assert_eq!(parse_time("01:02:03"), Some(3723.0));
+        assert_eq!(parse_time("2:05"), Some(125.0));
+        assert_eq!(parse_time(""), None);
+        assert_eq!(parse_time("90"), None);
+        assert_eq!(parse_time("01:02:03:04"), None);
+        assert_eq!(parse_time("ab:cd"), None);
+    }
+
+    #[test]
+    fn color_parses_hex_with_and_without_hash() {
+        assert!(parse_color("#ffffff").is_some());
+        assert!(parse_color("ff0000").is_some());
+        assert!(parse_color("#fff").is_none());
+        assert!(parse_color("gggggg").is_none());
+        assert!(parse_color("").is_none());
+    }
+
+    #[test]
+    fn defaults_match_the_pipeline() {
+        let pane = AutoClipPane::default();
+        assert!(!pane.is_pov);
+        assert_eq!(pane.alpha, DEFAULT_POV_ALPHA);
+        assert_eq!(pane.caption_size, DEFAULT_CAPTION_SIZE);
+        assert_eq!(pane.phase, AutoClipPhase::Idle);
+    }
+}

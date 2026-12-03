@@ -24,6 +24,7 @@ pub mod brush;
 pub mod capcut;
 pub mod captions;
 pub mod cards;
+pub mod clip;
 pub mod consolidate;
 pub mod crash;
 pub mod cutout;

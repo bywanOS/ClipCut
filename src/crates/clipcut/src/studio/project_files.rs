@@ -505,6 +505,11 @@ impl Studio {
                 pane.update(msg, self);
                 self.export = pane;
             }
+            crate::panes::Msg::AutoClip(msg) => {
+                let mut pane = std::mem::take(&mut self.auto_clip);
+                pane.update(msg, self);
+                self.auto_clip = pane;
+            }
             crate::panes::Msg::Settings(msg) => {
                 let mut pane = std::mem::take(&mut self.settings);
                 pane.update(msg, self);

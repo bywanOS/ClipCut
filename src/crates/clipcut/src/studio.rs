@@ -1018,6 +1018,11 @@ same_with_models! {
     same_captions: crate::ui::CaptionsSheetData => sources;
 }
 
+/// `AutoClipData` carries no models, so plain equality is its `same` check.
+pub fn same_auto_clip(a: &crate::ui::AutoClipData, b: &crate::ui::AutoClipData) -> bool {
+    a == b
+}
+
 /// Writes `next` through `set` unless it is `same` as what `held` shows: a
 /// struct carrying a model is rebuilt with a fresh one on every publish,
 /// and written regardless it reset the dialog reading it.
@@ -1107,6 +1112,7 @@ pub struct Studio {
 
     // ── the sheets and menus ──
     pub export: crate::panes::export::ExportPane,
+    pub auto_clip: crate::panes::auto_clip::AutoClipPane,
     pub settings: crate::panes::settings::SettingsPane,
     pub relink: crate::panes::relink::RelinkPane,
     /// The notice that part of the project cannot be shown, held back while
@@ -2972,6 +2978,7 @@ impl Studio {
             clipboard: Vec::new(),
             monitor: crate::panes::monitor::MonitorPane::default(),
             export: Default::default(),
+            auto_clip: Default::default(),
             settings: crate::panes::settings::SettingsPane::default(),
             relink: crate::panes::relink::RelinkPane::default(),
             unread_pending: None,

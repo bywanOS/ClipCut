@@ -18,6 +18,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use clipcut_doc::model::MediaKind;
+use clipcut_host::clip::Clipper;
 use clipcut_host::export::Exporter;
 use clipcut_host::jobs::sched;
 pub use clipcut_host::media::{strip_window, window_span, window_start};
@@ -40,6 +41,8 @@ pub struct Host {
     pub monitor: Monitor,
     /// The one-export-at-a-time slot.
     pub exporter: Exporter,
+    /// The one-auto-clip-at-a-time slot, mirroring the export slot.
+    pub clipper: Clipper,
     /// whisper.cpp, and its model downloads.
     pub transcriber: Arc<Transcriber>,
     /// Text to speech, and its model downloads.
@@ -89,6 +92,7 @@ impl Host {
                 None => Monitor::new(),
             },
             exporter: Exporter::new(),
+            clipper: Clipper::new(),
             transcriber: Arc::new(Transcriber::new()),
             speech: Arc::new(Speech::new()),
             server: None,
@@ -391,6 +395,22 @@ pub fn spawn_export<T: Send + 'static>(
 
 /// [`spawn_in_project`] on the long lane: a merge, captions, speech, an
 /// analysis or a render of the open project's media.
+/// Run one Auto Clip job on the foreground lane, like [`spawn_export`].
+///
+/// The work runs off the UI thread and its result is delivered back to the
+/// window through `then`. The job itself is claimed through
+/// `Host::clipper` (see `Clipper`) before this is called, so at most one
+/// Auto Clip runs at a time - the same discipline as the export slot.
+pub fn spawn_clip<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+    then: impl FnOnce(&mut Studio, &App, &Models, T) + Send + 'static,
+) {
+    let what = std::any::type_name_of_val(&work);
+    submit(sched::Lane::Foreground, what, None, move || {
+        deliver(None, work(), then)
+    });
+}
+
 pub fn spawn_long_in_project<T: Send + 'static>(
     work: impl FnOnce() -> T + Send + 'static,
     then: impl FnOnce(&mut Studio, &App, &Models, T) + Send + 'static,
