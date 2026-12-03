@@ -33,6 +33,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, OnceLock};
 
+use base64::Engine;
 use clipcut_core::Halt;
 use clipcut_host::{AppDirs, SingleFlight, projects};
 use serde::{Deserialize, Serialize};
@@ -50,6 +51,9 @@ pub enum Family {
     Kokoro,
     /// The phone's own text-to-speech engine, in the phone's voice.
     System,
+    /// Google's Gemini text-to-speech, over the Gemini API: prebuilt voices,
+    /// no download, needs a Gemini API key (Settings > Auto Clip).
+    Gemini,
 }
 
 /// The phone's voice, as a model id: there is nothing to download, and the
@@ -59,12 +63,76 @@ pub const SYSTEM_ID: &str = "system-voice";
 /// Kokoro's model id, whether or not this build reads with it.
 pub const KOKORO_ID: &str = "kokoro-82m-v1.0";
 
+/// Kokoro's default voice: Heart, American, the voice its card grades
+/// best.
+pub const KOKORO_DEFAULT_VOICE: i32 = 3;
+
+/// Gemini's TTS model id: the Gemini text-to-speech model this app reads
+/// with. It is a cloud model -- there is nothing to download -- so the key,
+/// not a download, is what it needs (see `GEMINI_API_KEY_ENV`).
+pub const GEMINI_ID: &str = "gemini-2.5-flash-preview-tts";
+
+/// The environment variable the Gemini API key falls back to when Settings
+/// has no key: the same name clip.auto's moments stage reads.
+pub const GEMINI_API_KEY_ENV: &str = "CLIPCUT_GEMINI_API_KEY";
+/// The Gemini API base the TTS call is made against: the model name
+/// and `:generateContent` are appended to it.
+pub const GEMINI_API_BASE: &str = "https://generativelanguage.googleapis.com/v1beta/models";
+/// How long the Gemini TTS call may take before it is abandoned.
+pub const GEMINI_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
+
+/// The audio Gemini TTS returns: 24,000 Hz, 16-bit mono PCM.
+pub const GEMINI_SAMPLE_RATE: u32 = 24_000;
+
+/// The default Gemini voice: "Kore".
+pub const GEMINI_DEFAULT_VOICE: i32 = 4000;
+
+/// Gemini's prebuilt voices, by the voice id this app uses for them. The ids
+/// start at 4000, clear of Kokoro's, Chatterbox's (2000s) and the phone's (3000).
+pub const GEMINI_VOICES: &[(i32, &str)] = &[
+    (4000, "Kore"),
+    (4001, "Puck"),
+    (4002, "Charon"),
+    (4003, "Fenrir"),
+    (4004, "Aoede"),
+    (4005, "Zephyr"),
+    (4006, "Leda"),
+    (4007, "Orus"),
+    (4008, "Sulafat"),
+    (4009, "Autonoe"),
+];
+
+/// The Gemini voice name for a voice id, if it is one of Gemini's.
+pub fn gemini_voice(voice: i32) -> Option<&'static str> {
+    GEMINI_VOICES
+        .iter()
+        .find(|(id, _)| *id == voice)
+        .map(|(_, name)| *name)
+}
+
+/// The Gemini API key to use: the key from Settings first, else the
+/// `CLIPCUT_GEMINI_API_KEY` environment variable. A blank Settings key
+/// counts as no key. The key is never logged.
+pub fn resolve_gemini_api_key(settings_key: Option<&str>) -> Result<String, String> {
+    if let Some(key) = settings_key.map(str::trim).filter(|key| !key.is_empty()) {
+        return Ok(key.to_owned());
+    }
+    match std::env::var(GEMINI_API_KEY_ENV) {
+        Ok(key) if !key.trim().is_empty() => Ok(key.trim().to_owned()),
+        _ => Err(format!(
+            "no Gemini API key: set one in Settings > Auto Clip, or set {GEMINI_API_KEY_ENV}"
+        )),
+    }
+}
+
 /// The family a model id belongs to.
 pub fn family_of(id: &str) -> Family {
     if id == SYSTEM_ID {
         Family::System
     } else if id == KOKORO_ID {
         Family::Kokoro
+    } else if id == GEMINI_ID {
+        Family::Gemini
     } else {
         Family::Chatterbox
     }
@@ -123,6 +191,12 @@ const KNOWN_MODELS: &[KnownModel] = &[
         id: SYSTEM_ID,
         label: "Phone voice",
         blurb: "Your phone's own voice: instant, in its language, with nothing to download.",
+        approx_bytes: 0,
+    },
+    KnownModel {
+        id: GEMINI_ID,
+        label: "Gemini voice",
+        blurb: "Google's Gemini text-to-speech, over the Gemini API: ten prebuilt voices, in many languages. Needs a Gemini API key in Settings > Auto Clip.",
         approx_bytes: 0,
     },
 ];
@@ -196,6 +270,8 @@ fn kokoro_voice(voice: i32) -> Option<&'static str> {
 pub fn voice_family(voice: i32) -> Option<Family> {
     if kokoro_voice(voice).is_some() {
         Some(Family::Kokoro)
+    } else if gemini_voice(voice).is_some() {
+        Some(Family::Gemini)
     } else if CHATTERBOX_VOICES.iter().any(|(id, _, _)| *id == voice) {
         Some(Family::Chatterbox)
     } else if SYSTEM_VOICES.iter().any(|(id, _)| *id == voice) {
@@ -207,18 +283,20 @@ pub fn voice_family(voice: i32) -> Option<Family> {
 
 /// The name of a voice, in either family.
 fn voice_name(voice: i32) -> Option<&'static str> {
-    kokoro_voice(voice).or_else(|| {
-        CHATTERBOX_VOICES
-            .iter()
-            .find(|(id, _, _)| *id == voice)
-            .map(|(_, name, _)| *name)
-            .or_else(|| {
-                SYSTEM_VOICES
-                    .iter()
-                    .find(|(id, _)| *id == voice)
-                    .map(|(_, name)| *name)
-            })
-    })
+    kokoro_voice(voice)
+        .or_else(|| gemini_voice(voice))
+        .or_else(|| {
+            CHATTERBOX_VOICES
+                .iter()
+                .find(|(id, _, _)| *id == voice)
+                .map(|(_, name, _)| *name)
+        })
+        .or_else(|| {
+            SYSTEM_VOICES
+                .iter()
+                .find(|(id, _)| *id == voice)
+                .map(|(_, name)| *name)
+        })
 }
 
 fn known(id: &str) -> Option<&'static KnownModel> {
@@ -244,6 +322,8 @@ fn model_dir(dirs: &AppDirs, id: &str) -> Result<PathBuf, String> {
 fn model_downloaded(dirs: &AppDirs, id: &str) -> bool {
     match family_of(id) {
         Family::System => system_voice().is_some(),
+        // Gemini TTS is a cloud model: there is nothing to download.
+        Family::Gemini => true,
         #[cfg(feature = "kokoro")]
         Family::Kokoro => model_dir(dirs, id).is_ok_and(|dir| crate::kokoro::installed(&dir)),
         #[cfg(not(feature = "kokoro"))]
@@ -342,6 +422,11 @@ pub struct SpeakRequest {
     /// The voice, from the voices table; it must belong to the model's
     /// family.
     pub voice: i32,
+    /// The Gemini API key to use when the model is Gemini TTS: the key from
+    /// Settings first, else the `CLIPCUT_GEMINI_API_KEY` environment variable.
+    /// Ignored for other models, and never logged.
+    #[serde(default)]
+    pub gemini_api_key: Option<String>,
     /// For [`CHATTERBOX_CLONE`]: the recording to read in the voice of.
     #[serde(default)]
     pub reference: Option<Reference>,
@@ -487,6 +572,22 @@ impl Speech {
                 })
                 .chain(kokoro_voices())
                 .chain(
+                    GEMINI_VOICES
+                        .iter()
+                        .filter(|_| {
+                            KNOWN_MODELS
+                                .iter()
+                                .any(|model| family_of(model.id) == Family::Gemini)
+                        })
+                        .map(|(id, name)| VoiceInfo {
+                            id: *id,
+                            name: (*name).to_owned(),
+                            language: None,
+                            family: Family::Gemini,
+                            avatar: None,
+                        }),
+                )
+                .chain(
                     SYSTEM_VOICES
                         .iter()
                         .filter(|_| offered(SYSTEM_ID))
@@ -516,6 +617,8 @@ impl Speech {
         let destination = model_dir(dirs, id)?;
         match family_of(id) {
             Family::System => Ok(()),
+            // Gemini TTS is a cloud model: there is nothing to download.
+            Family::Gemini => Ok(()),
             #[cfg(feature = "kokoro")]
             Family::Kokoro => crate::kokoro::download(&destination, cancel, &mut progress),
             #[cfg(not(feature = "kokoro"))]
@@ -670,6 +773,27 @@ impl Speech {
         let voice_name = voice_name(request.voice).unwrap_or("voice");
         let file = out_dir.join(format!("speech-{voice_name}-{stamp}.wav"));
 
+        if family == Family::Gemini {
+            let key = resolve_gemini_api_key(request.gemini_api_key.as_deref())?;
+            let duration = self.speak_gemini(
+                &key,
+                request.voice,
+                text,
+                speed,
+                &file,
+                &cancel,
+                &mut progress,
+            )?;
+            log::info!(
+                "tts: wrote {} ({duration:.2}s) in {:.1}s",
+                file.display(),
+                started.elapsed().as_secs_f32()
+            );
+            return Ok(SpeakResult {
+                path: file.to_string_lossy().into_owned(),
+                duration,
+            });
+        }
         if family == Family::Kokoro {
             #[cfg(feature = "kokoro")]
             {
@@ -845,6 +969,38 @@ impl Speech {
         std::fs::write(file, wav_bytes(&samples, rate))
             .map_err(|error| format!("could not write {}: {error}", file.display()))?;
         Ok(samples.len() as f64 / f64::from(rate))
+    }
+
+    /// Reads `text` with Gemini TTS in `voice` into `file`. Gemini TTS
+    /// has no speed control, so `speed` is ignored. Returns the seconds written.
+    #[allow(clippy::too_many_arguments)]
+    fn speak_gemini(
+        &self,
+        api_key: &str,
+        voice: i32,
+        text: &str,
+        speed: f32,
+        file: &Path,
+        cancel: &std::sync::atomic::AtomicBool,
+        progress: &mut dyn FnMut(JobStage),
+    ) -> Result<f64, Halt> {
+        let _ = speed;
+        let voice = gemini_voice(voice).ok_or_else(|| format!("unknown voice {voice}"))?;
+        progress(JobStage::Loading);
+        if cancel.load(Ordering::Relaxed) {
+            return Err(Halt::Cancelled);
+        }
+        let samples = gemini_tts(text, voice, api_key, cancel)?;
+        if samples.is_empty() {
+            return Err("the engine produced no audio for this text".into());
+        }
+        std::fs::write(file, wav_bytes(&samples, GEMINI_SAMPLE_RATE))
+            .map_err(|error| format!("could not write {}: {error}", file.display()))?;
+        progress(JobStage::Working {
+            done: 1.0,
+            next: 1.0,
+        });
+        Ok(samples.len() as f64 / f64::from(GEMINI_SAMPLE_RATE))
     }
 
     /// Asks the running synthesis to stop.
@@ -1076,6 +1232,106 @@ fn reference_samples(dir: &Path, request: &SpeakRequest) -> Result<Vec<f32>, Str
     Ok(samples)
 }
 
+/// The Gemini TTS request body for `text` in `voice`: one text part, and
+/// a generation config asking for audio with the named prebuilt voice.
+fn gemini_request_body(text: &str, voice: &str) -> serde_json::Value {
+    serde_json::json!({
+        "contents": [{ "parts": [{ "text": text }] }],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": { "prebuiltVoiceConfig": { "voiceName": voice } }
+            }
+        }
+    })
+}
+
+/// The audio samples in a Gemini TTS reply: the base64 PCM of the first
+/// part that carries audio, as 16-bit samples at `GEMINI_SAMPLE_RATE`.
+fn gemini_response_audio(body: &serde_json::Value) -> Result<Vec<f32>, String> {
+    let parts = body
+        .get("candidates")
+        .and_then(|candidates| candidates.as_array())
+        .and_then(|candidates| candidates.first())
+        .and_then(|candidate| candidate.get("content"))
+        .and_then(|content| content.get("parts"))
+        .and_then(|parts| parts.as_array());
+    let Some(parts) = parts else {
+        return Err("Gemini TTS returned no audio".to_owned());
+    };
+    for part in parts {
+        let Some(data) = part
+            .get("inlineData")
+            .and_then(|inline| inline.get("data"))
+            .and_then(|data| data.as_str())
+        else {
+            continue;
+        };
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(data)
+            .map_err(|error| {
+                format!("Gemini TTS returned audio that could not be decoded: {error}")
+            })?;
+        if bytes.len() % 2 != 0 {
+            return Err("Gemini TTS returned an odd number of audio bytes".to_owned());
+        }
+        return Ok(bytes
+            .chunks_exact(2)
+            .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
+            .map(|sample| f32::from(sample) / 32768.0)
+            .collect());
+    }
+    Err("Gemini TTS returned no audio".to_owned())
+}
+
+/// Calls Gemini TTS for `text` in `voice` and returns its audio samples.
+/// The key is sent as a header, never in the URL, and never logged. The
+/// request is one blocking call, so a cancel is only honoured before it
+/// starts and after it returns.
+fn gemini_tts(
+    text: &str,
+    voice: &str,
+    api_key: &str,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> Result<Vec<f32>, Halt> {
+    if cancel.load(Ordering::Relaxed) {
+        return Err(Halt::Cancelled);
+    }
+    let body = gemini_request_body(text, voice);
+    let agent = ureq::AgentBuilder::new().timeout(GEMINI_TIMEOUT).build();
+    let url = format!("{GEMINI_API_BASE}/{GEMINI_ID}:generateContent");
+    let reply = agent
+        .post(&url)
+        .set("Content-Type", "application/json")
+        .set("x-goog-api-key", api_key)
+        .send_string(&body.to_string());
+    let reply = match reply {
+        Ok(reply) => reply.into_string().map_err(|error| {
+            Halt::Failed(format!(
+                "Gemini TTS returned a reply that could not be read: {error}"
+            ))
+        })?,
+        Err(ureq::Error::Status(code, response)) => {
+            let detail = response.into_string().unwrap_or_default();
+            let detail = detail.chars().take(300).collect::<String>();
+            return Err(Halt::Failed(format!(
+                "Gemini API returned HTTP {code}: {detail}"
+            )));
+        }
+        Err(error) => {
+            return Err(Halt::Failed(format!(
+                "Failed to reach the Gemini API: {error}"
+            )));
+        }
+    };
+    if cancel.load(Ordering::Relaxed) {
+        return Err(Halt::Cancelled);
+    }
+    let value: serde_json::Value = serde_json::from_str(&reply)
+        .map_err(|error| Halt::Failed(format!("Gemini TTS returned invalid JSON: {error}")))?;
+    gemini_response_audio(&value).map_err(Halt::Failed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1196,6 +1452,7 @@ mod tests {
             text: "hello".to_owned(),
             speed: 1.0,
             project: String::new(),
+            gemini_api_key: None,
         };
         let error = reference_samples(&dir, &request(CHATTERBOX_CLONE, None)).expect_err("no clip");
         assert!(error.contains("pick a sample"), "{error}");
@@ -1247,6 +1504,7 @@ mod tests {
                 text: "hello".to_owned(),
                 speed: 1.0,
                 project: String::new(),
+                gemini_api_key: None,
             };
             let samples = reference_samples(&dir, &request).expect("reads");
             let seconds = samples.len() as f64 / f64::from(REFERENCE_RATE);
@@ -1269,5 +1527,65 @@ mod tests {
         assert_eq!(u32::from_le_bytes(wav[24..28].try_into().unwrap()), 22_050);
         assert_eq!(u32::from_le_bytes(wav[40..44].try_into().unwrap()), 6);
         assert_eq!(wav.len(), 50);
+    }
+
+    #[test]
+    fn gemini_request_body_names_the_voice_and_the_text() {
+        let body = gemini_request_body("hello", "Kore");
+        assert_eq!(body["contents"][0]["parts"][0]["text"], "hello");
+        assert_eq!(body["generationConfig"]["responseModalities"][0], "AUDIO");
+        assert_eq!(
+            body["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"],
+            "Kore"
+        );
+    }
+
+    #[test]
+    fn gemini_response_audio_decodes_the_first_audio_part() {
+        let body = serde_json::json!({
+            "candidates": [{ "content": { "parts": [
+                { "text": "hello" },
+                { "inlineData": { "mimeType": "audio/l16", "data": "AAAAQADA" } }
+            ] } }]
+        });
+        assert_eq!(gemini_response_audio(&body).unwrap(), [0.0, 0.5, -0.5]);
+    }
+
+    #[test]
+    fn gemini_response_audio_reports_a_reply_without_audio() {
+        let body = serde_json::json!({
+            "candidates": [{ "content": { "parts": [{ "text": "hello" }] } }]
+        });
+        assert!(gemini_response_audio(&body).is_err());
+    }
+
+    #[test]
+    fn gemini_key_prefers_the_settings_key() {
+        assert_eq!(
+            resolve_gemini_api_key(Some(" settings-key ")),
+            Ok("settings-key".to_owned())
+        );
+        assert_eq!(
+            resolve_gemini_api_key(Some("settings-key")),
+            Ok("settings-key".to_owned())
+        );
+    }
+
+    #[test]
+    fn gemini_key_falls_back_to_the_environment() {
+        let saved = std::env::var(GEMINI_API_KEY_ENV).ok();
+        unsafe {
+            std::env::set_var(GEMINI_API_KEY_ENV, "env-key");
+        }
+        assert_eq!(resolve_gemini_api_key(None), Ok("env-key".to_owned()));
+        assert_eq!(resolve_gemini_api_key(Some(" ")), Ok("env-key".to_owned()));
+        unsafe {
+            std::env::remove_var(GEMINI_API_KEY_ENV);
+        }
+        assert!(resolve_gemini_api_key(None).is_err());
+        match saved {
+            Some(key) => unsafe { std::env::set_var(GEMINI_API_KEY_ENV, key) },
+            None => unsafe { std::env::remove_var(GEMINI_API_KEY_ENV) },
+        }
     }
 }

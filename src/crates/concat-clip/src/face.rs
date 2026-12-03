@@ -288,6 +288,16 @@ pub fn resolve_yunet_model() -> Option<PathBuf> {
     resolve_yunet_model_from(std::env::var_os(YUNET_MODEL_ENV).as_deref())
 }
 
+/// The YuNet model path to use: the path from Settings first, else the
+/// [`YUNET_MODEL_ENV`] environment variable. A Settings path only counts
+/// when the file is there.
+pub fn resolve_yunet_model_with(settings_path: Option<&Path>) -> Option<PathBuf> {
+    if let Some(path) = settings_path.filter(|path| path.is_file()) {
+        return Some(path.to_owned());
+    }
+    resolve_yunet_model()
+}
+
 /// Same as [`resolve_yunet_model`], but for an explicit value: this is what
 /// the tests exercise, so they do not have to touch the process environment.
 pub fn resolve_yunet_model_from(value: Option<&std::ffi::OsStr>) -> Option<PathBuf> {
@@ -312,7 +322,7 @@ fn load_detector(
     }
     let Some(path) = model else {
         return Err(format!(
-            "YuNet model not found: set {YUNET_MODEL_ENV} to the path of {YUNET_MODEL_FILE}"
+            "YuNet model not found: set one in Settings > Auto Clip, or set {YUNET_MODEL_ENV} to the path of {YUNET_MODEL_FILE}"
         ));
     };
     FaceDetector::new(&path)
@@ -325,11 +335,15 @@ fn load_detector(
 ///
 /// Frames are decoded with clipcut-media (FFmpeg); nothing shells out to
 /// `ffmpeg` and no frames are rendered here. With a YuNet model (see
-/// [`resolve_yunet_model`]) the crop follows the highest-scoring face
+/// [`resolve_yunet_model_with`]) the crop follows the highest-scoring face
 /// through [`POVTracker`]; without one, or when the model cannot load, the
 /// crop stays centered and the fallback is logged instead of failing the job.
-pub fn track_video(video: &Path, options: &TrackOptions) -> Result<TrackedVideo, String> {
-    let detector = match load_detector(options, resolve_yunet_model()) {
+pub fn track_video(
+    video: &Path,
+    options: &TrackOptions,
+    settings_model: Option<&Path>,
+) -> Result<TrackedVideo, String> {
+    let detector = match load_detector(options, resolve_yunet_model_with(settings_model)) {
         Ok(detector) => detector,
         Err(message) => {
             eprintln!("clip.auto track: {message}; falling back to a static center crop");
@@ -570,6 +584,19 @@ mod tests {
     }
 
     #[test]
+    fn settings_model_path_is_preferred_when_the_file_is_there() {
+        let mut file = tempfile::NamedTempFile::new().expect("temp model file");
+        file.write_all(b"not a real model")
+            .expect("write temp model file");
+        let path = file.path().to_path_buf();
+        assert_eq!(resolve_yunet_model_with(Some(&path)), Some(path.clone()));
+        assert_eq!(
+            resolve_yunet_model_with(Some(std::path::Path::new("/definitely/not/here.onnx"))),
+            resolve_yunet_model()
+        );
+    }
+
+    #[test]
     fn pov_request_without_a_model_falls_back_to_the_fast_path() {
         let options = TrackOptions {
             pov: true,
@@ -593,7 +620,8 @@ mod tests {
             env!("CARGO_MANIFEST_DIR")
         );
         let fixture = std::path::Path::new(&fixture);
-        let tracked = track_video(fixture, &TrackOptions::default()).expect("track fixture video");
+        let tracked =
+            track_video(fixture, &TrackOptions::default(), None).expect("track fixture video");
         let keyframes = &tracked.keyframes;
         assert!(!keyframes.is_empty());
         let info = clipcut_media::probe(fixture).expect("probe fixture video");

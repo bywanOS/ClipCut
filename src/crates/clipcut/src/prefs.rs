@@ -356,6 +356,16 @@ pub struct Preferences {
     pub tts_model: Option<String>,
     /// The chosen voice id.
     pub tts_voice: Option<i32>,
+    /// The Gemini API key, for Auto Clip's moments and for Gemini speech;
+    /// absent is no key in Settings, and the environment variable is tried
+    /// then. The key is never logged.
+    pub gemini_api_key: Option<String>,
+    /// The Groq API key, for a cloud transcriber that may come later;
+    /// nothing reads it yet.
+    pub groq_api_key: Option<String>,
+    /// The YuNet face-detection model file, by path; absent is no path in
+    /// Settings, and the environment variable is tried then.
+    pub yunet_model_path: Option<String>,
     /// The interface's locale code ("de", "pt-BR", ...); absent is English.
     pub locale: Option<String>,
     /// Package ids starred in the effect libraries, in no order. One list

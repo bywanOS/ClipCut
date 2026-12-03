@@ -4,10 +4,10 @@
 //! transkrip berstempel waktu dikirim ke Gemini, dan Gemini mengembalikan
 //! daftar momen (awal/akhir dalam detik, judul, alasan, skor).
 //!
-//! Kunci API tidak pernah ditulis di kode: dibaca hanya dari environment
-//! variable CLIPCUT_GEMINI_API_KEY. Tanpa kunci, tahap ini gagal dengan
-//! pesan yang jelas. Semua pemanggilan API di sini sinkron, mengikuti
-//! aturan crate ini (threads, bukan async).
+//! The API key is never written in code: it is read from Settings first,
+//! else from the CLIPCUT_GEMINI_API_KEY environment variable. Without a
+//! key, this stage fails with a clear message. All API calls here are
+//! synchronous, following this crate's rule (threads, not async).
 
 use std::path::Path;
 use std::time::Duration;
@@ -49,18 +49,17 @@ pub struct Moment {
     pub score: f32,
 }
 
-/// Baca kunci API Gemini dari environment variable
-/// CLIPCUT_GEMINI_API_KEY.
-///
-/// Gagal dengan pesan yang jelas kalau variable belum diisi; kolom di
-/// Settings untuk kunci ini menyusul di patch berikutnya.
+/// The Gemini API key to use: the key from Settings first, else the
+/// `CLIPCUT_GEMINI_API_KEY` environment variable. A blank Settings key
+/// counts as no key. The key is never logged.
+pub fn gemini_api_key_from(settings_key: Option<&str>) -> Result<String, String> {
+    clipcut_speech::tts::resolve_gemini_api_key(settings_key)
+}
+
+/// The Gemini API key from the `CLIPCUT_GEMINI_API_KEY` environment
+/// variable. Prefer [`gemini_api_key_from`] when the Settings key is known.
 pub fn gemini_api_key() -> Result<String, String> {
-    match std::env::var(GEMINI_API_KEY_ENV) {
-        Ok(key) if !key.trim().is_empty() => Ok(key.trim().to_owned()),
-        _ => Err(format!(
-            "Gemini API key is not set: set the {GEMINI_API_KEY_ENV} environment variable before running clip.auto (a Settings field for the key is coming in a later patch)"
-        )),
-    }
+    gemini_api_key_from(None)
 }
 
 /// Format detik sebagai mm:ss.mmm untuk baris transkrip di prompt.
@@ -215,12 +214,17 @@ fn fetch_gemini(prompt: &str, api_key: &str) -> Result<String, String> {
     Ok(text.to_owned())
 }
 
-/// Pilih momen terbaik dari transkrip dengan Gemini.
+/// Pick the best moments from the transcript with Gemini.
 ///
-/// Membaca kunci dari CLIPCUT_GEMINI_API_KEY dan gagal dengan pesan yang
-/// jelas kalau kunci belum diisi. Jangan panggil tanpa kunci.
-pub fn pick_moments(segments: &[Segment], duration_seconds: f64) -> Result<Vec<Moment>, String> {
-    let api_key = gemini_api_key()?;
+/// Reads the key from Settings first, else from CLIPCUT_GEMINI_API_KEY,
+/// and fails with a clear message when no key is set. Do not call without
+/// a key.
+pub fn pick_moments(
+    segments: &[Segment],
+    duration_seconds: f64,
+    settings_key: Option<&str>,
+) -> Result<Vec<Moment>, String> {
+    let api_key = gemini_api_key_from(settings_key)?;
     pick_moments_with(segments, duration_seconds, |prompt| {
         fetch_gemini(prompt, &api_key)
     })
@@ -358,11 +362,36 @@ mod tests {
     fn missing_api_key_fails_with_clear_error() {
         let saved = std::env::var(GEMINI_API_KEY_ENV).ok();
         unsafe { std::env::remove_var(GEMINI_API_KEY_ENV) };
-        let error = pick_moments(&two_segments(), 60.0).expect_err("missing key should fail");
+        let error = pick_moments(&two_segments(), 60.0, None).expect_err("missing key should fail");
         if let Some(key) = saved {
             unsafe { std::env::set_var(GEMINI_API_KEY_ENV, key) };
         }
         assert!(error.contains(GEMINI_API_KEY_ENV));
+    }
+
+    #[test]
+    fn settings_key_is_preferred() {
+        assert_eq!(
+            gemini_api_key_from(Some(" settings-key ")),
+            Ok("settings-key".to_owned())
+        );
+        assert_eq!(
+            gemini_api_key_from(Some("settings-key")),
+            Ok("settings-key".to_owned())
+        );
+    }
+
+    #[test]
+    fn api_key_falls_back_to_the_environment() {
+        let saved = std::env::var(GEMINI_API_KEY_ENV).ok();
+        unsafe { std::env::set_var(GEMINI_API_KEY_ENV, "env-key") };
+        assert_eq!(gemini_api_key_from(None), Ok("env-key".to_owned()));
+        assert_eq!(gemini_api_key_from(Some(" ")), Ok("env-key".to_owned()));
+        unsafe { std::env::remove_var(GEMINI_API_KEY_ENV) };
+        assert!(gemini_api_key_from(None).is_err());
+        if let Some(key) = saved {
+            unsafe { std::env::set_var(GEMINI_API_KEY_ENV, key) };
+        }
     }
 
     #[test]

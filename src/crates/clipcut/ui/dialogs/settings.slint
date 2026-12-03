@@ -138,6 +138,28 @@ export struct SettingsData {
     installing: bool,
     install-progress: float,
     install-transferred: string,
+    /// The Gemini API key, or empty when none is set.
+    auto-clip-gemini-key: string,
+    /// The Groq API key, or empty when none is set.
+    auto-clip-groq-key: string,
+    /// The YuNet model file, by path, or empty when none is set.
+    auto-clip-yunet-model: string,
+    /// Whether a YuNet model file was found, in Settings or in the
+    /// environment.
+    auto-clip-yunet-present: bool,
+    /// The speech engine: 0 is Kokoro, 1 is Gemini.
+    auto-clip-tts-engine: int,
+    /// The Whisper model Auto Clip transcribes with, or empty when
+    /// none is installed.
+    auto-clip-whisper-model: string,
+    /// Whether a Whisper model is installed for Auto Clip to use.
+    auto-clip-whisper-present: bool,
+    /// Whether ffmpeg is on the search path.
+    auto-clip-ffmpeg-present: bool,
+    /// Whether ffprobe is on the search path.
+    auto-clip-ffprobe-present: bool,
+    /// Whether yt-dlp is on the search path.
+    auto-clip-ytdlp-present: bool,
     /// Install is live: a release is listed and this build came from a
     /// package that can be put in place; and why not, when not
     can-install: bool,
@@ -732,6 +754,16 @@ export component SettingsDialog inherits Sheet {
     /// listens: the capture field gives it up when its key has been
     /// heard, and the window answers with its own `keys.focus()`.
     callback focus-keys();
+    /// The Gemini key, as typed.
+    callback gemini-key-edited(text: string);
+    /// The Groq key, as typed.
+    callback groq-key-edited(text: string);
+    /// The YuNet model path, as typed.
+    callback yunet-model-edited(text: string);
+    /// The YuNet model file is to be picked.
+    callback yunet-model-choose-file();
+    /// The speech engine, by index: 0 is Kokoro, 1 is Gemini.
+    callback tts-engine-changed(index: int);
 
     /// `Theme.accent-names`, each in the chosen language, in the same order.
     /// A second list rather than a lookup on the first because the string
@@ -762,6 +794,7 @@ export component SettingsDialog inherits Sheet {
         {label: I18n.t("settings.automation"), glyph: Glyph.lock, page: 4},
         {label: I18n.t("settings.version"), glyph: Glyph.tag, page: 6},
         {label: I18n.t("settings.about"), glyph: Glyph.sparkle, page: 5},
+        {label: I18n.t("settings.autoClip"), glyph: Glyph.film, page: 8},
     ];
 
     /// The launch screen is up: no project, so no dispatch. The capture
@@ -1853,6 +1886,111 @@ export component SettingsDialog inherits Sheet {
                 }
             }
 
+            if root.data.tab == 8: VerticalLayout {
+                DialogSection {
+                    first: true;
+                    ruled: false;
+                    title: I18n.t("settings.geminiApiKey");
+                    hint: I18n.t("settings.geminiApiKeyHint");
+
+                    Field {
+                        value: root.data.auto-clip-gemini-key;
+                        placeholder: I18n.t("common.none");
+                        technical: true;
+                        secret: true;
+                        edited(text) => { root.gemini-key-edited(text); }
+                    }
+                }
+
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.groqApiKey");
+                    hint: I18n.t("settings.groqApiKeyHint");
+
+                    Field {
+                        value: root.data.auto-clip-groq-key;
+                        placeholder: I18n.t("common.none");
+                        technical: true;
+                        secret: true;
+                        edited(text) => { root.groq-key-edited(text); }
+                    }
+                }
+
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.yunetModel");
+                    hint: I18n.t("settings.yunetModelHint");
+
+                    Rectangle {
+                        min-height: 28px;
+                        max-height: 28px;
+
+                        HorizontalLayout {
+                            spacing: 6px;
+
+                            Field {
+                                value: root.data.auto-clip-yunet-model;
+                                placeholder: I18n.t("common.none");
+                                technical: true;
+                                edited(text) => { root.yunet-model-edited(text); }
+                            }
+
+                            Button {
+                                label: I18n.t("settings.chooseFile");
+                                clicked => { root.yunet-model-choose-file(); }
+                            }
+                        }
+                    }
+                }
+
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.ttsEngine");
+                    hint: I18n.t("settings.ttsEngineHint");
+
+                    SegmentedControl {
+                        options: [I18n.t("settings.ttsKokoro"), I18n.t("settings.ttsGemini")];
+                        current: root.data.auto-clip-tts-engine;
+                        changed(index) => { root.tts-engine-changed(index); }
+                    }
+                }
+
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.whisperModel");
+                    hint: I18n.t("settings.whisperModelHint");
+
+                    Text {
+                        text: root.data.auto-clip-whisper-model == "" ? I18n.t("common.none") : root.data.auto-clip-whisper-model;
+                    }
+                }
+
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.toolStatus");
+                    hint: I18n.t("settings.toolStatusHint");
+
+                    VerticalLayout {
+                        spacing: 4px;
+
+                        Text {
+                            text: "ffmpeg: " + (root.data.auto-clip-ffmpeg-present ? I18n.t("settings.present") : I18n.t("settings.absent"));
+                        }
+                        Text {
+                            text: "ffprobe: " + (root.data.auto-clip-ffprobe-present ? I18n.t("settings.present") : I18n.t("settings.absent"));
+                        }
+                        Text {
+                            text: "yt-dlp: " + (root.data.auto-clip-ytdlp-present ? I18n.t("settings.present") : I18n.t("settings.absent"));
+                        }
+                        Text {
+                            text: "YuNet: " + (root.data.auto-clip-yunet-present ? I18n.t("settings.present") : I18n.t("settings.absent"));
+                        }
+                        Text {
+                            text: "Whisper: " + (root.data.auto-clip-whisper-present ? I18n.t("settings.present") : I18n.t("settings.absent"));
+                        }
+                    }
+                }
+            }
             if root.data.tab == 7: VerticalLayout {
                 DialogSection {
                     first: true;

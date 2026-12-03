@@ -2517,6 +2517,27 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_model_choose_file(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ModelChooseFile(id.to_string())));
     }));
+    app.on_gemini_key_edited(on_window!(|state, text: SharedString| {
+        state.handle(Msg::Settings(SettingsMsg::AutoClipGeminiKeyEdited(
+            text.to_string(),
+        )));
+    }));
+    app.on_groq_key_edited(on_window!(|state, text: SharedString| {
+        state.handle(Msg::Settings(SettingsMsg::AutoClipGroqKeyEdited(
+            text.to_string(),
+        )));
+    }));
+    app.on_yunet_model_edited(on_window!(|state, text: SharedString| {
+        state.handle(Msg::Settings(SettingsMsg::AutoClipYunetModelEdited(
+            text.to_string(),
+        )));
+    }));
+    app.on_yunet_model_choose_file(on_window!(|state| {
+        state.handle(Msg::Settings(SettingsMsg::AutoClipYunetModelChooseFile));
+    }));
+    app.on_tts_engine_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::Settings(SettingsMsg::AutoClipTtsEngineChanged(index)));
+    }));
 
     // ── the tray's sound and word tools ──
     // The tray's panel buttons are toggles: a press opens the panel, or

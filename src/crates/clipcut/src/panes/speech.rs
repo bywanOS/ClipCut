@@ -29,7 +29,8 @@ use clipcut_host::voices::{self, Heard, SavedVoice};
 use crate::doc_view::{self, Kind};
 use clipcut_speech::JobStage;
 use clipcut_speech::tts::{
-    CHATTERBOX_CLONE, Family, Reference, VoiceInfo, family_of, is_clone, voice_family,
+    CHATTERBOX_CLONE, Family, GEMINI_DEFAULT_VOICE, KOKORO_DEFAULT_VOICE, Reference, VoiceInfo,
+    family_of, is_clone, voice_family,
 };
 use slint::SharedString;
 
@@ -48,9 +49,6 @@ use crate::ui::{NewVoiceData, PaneKind, SpeechSheetData};
 const DEFAULT_CHATTERBOX_VOICE: i32 = 2000;
 /// The phone's voice: whichever its engine is set to.
 const DEFAULT_SYSTEM_VOICE: i32 = 3000;
-/// The many-voices model's: Heart, American, the voice its card grades
-/// best.
-const DEFAULT_KOKORO_VOICE: i32 = 3;
 /// The speeds a voice can be asked for, as the rate multiplier the sheet's
 /// slider runs over; 1 is the voice's own.
 const SPEEDS: (f32, f32) = (0.5, 2.0);
@@ -116,6 +114,7 @@ fn reading_pace(family: Family) -> f32 {
     match family {
         Family::System => 0.1,
         Family::Kokoro => 0.3,
+        Family::Gemini => 0.3,
         Family::Chatterbox => 1.6,
     }
 }
@@ -682,6 +681,7 @@ impl SpeechPane {
             text,
             speed: self.rate(),
             project,
+            gemini_api_key: studio.prefs.gemini_api_key.clone(),
         };
         let dirs = studio.host.dirs.clone();
         let speech = Arc::clone(&studio.host.speech);
@@ -771,7 +771,7 @@ impl SpeechPane {
     /// speakers.
     fn sample_voice(&self) -> Option<i32> {
         match self.family {
-            Family::System | Family::Kokoro => None,
+            Family::System | Family::Kokoro | Family::Gemini => None,
             Family::Chatterbox => Some(CHATTERBOX_CLONE),
         }
     }
@@ -826,7 +826,8 @@ impl SpeechPane {
         let offered = self.offered();
         let default = match self.family {
             Family::System => DEFAULT_SYSTEM_VOICE,
-            Family::Kokoro => DEFAULT_KOKORO_VOICE,
+            Family::Kokoro => KOKORO_DEFAULT_VOICE,
+            Family::Gemini => GEMINI_DEFAULT_VOICE,
             Family::Chatterbox => DEFAULT_CHATTERBOX_VOICE,
         };
         wanted
@@ -930,6 +931,7 @@ impl SpeechPane {
             .map(|model| match family_of(&model.id) {
                 Family::System => t("speech.builtInSpeakersFast"),
                 Family::Kokoro => t("speech.manyVoicesFast"),
+                Family::Gemini => t("speech.geminiVoicesFast"),
                 Family::Chatterbox => t("speech.studioVoiceSlow"),
             })
             .map(SharedString::from)
@@ -1005,6 +1007,7 @@ impl SpeechPane {
                 Family::System => 0,
                 Family::Kokoro => 1,
                 Family::Chatterbox => 2,
+                Family::Gemini => 3,
             },
             speed: self.speed,
             samples_offered: self.sample_voice().is_some(),

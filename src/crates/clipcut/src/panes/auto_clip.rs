@@ -413,17 +413,21 @@ fn run_clip(
     if cancelled() {
         return Err(t("autoClip.cancelled"));
     }
+    let (gemini_api_key, yunet_model_path) = clip_auto_settings(&dirs);
+    let yunet_model = yunet_model_path.as_deref().map(std::path::Path::new);
     report_progress("moments", 0.0);
     let moments = concat_clip::moments::pick_moments(
         &transcription.segments,
         transcription.duration_seconds,
+        gemini_api_key.as_deref(),
     )?;
     concat_clip::moments::save_moments(&moments_path, &moments)?;
     if cancelled() {
         return Err(t("autoClip.cancelled"));
     }
     report_progress("track", 0.0);
-    let tracked = concat_clip::face::track_video(&output, &TrackOptions { pov: is_pov, alpha })?;
+    let tracked =
+        concat_clip::face::track_video(&output, &TrackOptions { pov: is_pov, alpha }, yunet_model)?;
     if cancelled() {
         return Err(t("autoClip.cancelled"));
     }
@@ -470,6 +474,24 @@ fn stage_label(stage: &str) -> String {
 
 /// The Whisper model to transcribe with: the one in Settings, or the first
 /// downloaded one - the same choice as the API's `clip.auto`.
+/// The Auto Clip settings: the Gemini API key and the YuNet model path, as
+/// set in Settings; absent is no key or path there, and the stages fall
+/// back to their environment variables then. A settings file that cannot
+/// be read is no settings at all. Returns `(gemini_api_key, yunet_model_path)`.
+fn clip_auto_settings(dirs: &clipcut_host::AppDirs) -> (Option<String>, Option<String>) {
+    let settings = std::fs::read_to_string(dirs.config.join("settings.json"))
+        .ok()
+        .and_then(|json| serde_json::from_str::<serde_json::Value>(&json).ok());
+    let string = |key: &str| {
+        settings
+            .as_ref()
+            .and_then(|json| json.get(key))
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned)
+    };
+    (string("geminiApiKey"), string("yunetModelPath"))
+}
+
 fn clip_auto_model(dirs: &clipcut_host::AppDirs) -> Result<String, String> {
     let selected = std::fs::read_to_string(dirs.config.join("settings.json"))
         .ok()

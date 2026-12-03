@@ -98,6 +98,20 @@ pub enum SettingsMsg {
     ModelActivated(String),
     ModelDownload(String),
     ModelCancel(String),
+    /// The Gemini key's row: the key to read moments with.
+    AutoClipGeminiKeyEdited(String),
+    /// The Groq key's row: the key to transcribe with in future.
+    AutoClipGroqKeyEdited(String),
+    /// The YuNet model's row: the file the face tracker reads.
+    AutoClipYunetModelEdited(String),
+    /// The YuNet model's row: pick the file.
+    AutoClipYunetModelChooseFile,
+    /// The YuNet model's row: the file picked.
+    AutoClipYunetModelChosen {
+        path: std::path::PathBuf,
+    },
+    /// The TTS engine's row: 0 is Kokoro, 1 is Gemini.
+    AutoClipTtsEngineChanged(i32),
     ModelRemove(String),
     /// A failed download's way round: open the model's first source in
     /// the browser, which the network may let through where it did not
@@ -146,6 +160,15 @@ pub enum SettingsMsg {
 
 /// The Version page's index in the column of pages.
 const VERSION_PAGE: i32 = 6;
+
+/// Whether a tool by that name is on PATH: a file by that name in one of
+/// PATH's directories (with `.exe` on Windows).
+fn on_path(name: &str) -> bool {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path).any(|dir| {
+        dir.join(name).is_file() || (cfg!(windows) && dir.join(format!("{name}.exe")).is_file())
+    })
+}
 /// The Scripts and apps page's index: leaving it drops what was typed
 /// there and not applied.
 const SERVER_PAGE: i32 = 4;
@@ -575,6 +598,54 @@ impl SettingsPane {
                     clipcut_host::models::supply(&file, path);
                     self.download(&id, studio);
                 }
+            }
+            SettingsMsg::AutoClipGeminiKeyEdited(key) => {
+                // The key is stored, never logged: a blank key means no key.
+                let key = key.trim();
+                studio.prefs.gemini_api_key = (!key.is_empty()).then_some(key.to_owned());
+                studio.prefs.save(&studio.host.dirs);
+            }
+            SettingsMsg::AutoClipGroqKeyEdited(key) => {
+                // The key is stored, never logged: a blank key means no key.
+                let key = key.trim();
+                studio.prefs.groq_api_key = (!key.is_empty()).then_some(key.to_owned());
+                studio.prefs.save(&studio.host.dirs);
+            }
+            SettingsMsg::AutoClipYunetModelEdited(path) => {
+                let path = path.trim();
+                studio.prefs.yunet_model_path = (!path.is_empty()).then_some(path.to_owned());
+                studio.prefs.save(&studio.host.dirs);
+            }
+            SettingsMsg::AutoClipYunetModelChooseFile => {
+                crate::host::pick_files_then(
+                    t("settings.chooseYunetModelFile"),
+                    None,
+                    move |studio, _, paths| {
+                        if let Some(path) = paths.into_iter().next() {
+                            studio.handle(Msg::Settings(SettingsMsg::AutoClipYunetModelChosen {
+                                path,
+                            }));
+                        }
+                    },
+                );
+            }
+            SettingsMsg::AutoClipYunetModelChosen { path } => {
+                studio.prefs.yunet_model_path = Some(path.to_string_lossy().into_owned());
+                studio.prefs.save(&studio.host.dirs);
+                self.refresh(studio);
+            }
+            SettingsMsg::AutoClipTtsEngineChanged(index) => {
+                // The engine is the TTS model: Kokoro or Gemini, with the
+                // voice each one reads with by default.
+                if index == 1 {
+                    studio.prefs.tts_model = Some(clipcut_speech::tts::GEMINI_ID.to_owned());
+                    studio.prefs.tts_voice = Some(clipcut_speech::tts::GEMINI_DEFAULT_VOICE);
+                } else {
+                    studio.prefs.tts_model = Some(clipcut_speech::tts::KOKORO_ID.to_owned());
+                    studio.prefs.tts_voice = Some(clipcut_speech::tts::KOKORO_DEFAULT_VOICE);
+                }
+                studio.prefs.save(&studio.host.dirs);
+                self.refresh(studio);
             }
             SettingsMsg::ModelCancel(id) => {
                 if self.is_transcriber(&id) {
@@ -1210,6 +1281,36 @@ impl SettingsPane {
         };
         let server_host = self.server_draft.host(applied);
         let server_notes = self.server_draft.notes(applied);
+        // Auto Clip: the whisper model is the Transcriber page's choice
+        // (the installed one it names, else the first installed one), and
+        // the YuNet model is present when the Settings path or the
+        // environment variable points at a file.
+        let installed_transcribers = installed(&self.transcribers);
+        let whisper_model = studio
+            .prefs
+            .transcriber_model
+            .as_deref()
+            .filter(|id| installed_transcribers.iter().any(|model| model.id == *id))
+            .or_else(|| {
+                installed_transcribers
+                    .first()
+                    .map(|model| model.id.as_str())
+            })
+            .unwrap_or_default()
+            .to_owned();
+        let whisper_present = !whisper_model.is_empty();
+        let yunet_present = concat_clip::face::resolve_yunet_model_with(
+            studio
+                .prefs
+                .yunet_model_path
+                .as_deref()
+                .map(std::path::Path::new),
+        )
+        .is_some();
+        let tts_is_gemini =
+            clipcut_speech::tts::family_of(studio.prefs.tts_model.as_deref().unwrap_or_default())
+                == clipcut_speech::tts::Family::Gemini;
+        let tts_engine = if tts_is_gemini { 1 } else { 0 };
         SettingsData {
             open: self.open,
             tab: self.tab,
@@ -1309,6 +1410,26 @@ impl SettingsPane {
                 .map(fixed_note)
                 .unwrap_or_default()
                 .into(),
+            auto_clip_gemini_key: studio
+                .prefs
+                .gemini_api_key
+                .clone()
+                .unwrap_or_default()
+                .into(),
+            auto_clip_groq_key: studio.prefs.groq_api_key.clone().unwrap_or_default().into(),
+            auto_clip_yunet_model: studio
+                .prefs
+                .yunet_model_path
+                .clone()
+                .unwrap_or_default()
+                .into(),
+            auto_clip_yunet_present: yunet_present,
+            auto_clip_tts_engine: tts_engine,
+            auto_clip_whisper_model: whisper_model.into(),
+            auto_clip_whisper_present: whisper_present,
+            auto_clip_ffmpeg_present: on_path("ffmpeg"),
+            auto_clip_ffprobe_present: on_path("ffprobe"),
+            auto_clip_ytdlp_present: on_path("yt-dlp"),
         }
     }
 }
