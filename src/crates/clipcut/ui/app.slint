@@ -393,6 +393,7 @@ export component App inherits Window {
     callback auto-clip-url-changed(url: string);
     callback auto-clip-start-changed(start: string);
     callback auto-clip-end-changed(end: string);
+    callback auto-clip-channel-changed(channel: string);
     callback auto-clip-pov-changed(on: bool);
     callback auto-clip-alpha-changed(alpha: float);
     callback auto-clip-font-changed(font: string);
@@ -979,6 +980,7 @@ export component App inherits Window {
         url-changed(url) => { root.auto-clip-url-changed(url); }
         start-changed(start) => { root.auto-clip-start-changed(start); }
         end-changed(end) => { root.auto-clip-end-changed(end); }
+        channel-changed(channel) => { root.auto-clip-channel-changed(channel); }
         pov-changed(on) => { root.auto-clip-pov-changed(on); }
         alpha-changed(alpha) => { root.auto-clip-alpha-changed(alpha); }
         font-changed(font) => { root.auto-clip-font-changed(font); }

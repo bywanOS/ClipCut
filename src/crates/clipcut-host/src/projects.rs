@@ -593,12 +593,6 @@ pub fn open(path: &str) -> Result<ProjectInfo, String> {
     })
 }
 
-/// Writes a project's document, captured at `ticket`, through
-/// [`clipcut_doc::save::save_document`] - written beside the old one,
-/// flushed, read back, the old save kept as `.prev`, swapped in - and then
-/// the manifest with the project's `name` and the `frame` its showing
-/// timeline is in, in this process's write order: a snapshot older than
-/// one already written is skipped whole (see [`save_ordered`]).
 /// The channel recorded in a project manifest, if any.
 fn read_manifest_channel(root: &Path) -> Option<String> {
     let bytes = std::fs::read(manifest_path(root)).ok()?;
@@ -606,6 +600,14 @@ fn read_manifest_channel(root: &Path) -> Option<String> {
     manifest.channel
 }
 
+/// Writes a project's document, captured at `ticket`, through
+/// [`clipcut_doc::save::save_document`] - written beside the old one,
+/// flushed, read back, the old save kept as `.prev`, swapped in - and then
+/// the manifest with the project's `name` and the `frame` its showing
+/// timeline is in, in this process's write order: a snapshot older than
+/// one already written is skipped whole (see [`save_ordered`]).
+/// The channel recorded in the manifest is carried forward, so an editor
+/// save does not drop it.
 pub fn save_document_ordered(
     root: &Path,
     document_file: &Path,
