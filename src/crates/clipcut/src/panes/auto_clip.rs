@@ -482,7 +482,12 @@ fn clip_auto_model(dirs: &clipcut_host::AppDirs) -> Result<String, String> {
                 .and_then(|model| model.as_str())
                 .map(str::to_owned)
         });
-    let (downloaded, _) = clipcut_speech::Transcriber::status(dirs);
+    let status = clipcut_speech::Transcriber::status(dirs)?;
+    let downloaded: Vec<_> = status
+        .models
+        .iter()
+        .filter(|model| model.downloaded)
+        .collect();
     if let Some(model) = selected {
         if downloaded.iter().any(|download| download.id == model) {
             return Ok(model);
@@ -501,9 +506,9 @@ fn parse_time(text: &str) -> Option<f64> {
         return None;
     }
     let mut seconds = 0.0;
-    for part in parts {
+    for part in &parts {
         let value: f64 = part.parse().ok()?;
-        if !(0.0..60.0).contains(&value) && part != parts.last().copied().unwrap_or("") {
+        if !(0.0..60.0).contains(&value) && *part != parts.last().copied().unwrap_or("") {
             return None;
         }
         seconds = seconds * 60.0 + value;
