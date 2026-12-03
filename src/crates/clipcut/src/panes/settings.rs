@@ -620,7 +620,7 @@ impl SettingsPane {
                 crate::host::pick_files_then(
                     t("settings.chooseYunetModelFile"),
                     None,
-                    move |studio, _, paths| {
+                    move |studio, _, _, paths| {
                         if let Some(path) = paths.into_iter().next() {
                             studio.handle(Msg::Settings(SettingsMsg::AutoClipYunetModelChosen {
                                 path,

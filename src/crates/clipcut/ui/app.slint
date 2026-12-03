@@ -444,6 +444,11 @@ export component App inherits Window {
     callback model-remove(id: string);
     callback model-open-link(id: string);
     callback model-choose-file(id: string);
+    callback gemini-key-edited(text: string);
+    callback groq-key-edited(text: string);
+    callback yunet-model-edited(text: string);
+    callback yunet-model-choose-file();
+    callback tts-engine-changed(index: int);
 
     callback open-settings();
     callback export-clicked();
@@ -1046,6 +1051,11 @@ export component App inherits Window {
         model-remove(id) => { root.model-remove(id); }
         model-open-link(id) => { root.model-open-link(id); }
         model-choose-file(id) => { root.model-choose-file(id); }
+        gemini-key-edited(text) => { root.gemini-key-edited(text); }
+        groq-key-edited(text) => { root.groq-key-edited(text); }
+        yunet-model-edited(text) => { root.yunet-model-edited(text); }
+        yunet-model-choose-file() => { root.yunet-model-choose-file(); }
+        tts-engine-changed(index) => { root.tts-engine-changed(index); }
     }
 
     in property <RelinkData> relink;
