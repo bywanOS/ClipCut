@@ -334,6 +334,10 @@ pub enum Request {
         end: String,
         /// The file to write the segment to.
         output: String,
+        /// The channel the video came from, stored in the built project.
+        /// Absent, or empty, means no channel metadata.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        channel_name: Option<String>,
     },
     /// Where each title and shape is drawn, as the painter measured it:
     /// what a transform box is drawn from, so it sits on the words rather

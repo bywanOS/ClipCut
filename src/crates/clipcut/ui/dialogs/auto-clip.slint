@@ -23,6 +23,7 @@ export struct AutoClipData {
     url: string,
     start: string,
     end: string,
+    channel-name: string,
     is-pov: bool,
     alpha: float,
     caption-font: string,
@@ -43,6 +44,7 @@ component SourceSection inherits DialogSection {
     callback url-changed(url: string);
     callback start-changed(start: string);
     callback end-changed(end: string);
+    callback channel-changed(channel: string);
     title: I18n.t("autoClip.source");
     DialogRow {
         Field {
@@ -73,6 +75,18 @@ component SourceSection inherits DialogSection {
             value: root.data.end;
             placeholder: "mm:ss";
             edited(text) => { root.end-changed(text); }
+        }
+    }
+    DialogRow {
+        Text {
+            text: I18n.t("autoClip.channelName");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        Field {
+            value: root.data.channel-name;
+            edited(text) => { root.channel-changed(text); }
         }
     }
 }
@@ -182,6 +196,7 @@ export component AutoClipDialog inherits Rectangle {
     callback url-changed(url: string);
     callback start-changed(start: string);
     callback end-changed(end: string);
+    callback channel-changed(channel: string);
     callback pov-changed(on: bool);
     callback alpha-changed(alpha: float);
     callback font-changed(font: string);
@@ -228,6 +243,7 @@ export component AutoClipDialog inherits Rectangle {
             url-changed(url) => { root.url-changed(url); }
             start-changed(start) => { root.start-changed(start); }
             end-changed(end) => { root.end-changed(end); }
+            channel-changed(channel) => { root.channel-changed(channel); }
         }
         FaceSection {
             data: root.data;

@@ -45,6 +45,8 @@ pub enum AutoClipMsg {
     StartChanged(String),
     /// The end time field changed.
     EndChanged(String),
+    /// The channel name field changed.
+    ChannelChanged(String),
     /// The POV (face tracking) switch changed.
     PovChanged(bool),
     /// The POV smoothing slider changed.
@@ -93,6 +95,8 @@ pub struct AutoClipPane {
     pub start: String,
     /// Where the segment ends, `"mm:ss"` or `"hh:mm:ss"`.
     pub end: String,
+    /// The channel the video came from, stored in the built project. Empty means none.
+    pub channel_name: String,
     /// Face tracking on, or a static centre crop.
     pub is_pov: bool,
     /// POV smoothing, `0.05` is smooth / cinematic.
@@ -128,6 +132,7 @@ impl Default for AutoClipPane {
             url: String::new(),
             start: "00:00".to_owned(),
             end: String::new(),
+            channel_name: String::new(),
             is_pov: false,
             alpha: DEFAULT_POV_ALPHA,
             caption_font: DEFAULT_CAPTION_FONT.to_owned(),
@@ -160,6 +165,7 @@ impl AutoClipPane {
             AutoClipMsg::UrlChanged(url) => self.url = url,
             AutoClipMsg::StartChanged(start) => self.start = start,
             AutoClipMsg::EndChanged(end) => self.end = end,
+            AutoClipMsg::ChannelChanged(channel_name) => self.channel_name = channel_name,
             AutoClipMsg::PovChanged(is_pov) => self.is_pov = is_pov,
             AutoClipMsg::AlphaChanged(alpha) => self.alpha = alpha,
             AutoClipMsg::FontChanged(font) => self.caption_font = font,
@@ -201,6 +207,7 @@ impl AutoClipPane {
             url: self.url.clone().into(),
             start: self.start.clone().into(),
             end: self.end.clone().into(),
+            channel_name: self.channel_name.clone().into(),
             is_pov: self.is_pov,
             alpha: self.alpha,
             caption_font: self.caption_font.clone().into(),
@@ -283,6 +290,8 @@ impl AutoClipPane {
         let alpha = self.alpha;
         let start = self.start.trim().to_owned();
         let end = self.end.trim().to_owned();
+        let channel_name =
+            (!self.channel_name.trim().is_empty()).then(|| self.channel_name.trim().to_owned());
         self.phase = AutoClipPhase::Running;
         self.stage = stage_label("download");
         self.fraction = 0.0;
@@ -302,6 +311,7 @@ impl AutoClipPane {
                     transcriber,
                     is_pov,
                     alpha,
+                    channel_name,
                 )
             },
             |studio, _, _, result| {
@@ -378,6 +388,7 @@ fn run_clip(
     transcriber: std::sync::Arc<clipcut_speech::Transcriber>,
     is_pov: bool,
     alpha: f32,
+    channel_name: Option<String>,
 ) -> Result<ClipDone, String> {
     use std::sync::atomic::Ordering;
     let cancelled = || cancel.load(Ordering::Relaxed);
@@ -440,6 +451,7 @@ fn run_clip(
         transcription.duration_seconds,
         tracked.frame_width,
         tracked.frame_height,
+        channel_name.as_deref(),
     )?;
     Ok(ClipDone {
         project,
@@ -574,6 +586,7 @@ mod tests {
     fn defaults_match_the_pipeline() {
         let pane = AutoClipPane::default();
         assert!(!pane.is_pov);
+        assert!(pane.channel_name.is_empty());
         assert_eq!(pane.alpha, DEFAULT_POV_ALPHA);
         assert_eq!(pane.caption_size, DEFAULT_CAPTION_SIZE);
         assert_eq!(pane.phase, AutoClipPhase::Idle);

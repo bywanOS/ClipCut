@@ -84,6 +84,7 @@ pub fn build_project(
     duration_seconds: f64,
     source_width: u32,
     source_height: u32,
+    channel_name: Option<&str>,
 ) -> Result<PathBuf, String> {
     if duration_seconds <= 0.0 || !duration_seconds.is_finite() {
         return Err(format!(
@@ -118,7 +119,8 @@ pub fn build_project(
     }
     // The manifest (concat.json) is written by the host's own project
     // creation; the document itself is written below.
-    let info = clipcut_host::projects::create(
+    let channel_name = channel_name.map(str::trim).filter(|name| !name.is_empty());
+    let info = clipcut_host::projects::create_with_channel(
         &parent_str,
         &name,
         PROJECT_WIDTH,
@@ -126,6 +128,7 @@ pub fn build_project(
         PROJECT_RATE_NUM,
         PROJECT_RATE_DEN,
         [0, 0, 0, 255],
+        channel_name,
     )
     .map_err(|error| format!("could not create the project folder: {error}"))?;
     let document = build_document(
@@ -523,6 +526,7 @@ mod tests {
             10.0,
             1920,
             1080,
+            None,
         )
         .expect("build the project");
         assert_eq!(project, dir.path().join("segment").join("project.concat"));
@@ -562,6 +566,50 @@ mod tests {
         assert_eq!(caption_text(captions[2]), "Later on");
         assert_eq!(seconds(captions[2].start), 4.0);
         assert_eq!(seconds_len(captions[2].len), 1.0);
+    }
+
+    #[test]
+    fn build_project_stores_the_channel_name_in_the_manifest() {
+        let dir = tempdir().expect("temporary folder");
+        let segment = dir.path().join("segment.mp4");
+        let project = build_project(
+            &segment,
+            &fake_segments(),
+            &fake_moments(),
+            &fake_keyframes(),
+            10.0,
+            1920,
+            1080,
+            Some("Example Channel"),
+        )
+        .expect("build the project");
+        assert_eq!(project, dir.path().join("segment").join("project.concat"));
+        let manifest = std::fs::read_to_string(dir.path().join("segment").join("concat.json"))
+            .expect("read the manifest");
+        let parsed: serde_json::Value =
+            serde_json::from_str(&manifest).expect("parse the manifest");
+        assert_eq!(parsed["channel"], "Example Channel");
+        assert_eq!(parsed["name"], "segment");
+        let rebuilt = build_project(
+            &segment,
+            &fake_segments(),
+            &fake_moments(),
+            &fake_keyframes(),
+            10.0,
+            1920,
+            1080,
+            Some("   "),
+        )
+        .expect("rebuild the project");
+        assert_eq!(rebuilt, dir.path().join("segment").join("project.concat"));
+        let manifest = std::fs::read_to_string(dir.path().join("segment").join("concat.json"))
+            .expect("read the manifest");
+        let parsed: serde_json::Value =
+            serde_json::from_str(&manifest).expect("parse the manifest");
+        assert!(
+            parsed.get("channel").is_none(),
+            "a blank channel stores nothing"
+        );
     }
 
     #[test]

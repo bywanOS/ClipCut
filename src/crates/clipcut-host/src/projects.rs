@@ -91,6 +91,10 @@ struct Manifest {
     concat: String,
     name: String,
     video: Video,
+    /// The channel the video came from, recorded when the project was built
+    /// by Auto Clip. Absent for projects built any other way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    channel: Option<String>,
     /// Everything else in the file is ignored when reading settings for the
     /// recents list. `flatten` keeps it from being dropped on a rewrite.
     #[serde(flatten)]
@@ -143,6 +147,24 @@ pub fn create(
     rate_den: i64,
     canvas: [u8; 4],
 ) -> Result<ProjectInfo, String> {
+    create_with_channel(
+        location, name, width, height, rate_num, rate_den, canvas, None,
+    )
+}
+
+/// Like [`create`], but records the channel the video came from in the
+/// project manifest. `None`, or a blank name, records no channel.
+pub fn create_with_channel(
+    location: &str,
+    name: &str,
+    width: u32,
+    height: u32,
+    rate_num: i64,
+    rate_den: i64,
+    canvas: [u8; 4],
+    channel: Option<&str>,
+) -> Result<ProjectInfo, String> {
+    let channel = channel.map(str::trim).filter(|name| !name.is_empty());
     let root = Path::new(location).join(folder_name(name));
     let manifest = root.join(MANIFEST);
 
@@ -171,6 +193,7 @@ pub fn create(
             rate_den,
             canvas,
         },
+        channel: channel.map(str::to_owned),
         rest: serde_json::Map::new(),
     };
 
@@ -576,6 +599,13 @@ pub fn open(path: &str) -> Result<ProjectInfo, String> {
 /// the manifest with the project's `name` and the `frame` its showing
 /// timeline is in, in this process's write order: a snapshot older than
 /// one already written is skipped whole (see [`save_ordered`]).
+/// The channel recorded in a project manifest, if any.
+fn read_manifest_channel(root: &Path) -> Option<String> {
+    let bytes = std::fs::read(manifest_path(root)).ok()?;
+    let manifest: Manifest = serde_json::from_slice(&bytes).ok()?;
+    manifest.channel
+}
+
 pub fn save_document_ordered(
     root: &Path,
     document_file: &Path,
@@ -597,6 +627,9 @@ pub fn save_document_ordered(
     clipcut_doc::save::save_document(document_file, document)
         .map_err(|error| format!("could not save {}: {error}", document_file.display()))?;
     let canvas = frame.canvas;
+    // An editor save rewrites the manifest from the frame, so carry the
+    // channel recorded at creation forward instead of dropping it.
+    let channel = read_manifest_channel(root);
     let manifest = Manifest {
         concat: env!("CARGO_PKG_VERSION").to_owned(),
         name: name.to_owned(),
@@ -607,6 +640,7 @@ pub fn save_document_ordered(
             rate_den: i64::from(frame.rate.den()),
             canvas: [canvas.r, canvas.g, canvas.b, canvas.a],
         },
+        channel,
         rest: serde_json::Map::new(),
     };
     let encoded = serde_json::to_vec_pretty(&manifest)
@@ -977,6 +1011,42 @@ mod tests {
         assert_eq!(folder_name("Console"), "Console");
         assert_eq!(folder_name("COM10"), "COM10");
         assert_eq!(folder_name("nul-and-void"), "nul-and-void");
+    }
+
+    #[test]
+    fn create_with_channel_stores_the_channel_in_the_manifest() {
+        let location = scratch("channel-name");
+        let info = create_with_channel(
+            &location,
+            "clip",
+            1080,
+            1920,
+            30,
+            1,
+            [0, 0, 0, 255],
+            Some("Example Channel"),
+        )
+        .expect("creates");
+        let manifest =
+            std::fs::read_to_string(Path::new(&info.path).join(MANIFEST)).expect("reads manifest");
+        let parsed: serde_json::Value = serde_json::from_str(&manifest).expect("parses manifest");
+        assert_eq!(parsed["channel"], "Example Channel");
+        assert_eq!(parsed["name"], "clip");
+        assert_eq!(
+            read_manifest_channel(Path::new(&info.path)),
+            Some("Example Channel".to_owned())
+        );
+    }
+
+    #[test]
+    fn create_without_a_channel_writes_no_channel_key() {
+        let location = scratch("no-channel-name");
+        let info = create(&location, "clip", 1080, 1920, 30, 1, [0, 0, 0, 255]).expect("creates");
+        let manifest =
+            std::fs::read_to_string(Path::new(&info.path).join(MANIFEST)).expect("reads manifest");
+        let parsed: serde_json::Value = serde_json::from_str(&manifest).expect("parses manifest");
+        assert!(parsed.get("channel").is_none());
+        assert_eq!(read_manifest_channel(Path::new(&info.path)), None);
     }
 
     #[test]

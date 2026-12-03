@@ -2378,6 +2378,11 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_auto_clip_end_changed(on_window!(|state, end: SharedString| {
         state.handle(Msg::AutoClip(AutoClipMsg::EndChanged(end.to_string())));
     }));
+    app.on_auto_clip_channel_changed(on_window!(|state, channel: SharedString| {
+        state.handle(Msg::AutoClip(AutoClipMsg::ChannelChanged(
+            channel.to_string(),
+        )));
+    }));
     app.on_auto_clip_pov_changed(on_window!(|state, on: bool| {
         state.handle(Msg::AutoClip(AutoClipMsg::PovChanged(on)));
     }));

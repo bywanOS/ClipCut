@@ -540,7 +540,14 @@ impl Api {
                 start,
                 end,
                 output,
-            } => Ok(Reply::Started(self.clip_auto(&url, &start, &end, &output)?)),
+                channel_name,
+            } => Ok(Reply::Started(self.clip_auto(
+                &url,
+                &start,
+                &end,
+                &output,
+                channel_name.as_deref(),
+            )?)),
             Request::CaptionsPlace {
                 path,
                 clip_id,
@@ -1262,6 +1269,7 @@ impl Api {
         start: &str,
         end: &str,
         output: &str,
+        channel_name: Option<&str>,
     ) -> Result<Started, ApiError> {
         if url.trim().is_empty() {
             return Err(ApiError::invalid("the video URL is empty".to_owned()));
@@ -1285,6 +1293,7 @@ impl Api {
         let url = url.to_owned();
         let start = start.to_owned();
         let end = end.to_owned();
+        let channel_name = channel_name.map(str::to_owned);
         let output_path = std::path::PathBuf::from(output);
         let dirs = self.dirs.clone();
         let transcriber = Arc::clone(&self.transcriber);
@@ -1464,6 +1473,7 @@ impl Api {
                 transcription.duration_seconds,
                 frame_width,
                 frame_height,
+                channel_name.as_deref(),
             ) {
                 Ok(project_path) => project_path,
                 Err(message) => {
