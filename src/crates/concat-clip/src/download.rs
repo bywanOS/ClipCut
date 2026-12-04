@@ -204,6 +204,7 @@ fn download_with_client(
 mod tests {
     use super::*;
     use std::io::Write;
+    #[cfg(unix)]
     use std::os::unix::fs::PermissionsExt;
 
     /// Fake yt-dlp (Unix only): mencatat argumen tiap pemanggilan ke
