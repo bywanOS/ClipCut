@@ -64,7 +64,31 @@ pub const PROJECT_RATE_NUM: i64 = 30;
 /// Timeline frame rate denominator.
 pub const PROJECT_RATE_DEN: i64 = 1;
 
-/// Build the ClipCut project for a finished `clip.auto` run and save it
+/// Inputs for [`build_project`].
+///
+/// Groups the project inputs into one value so the builder takes a single
+/// argument instead of one per input.
+#[derive(Debug, Clone, Copy)]
+pub struct BuildProjectParams<'a> {
+    /// The downloaded segment file. Only its path and name are stored.
+    pub segment: &'a Path,
+    /// The Whisper transcript.
+    pub segments: &'a [Segment],
+    /// The Gemini moments.
+    pub moments: &'a [Moment],
+    /// The face tracking crop keyframes.
+    pub keyframes: &'a [CropKeyframe],
+    /// The segment's length, in seconds.
+    pub duration_seconds: f64,
+    /// The segment video's frame width, as probed by the path stage.
+    pub source_width: u32,
+    /// The segment video's frame height, as probed by the path stage.
+    pub source_height: u32,
+    /// The uploader channel name, stored in the manifest when non-blank.
+    pub channel_name: Option<&'a str>,
+}
+
+// Build the ClipCut project for a finished `clip.auto` run and save it
 /// next to the segment.
 ///
 /// `segments` is the Whisper transcript, `moments` the Gemini moments,
@@ -76,16 +100,17 @@ pub const PROJECT_RATE_DEN: i64 = 1;
 ///
 /// Returns the path of the saved project file
 /// (`<segment-stem>/project.concat`).
-pub fn build_project(
-    segment: &Path,
-    segments: &[Segment],
-    moments: &[Moment],
-    keyframes: &[CropKeyframe],
-    duration_seconds: f64,
-    source_width: u32,
-    source_height: u32,
-    channel_name: Option<&str>,
-) -> Result<PathBuf, String> {
+pub fn build_project(params: BuildProjectParams<'_>) -> Result<PathBuf, String> {
+    let BuildProjectParams {
+        segment,
+        segments,
+        moments,
+        keyframes,
+        duration_seconds,
+        source_width,
+        source_height,
+        channel_name,
+    } = params;
     if duration_seconds <= 0.0 || !duration_seconds.is_finite() {
         return Err(format!(
             "cannot build a project for a segment of {duration_seconds} seconds"
@@ -518,16 +543,16 @@ mod tests {
     fn builds_project_from_fake_inputs_with_no_real_video_file() {
         let dir = TempDir::new().expect("temp dir");
         let segment = dir.path().join("segment.mp4");
-        let project = build_project(
-            &segment,
-            &fake_segments(),
-            &fake_moments(),
-            &fake_keyframes(),
-            10.0,
-            1920,
-            1080,
-            None,
-        )
+        let project = build_project(BuildProjectParams {
+            segment: &segment,
+            segments: &fake_segments(),
+            moments: &fake_moments(),
+            keyframes: &fake_keyframes(),
+            duration_seconds: 10.0,
+            source_width: 1920,
+            source_height: 1080,
+            channel_name: None,
+        })
         .expect("build the project");
         assert_eq!(project, dir.path().join("segment").join("project.concat"));
         assert!(project.is_file(), "project file exists");
@@ -570,18 +595,18 @@ mod tests {
 
     #[test]
     fn build_project_stores_the_channel_name_in_the_manifest() {
-        let dir = tempdir().expect("temporary folder");
+        let dir = TempDir::new().expect("temporary folder");
         let segment = dir.path().join("segment.mp4");
-        let project = build_project(
-            &segment,
-            &fake_segments(),
-            &fake_moments(),
-            &fake_keyframes(),
-            10.0,
-            1920,
-            1080,
-            Some("Example Channel"),
-        )
+        let project = build_project(BuildProjectParams {
+            segment: &segment,
+            segments: &fake_segments(),
+            moments: &fake_moments(),
+            keyframes: &fake_keyframes(),
+            duration_seconds: 10.0,
+            source_width: 1920,
+            source_height: 1080,
+            channel_name: Some("Example Channel"),
+        })
         .expect("build the project");
         assert_eq!(project, dir.path().join("segment").join("project.concat"));
         let manifest = std::fs::read_to_string(dir.path().join("segment").join("concat.json"))
@@ -590,16 +615,16 @@ mod tests {
             serde_json::from_str(&manifest).expect("parse the manifest");
         assert_eq!(parsed["channel"], "Example Channel");
         assert_eq!(parsed["name"], "segment");
-        let rebuilt = build_project(
-            &segment,
-            &fake_segments(),
-            &fake_moments(),
-            &fake_keyframes(),
-            10.0,
-            1920,
-            1080,
-            Some("   "),
-        )
+        let rebuilt = build_project(BuildProjectParams {
+            segment: &segment,
+            segments: &fake_segments(),
+            moments: &fake_moments(),
+            keyframes: &fake_keyframes(),
+            duration_seconds: 10.0,
+            source_width: 1920,
+            source_height: 1080,
+            channel_name: Some("   "),
+        })
         .expect("rebuild the project");
         assert_eq!(rebuilt, dir.path().join("segment").join("project.concat"));
         let manifest = std::fs::read_to_string(dir.path().join("segment").join("concat.json"))

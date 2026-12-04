@@ -443,16 +443,16 @@ fn run_clip(
         return Err(t("autoClip.cancelled"));
     }
     report_progress("project", 0.0);
-    let project = concat_clip::project::build_project(
-        &output,
-        &transcription.segments,
-        &moments,
-        &tracked.keyframes,
-        transcription.duration_seconds,
-        tracked.frame_width,
-        tracked.frame_height,
-        channel_name.as_deref(),
-    )?;
+    let project = concat_clip::project::build_project(concat_clip::project::BuildProjectParams {
+        segment: &output,
+        segments: &transcription.segments,
+        moments: &moments,
+        keyframes: &tracked.keyframes,
+        duration_seconds: transcription.duration_seconds,
+        source_width: tracked.frame_width,
+        source_height: tracked.frame_height,
+        channel_name: channel_name.as_deref(),
+    })?;
     Ok(ClipDone {
         project,
         moments: moments.len(),

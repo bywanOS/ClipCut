@@ -1466,14 +1466,16 @@ impl Api {
                 fraction: 0.0,
             });
             let project_path = match concat_clip::project::build_project(
-                &output_path,
-                &transcription.segments,
-                &moments,
-                &keyframes,
-                transcription.duration_seconds,
-                frame_width,
-                frame_height,
-                channel_name.as_deref(),
+                concat_clip::project::BuildProjectParams {
+                    segment: &output_path,
+                    segments: &transcription.segments,
+                    moments: &moments,
+                    keyframes: &keyframes,
+                    duration_seconds: transcription.duration_seconds,
+                    source_width: frame_width,
+                    source_height: frame_height,
+                    channel_name: channel_name.as_deref(),
+                },
             ) {
                 Ok(project_path) => project_path,
                 Err(message) => {
