@@ -436,9 +436,19 @@ fn run_clip(
     if cancelled() {
         return Err(t("autoClip.cancelled"));
     }
+    // When no YuNet model is configured yet, download it automatically
+    // first (Klipku's `install_tools` behaviour), reporting progress the
+    // same way as the other stages; a failed download falls back to the
+    // static center crop inside `track_video`.
+    let yunet_model = concat_clip::face::ensure_yunet_model_with(yunet_model, |progress| {
+        report_progress(progress.stage, progress.progress);
+    });
     report_progress("track", 0.0);
-    let tracked =
-        concat_clip::face::track_video(&output, &TrackOptions { pov: is_pov, alpha }, yunet_model)?;
+    let tracked = concat_clip::face::track_video(
+        &output,
+        &TrackOptions { pov: is_pov, alpha },
+        yunet_model.as_deref(),
+    )?;
     if cancelled() {
         return Err(t("autoClip.cancelled"));
     }

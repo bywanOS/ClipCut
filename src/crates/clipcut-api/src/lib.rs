@@ -1416,9 +1416,19 @@ impl Api {
             }
             let moment_count = moments.len();
             // Face tracking (Klipku auto-cut step 4): crop keyframes for the
-            // timeline. POV tracking runs when a YuNet model is available
-            // (CLIPCUT_YUNET_MODEL); otherwise the static center crop is used,
-            // so this stage never fails the job for a missing model.
+            // timeline. When no YuNet model is configured yet, the model is
+            // downloaded automatically first (Klipku's `install_tools`
+            // behaviour), so POV tracking "just works"; when the download
+            // fails, the static center crop is used instead, so this stage
+            // never fails the job for a missing model.
+            let yunet_model = concat_clip::face::ensure_yunet_model_with(yunet_model, |progress| {
+                events(Event::ClipProgress {
+                    job: job.clone(),
+                    path: path.clone(),
+                    stage: progress.stage.to_owned(),
+                    fraction: progress.progress,
+                });
+            });
             events(Event::ClipProgress {
                 job: job.clone(),
                 path: path.clone(),
@@ -1431,7 +1441,7 @@ impl Api {
                     pov: true,
                     alpha: concat_clip::face::DEFAULT_POV_ALPHA,
                 },
-                yunet_model,
+                yunet_model.as_deref(),
             ) {
                 Ok(tracked) => tracked,
                 Err(message) => {

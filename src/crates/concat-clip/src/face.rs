@@ -249,6 +249,10 @@ pub const YUNET_MODEL_ENV: &str = "CLIPCUT_YUNET_MODEL";
 /// The YuNet model file name.
 pub const YUNET_MODEL_FILE: &str = "face_detection_yunet_2023mar.onnx";
 
+/// The URL the YuNet model is downloaded from: the same file Klipku downloads
+/// during tool installation (`install_tools`), documented in `config/models.toml`.
+pub const YUNET_MODEL_URL: &str = "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx";
+
 /// What [`track_video`] found: the crop keyframes, and the frame size they
 /// were tracked in. The project builder needs the frame size to scale the
 /// 9:16 crop to the source, so it travels with the keyframes instead of
@@ -283,14 +287,18 @@ impl Default for TrackOptions {
 }
 
 /// Resolve the YuNet model path from [`YUNET_MODEL_ENV`], or `None` when the
-/// variable is unset or the file is not there.
+/// variable is unset or the file is not there. Falls back to the
+/// auto-downloaded model in the app data dir (see [`yunet_model_path`]),
+/// when one is already on disk.
 pub fn resolve_yunet_model() -> Option<PathBuf> {
     resolve_yunet_model_from(std::env::var_os(YUNET_MODEL_ENV).as_deref())
+        .or_else(|| yunet_model_path().filter(|path| path.is_file()))
 }
 
 /// The YuNet model path to use: the path from Settings first, else the
-/// [`YUNET_MODEL_ENV`] environment variable. A Settings path only counts
-/// when the file is there.
+/// [`YUNET_MODEL_ENV`] environment variable, else the auto-downloaded model
+/// in the app data dir. A Settings or environment path only counts when the
+/// file is there.
 pub fn resolve_yunet_model_with(settings_path: Option<&Path>) -> Option<PathBuf> {
     if let Some(path) = settings_path.filter(|path| path.is_file()) {
         return Some(path.to_owned());
@@ -306,6 +314,141 @@ pub fn resolve_yunet_model_from(value: Option<&std::ffi::OsStr>) -> Option<PathB
         Some(path)
     } else {
         None
+    }
+}
+
+/// The path the auto-downloaded YuNet model lives at: `models/` under the
+/// app data dir (`<data>/models/face_detection_yunet_2023mar.onnx`), next to
+/// the Whisper models in `<data>/whisper-models/`. The `models/` folder is
+/// the one `clipcut-host` already creates for vision models. Returns `None`
+/// when the app data dir cannot be located.
+pub fn yunet_model_path() -> Option<PathBuf> {
+    clipcut_host::AppDirs::locate()
+        .ok()
+        .map(|dirs| yunet_model_path_in(&dirs.data))
+}
+
+/// The auto-downloaded YuNet model path for a given app data dir. Separated
+/// from [`yunet_model_path`] so the location can be tested without touching
+/// the real app data dir.
+fn yunet_model_path_in(data_dir: &Path) -> PathBuf {
+    data_dir.join("models").join(YUNET_MODEL_FILE)
+}
+
+/// Downloads the YuNet model from [`YUNET_MODEL_URL`] into the app data dir
+/// (see [`yunet_model_path`]), like Klipku's `install_tools` step, and
+/// returns the downloaded file's path.
+///
+/// The download is streamed to a temporary file in the same directory and
+/// renamed into place only once it completes, so a failed or interrupted
+/// download never leaves a partial model behind. Progress is reported
+/// through `on_progress` as [`crate::ClipProgress`] events with stage
+/// `"download"`.
+pub fn download_yunet_model_with(
+    on_progress: impl FnMut(crate::ClipProgress),
+) -> Result<PathBuf, String> {
+    let destination =
+        yunet_model_path().ok_or_else(|| "could not locate the app data directory".to_string())?;
+    download_yunet_model_to(YUNET_MODEL_URL, &destination, on_progress)
+}
+
+/// Downloads the YuNet model from `url` to `destination`, reporting progress
+/// through `on_progress`. Separated from [`download_yunet_model_with`] so the
+/// streaming and progress logic can be tested with a fake response body
+/// instead of the network.
+pub fn download_yunet_model_to(
+    url: &str,
+    destination: &Path,
+    mut on_progress: impl FnMut(crate::ClipProgress),
+) -> Result<PathBuf, String> {
+    let response = ureq::get(url)
+        .timeout(std::time::Duration::from_secs(120))
+        .call()
+        .map_err(|error| format!("YuNet model download failed: {error}"))?;
+    let total = response
+        .header("Content-Length")
+        .and_then(|value| value.parse::<u64>().ok());
+    let mut reader = response.into_reader();
+    download_yunet_model_from_reader(&mut reader, total, destination, &mut on_progress)?;
+    Ok(destination.to_owned())
+}
+
+/// Streams the YuNet model from `reader` to `destination` (through a
+/// temporary file that is renamed into place on success), reporting progress
+/// through `on_progress`. `total_bytes` is the expected size when the server
+/// sent a `Content-Length`; without it, progress stays at 0.0 and the
+/// message carries the downloaded byte count instead. Returns the number of
+/// bytes written.
+fn download_yunet_model_from_reader(
+    reader: &mut dyn std::io::Read,
+    total_bytes: Option<u64>,
+    destination: &Path,
+    on_progress: &mut dyn FnMut(crate::ClipProgress),
+) -> Result<u64, String> {
+    if let Some(parent) = destination
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("could not create {}: {error}", parent.display()))?;
+    }
+    let mut temporary = destination.to_owned();
+    temporary.set_extension("onnx.download");
+    let mut file = std::fs::File::create(&temporary)
+        .map_err(|error| format!("could not write {}: {error}", temporary.display()))?;
+    let mut downloaded: u64 = 0;
+    let mut buffer = [0_u8; 8192];
+    loop {
+        let read = std::io::Read::read(reader, &mut buffer)
+            .map_err(|error| format!("YuNet model download failed: {error}"))?;
+        if read == 0 {
+            break;
+        }
+        std::io::Write::write_all(&mut file, &buffer[..read])
+            .map_err(|error| format!("could not write {}: {error}", temporary.display()))?;
+        downloaded += read as u64;
+        let progress = total_bytes
+            .map(|total| (downloaded as f32 / total as f32).clamp(0.0, 1.0))
+            .unwrap_or(0.0);
+        on_progress(crate::ClipProgress {
+            stage: "download",
+            progress,
+            message: format!("Downloading YuNet model ({downloaded} bytes)"),
+        });
+    }
+    drop(file);
+    if downloaded == 0 {
+        let _ = std::fs::remove_file(&temporary);
+        return Err("YuNet model download failed: the server returned an empty file".to_string());
+    }
+    std::fs::rename(&temporary, destination)
+        .map_err(|error| format!("could not write {}: {error}", destination.display()))?;
+    Ok(downloaded)
+}
+
+/// Returns the YuNet model path to use: the Settings path, the
+/// [`YUNET_MODEL_ENV`] environment variable, or the auto-downloaded model.
+/// When none of those points at an existing file, the model is downloaded
+/// from [`YUNET_MODEL_URL`] into the app data dir first (see
+/// [`download_yunet_model_with`]), like Klipku's `install_tools` step, so
+/// face tracking "just works" without the user hunting for the model file.
+/// Progress is reported through `on_progress` as [`crate::ClipProgress`]
+/// events with stage `"download"`. When the download fails, the failure is
+/// logged and `None` is returned, so the caller falls back to the static
+/// center crop instead of failing the job.
+pub fn ensure_yunet_model_with(
+    settings_path: Option<&Path>,
+    mut on_progress: impl FnMut(crate::ClipProgress),
+) -> Option<PathBuf> {
+    if let Some(path) = resolve_yunet_model_with(settings_path) {
+        return Some(path);
+    }
+    match download_yunet_model_with(&mut on_progress) {
+        Ok(path) => Some(path),
+        Err(message) => {
+            eprintln!("clip.auto track: {message}; falling back to a static center crop");
+            None
+        }
     }
 }
 
@@ -593,6 +736,94 @@ mod tests {
         assert_eq!(
             resolve_yunet_model_with(Some(std::path::Path::new("/definitely/not/here.onnx"))),
             resolve_yunet_model()
+        );
+    }
+
+    #[test]
+    fn downloaded_model_path_lives_under_the_app_data_models_dir() {
+        let data_dir = std::path::Path::new("/data/dir");
+        assert_eq!(
+            yunet_model_path_in(data_dir),
+            std::path::PathBuf::from("/data/dir/models/face_detection_yunet_2023mar.onnx")
+        );
+    }
+
+    #[test]
+    fn download_streams_a_fake_response_and_reports_progress() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let destination = dir.path().join("face_detection_yunet_2023mar.onnx");
+        let fake_model: Vec<u8> = (0..10_000u32).map(|value| (value % 251) as u8).collect();
+        let mut events = Vec::new();
+        let mut reader = std::io::Cursor::new(fake_model.clone());
+        let downloaded = download_yunet_model_from_reader(
+            &mut reader,
+            Some(fake_model.len() as u64),
+            &destination,
+            &mut |progress: crate::ClipProgress| {
+                events.push((progress.stage, progress.progress, progress.message));
+            },
+        )
+        .expect("fake download");
+        assert_eq!(downloaded, fake_model.len() as u64);
+        assert_eq!(
+            std::fs::read(&destination).expect("read downloaded model"),
+            fake_model
+        );
+        assert!(
+            !dir.path()
+                .join("face_detection_yunet_2023mar.onnx.download")
+                .exists(),
+            "no partial download is left behind"
+        );
+        assert!(!events.is_empty(), "progress is reported while downloading");
+        assert!(events.iter().all(|(stage, _, _)| *stage == "download"));
+        assert!(
+            events
+                .iter()
+                .all(|(_, progress, _)| (0.0..=1.0).contains(progress)),
+            "progress stays in range"
+        );
+        let last = events.last().expect("at least one progress event");
+        assert_eq!(last.1, 1.0, "the last progress event reaches 100%");
+        assert!(
+            last.2.contains("10000"),
+            "the message carries the byte count"
+        );
+    }
+
+    #[test]
+    fn download_rejects_an_empty_response() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let destination = dir.path().join("face_detection_yunet_2023mar.onnx");
+        let mut reader = std::io::Cursor::new(Vec::new());
+        let mut events = Vec::new();
+        let error = download_yunet_model_from_reader(
+            &mut reader,
+            Some(0),
+            &destination,
+            &mut |progress: crate::ClipProgress| {
+                events.push(progress.progress);
+            },
+        )
+        .expect_err("an empty download must fail");
+        assert!(error.contains("empty"), "unexpected error: {error}");
+        assert!(!destination.exists(), "no model file is left behind");
+        assert!(events.is_empty(), "no progress for an empty download");
+    }
+
+    #[test]
+    fn ensure_returns_an_existing_settings_model_without_downloading() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("model.onnx");
+        std::fs::write(&path, b"fake onnx").expect("write fake model");
+        let mut progress_calls = 0;
+        let resolved = ensure_yunet_model_with(Some(&path), |_| {
+            progress_calls += 1;
+        });
+        assert_eq!(resolved, Some(path));
+        assert_eq!(
+            progress_calls, 0,
+            "no download runs when a model is present"
         );
     }
 
