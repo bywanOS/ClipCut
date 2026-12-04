@@ -97,7 +97,7 @@ pub fn shown<'a>(
 /// The official site, which the guides and the developer docs are pages of:
 /// the same site as [`HOME`], under its own paths.
 const SITE: &str = "https://concatapp.com";
-/// Concat's home on the web: its library and its forum.
+/// ClipCut's home on the web: its library and its forum.
 const HOME: &str = "https://github.com/bywanOS/ClipCut";
 /// The repository: the code, the issues, the releases.
 pub const REPOSITORY: &str = "https://github.com/jub0t/Concat";
@@ -112,7 +112,7 @@ pub fn link(name: &str) -> Option<String> {
         "guides" => format!("{SITE}/guides/"),
         "report" => format!("{SITE}/guides/report-a-problem/"),
         "github" => REPOSITORY.to_owned(),
-        // The gradient card: Concat's home on the web.
+        // The gradient card: ClipCut's home on the web.
         "website" => HOME.to_owned(),
         // The invite the README carries.
         "discord" => "https://discord.gg/DVuPfpXfqP".to_owned(),
@@ -185,13 +185,13 @@ fn default_location() -> String {
     location_on(dirs::desktop_dir(), home_folder)
 }
 
-/// Where a new project goes: a Concat folder on the desktop. The desktop
+/// Where a new project goes: a ClipCut folder on the desktop. The desktop
 /// the system names, not `~/Desktop`: on Windows OneDrive often moves it,
 /// and on Linux it is called what the desktop's language calls it.
 fn location_on(desktop: Option<PathBuf>, home: impl Fn(&str) -> String) -> String {
     desktop
-        .map(|desktop| desktop.join("Concat").to_string_lossy().into_owned())
-        .unwrap_or_else(|| home("Desktop/Concat"))
+        .map(|desktop| desktop.join("ClipCut").to_string_lossy().into_owned())
+        .unwrap_or_else(|| home("Desktop/ClipCut"))
 }
 
 /// What an unnamed project is called, in the interface's language: the name
@@ -475,7 +475,7 @@ impl StartPane {
             return;
         }
         if !projects::is_project(folder) {
-            studio.notify(&tf("start.notConcatProjectFolder", &[&path]), true);
+            studio.notify(&tf("start.notClipCutProjectFolder", &[&path]), true);
             return;
         }
         if let Err(error) = studio.open_project_at(&path) {
@@ -602,9 +602,9 @@ mod tests {
         let home = |name: &str| format!("/home/{name}");
         assert_eq!(
             PathBuf::from(location_on(Some(PathBuf::from("/desk")), home)),
-            Path::new("/desk").join("Concat")
+            Path::new("/desk").join("ClipCut")
         );
-        assert_eq!(location_on(None, home), "/home/Desktop/Concat");
+        assert_eq!(location_on(None, home), "/home/Desktop/ClipCut");
     }
 
     /// The next untitled name skips every folder already there, and starts

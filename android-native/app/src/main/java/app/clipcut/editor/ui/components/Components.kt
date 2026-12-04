@@ -44,15 +44,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.clipcut.editor.ui.icons.ConcatIcons
-import app.clipcut.editor.ui.theme.ConcatColors
-import app.clipcut.editor.ui.theme.ConcatType
+import app.clipcut.editor.ui.icons.ClipCutIcons
+import app.clipcut.editor.ui.theme.ClipCutColors
+import app.clipcut.editor.ui.theme.ClipCutType
 import app.clipcut.editor.ui.theme.Radii
 import app.clipcut.editor.ui.theme.Spacing
 
 /** One of the desktop's glyphs, tinted. */
 @Composable
-fun ConcatIcon(icon: ImageVector, modifier: Modifier = Modifier, tint: Color = ConcatColors.fg, size: Dp = 22.dp, label: String? = null) {
+fun ClipCutIcon(icon: ImageVector, modifier: Modifier = Modifier, tint: Color = ClipCutColors.fg, size: Dp = 22.dp, label: String? = null) {
     Icon(icon, contentDescription = label, tint = tint, modifier = modifier.size(size))
 }
 
@@ -64,7 +64,7 @@ fun IconAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    tint: Color = ConcatColors.fg,
+    tint: Color = ClipCutColors.fg,
     size: Dp = 22.dp,
     box: Dp = 40.dp,
 ) {
@@ -75,7 +75,7 @@ fun IconAction(
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
             .alpha(if (enabled) 1f else 0.35f),
         contentAlignment = Alignment.Center,
-    ) { ConcatIcon(icon, tint = tint, size = size, label = label) }
+    ) { ClipCutIcon(icon, tint = tint, size = size, label = label) }
 }
 
 /** The primary action: solid lime, dark ink. */
@@ -92,18 +92,18 @@ fun AccentButton(
         modifier
             .height(height)
             .clip(RoundedCornerShape(height / 2))
-            .background(if (enabled) ConcatColors.accent else ConcatColors.raised)
+            .background(if (enabled) ClipCutColors.accent else ClipCutColors.raised)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = Spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        val ink = if (enabled) ConcatColors.onAccent else ConcatColors.fgDim
+        val ink = if (enabled) ClipCutColors.onAccent else ClipCutColors.fgDim
         if (icon != null) {
-            ConcatIcon(icon, tint = ink, size = 18.dp)
+            ClipCutIcon(icon, tint = ink, size = 18.dp)
             Spacer(Modifier.width(Spacing.xs + 2.dp))
         }
-        Text(text, style = ConcatType.label.copy(fontSize = 14.sp), color = ink, maxLines = 1)
+        Text(text, style = ClipCutType.label.copy(fontSize = 14.sp), color = ink, maxLines = 1)
     }
 }
 
@@ -114,7 +114,7 @@ fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         modifier
             .height(height)
             .clip(RoundedCornerShape(height / 2))
-            .background(ConcatColors.raised)
+            .background(ClipCutColors.raised)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = Spacing.lg)
             .alpha(if (enabled) 1f else 0.4f),
@@ -122,10 +122,10 @@ fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) {
-            ConcatIcon(icon, tint = ConcatColors.fg, size = 18.dp)
+            ClipCutIcon(icon, tint = ClipCutColors.fg, size = 18.dp)
             Spacer(Modifier.width(Spacing.xs + 2.dp))
         }
-        Text(text, style = ConcatType.label.copy(fontSize = 14.sp), color = ConcatColors.fg, maxLines = 1)
+        Text(text, style = ClipCutType.label.copy(fontSize = 14.sp), color = ClipCutColors.fg, maxLines = 1)
     }
 }
 
@@ -137,14 +137,14 @@ fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: M
         modifier
             .height(32.dp)
             .clip(shape)
-            .background(if (selected) ConcatColors.accentSoft else ConcatColors.raised)
-            .border(1.dp, if (selected) ConcatColors.accent else Color.Transparent, shape)
+            .background(if (selected) ClipCutColors.accentSoft else ClipCutColors.raised)
+            .border(1.dp, if (selected) ClipCutColors.accent else Color.Transparent, shape)
             .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 14.dp)
             .alpha(if (enabled) 1f else 0.4f),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = ConcatType.label, color = if (selected) ConcatColors.accent else ConcatColors.fg, maxLines = 1)
+        Text(text, style = ClipCutType.label, color = if (selected) ClipCutColors.accent else ClipCutColors.fg, maxLines = 1)
     }
 }
 
@@ -162,8 +162,8 @@ fun ValueSlider(
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = ConcatType.label, color = ConcatColors.fgMuted, modifier = Modifier.weight(1f))
-            Text(describe(value), style = ConcatType.timecode, color = ConcatColors.accent)
+            Text(label, style = ClipCutType.label, color = ClipCutColors.fgMuted, modifier = Modifier.weight(1f))
+            Text(describe(value), style = ClipCutType.timecode, color = ClipCutColors.accent)
         }
         Slider(
             value = value.coerceIn(range),
@@ -172,11 +172,11 @@ fun ValueSlider(
             valueRange = range,
             steps = steps,
             colors = SliderDefaults.colors(
-                thumbColor = ConcatColors.fgHot,
-                activeTrackColor = ConcatColors.accent,
-                inactiveTrackColor = ConcatColors.fieldActive,
-                activeTickColor = ConcatColors.onAccent,
-                inactiveTickColor = ConcatColors.fgDim,
+                thumbColor = ClipCutColors.fgHot,
+                activeTrackColor = ClipCutColors.accent,
+                inactiveTrackColor = ClipCutColors.fieldActive,
+                activeTickColor = ClipCutColors.onAccent,
+                inactiveTickColor = ClipCutColors.fgDim,
             ),
             modifier = Modifier.height(36.dp),
         )
@@ -203,22 +203,22 @@ fun ToolPanel(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(topStart = Radii.xl, topEnd = Radii.xl))
-            .background(ConcatColors.launchPanel)
+            .background(ClipCutColors.launchPanel)
             // Taps on the panel stay on the panel, never reaching the timeline below.
             .clickable(remember { MutableInteractionSource() }, indication = null) {},
     ) {
         Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(ConcatColors.lineStrong))
+            Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(ClipCutColors.lineStrong))
         }
         Row(
             Modifier.fillMaxWidth().height(44.dp).padding(horizontal = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconAction(ConcatIcons.Close, "Close", onClose, size = 20.dp)
+            IconAction(ClipCutIcons.Close, "Close", onClose, size = 20.dp)
             Text(
                 title,
-                style = ConcatType.heading,
-                color = ConcatColors.fg,
+                style = ClipCutType.heading,
+                color = ClipCutColors.fg,
                 modifier = Modifier.weight(1f).padding(horizontal = Spacing.xs),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -226,10 +226,10 @@ fun ToolPanel(
             actions()
             if (onConfirm != null) {
                 Box(
-                    Modifier.padding(end = Spacing.xs).size(34.dp).clip(CircleShape).background(ConcatColors.accent)
+                    Modifier.padding(end = Spacing.xs).size(34.dp).clip(CircleShape).background(ClipCutColors.accent)
                         .clickable(role = Role.Button, onClickLabel = "Done", onClick = onConfirm),
                     contentAlignment = Alignment.Center,
-                ) { ConcatIcon(ConcatIcons.Check, tint = ConcatColors.onAccent, size = 20.dp, label = "Done") }
+                ) { ClipCutIcon(ClipCutIcons.Check, tint = ClipCutColors.onAccent, size = 20.dp, label = "Done") }
             }
         }
         // Weighted, so a body taller than the room left scrolls (or clips)
@@ -263,7 +263,7 @@ fun ToolButton(
             .clip(RoundedCornerShape(Radii.md))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = true, color = ConcatColors.accent),
+                indication = ripple(bounded = true, color = ClipCutColors.accent),
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
@@ -273,12 +273,12 @@ fun ToolButton(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        ConcatIcon(icon, tint = if (active) ConcatColors.accent else ConcatColors.fg, size = 24.dp)
+        ClipCutIcon(icon, tint = if (active) ClipCutColors.accent else ClipCutColors.fg, size = 24.dp)
         Spacer(Modifier.height(6.dp))
         Text(
             label,
-            style = ConcatType.caption,
-            color = if (active) ConcatColors.accent else ConcatColors.fgMuted,
+            style = ClipCutType.caption,
+            color = if (active) ClipCutColors.accent else ClipCutColors.fgMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -288,4 +288,4 @@ fun ToolButton(
 /** A small label in the panels: what the next control is. */
 @Composable
 fun PanelLabel(text: String, modifier: Modifier = Modifier) =
-    Text(text, style = ConcatType.label, color = ConcatColors.fgMuted, modifier = modifier)
+    Text(text, style = ClipCutType.label, color = ClipCutColors.fgMuted, modifier = modifier)

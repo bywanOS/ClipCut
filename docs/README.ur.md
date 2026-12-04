@@ -2,7 +2,7 @@
   <img src="https://cdn.jsdelivr.net/gh/jub0t/Concat@main/assets/clipcut-mark-dark.png" alt="Concat" width="100" />
 </p>
 
-<h1 align="center">Concat</h1>
+<h1 align="center">ClipCut</h1>
 <h3 align="center">مفت، اوپن سورس اور کراس پلیٹ فارم ویڈیو ایڈیٹر۔</h3>
 
 <div align="center">
@@ -44,13 +44,13 @@
 
 ## تعارف
 
-Concat ایک مفت، اوپن سورس ویڈیو ایڈیٹر ہے، macOS، Windows، Linux اور Android کے لیے۔ زیادہ تر ایڈٹس کو جو چاہیے وہ سب اس میں ہے: خودکار کیپشن، آواز الگ کرنا، متن سے آواز، پس منظر ہٹانا، اینیمیشنز اور کی فریمز، ایفیکٹس اور ٹائٹل، ملٹی ٹریک کٹنگ، 4K ایکسپورٹ۔ اور کسی چالاکی کے بغیر: نہ واٹر مارک، نہ اکاؤنٹ، نہ سبسکرپشن، نہ اپ لوڈ۔
+ClipCut ایک مفت، اوپن سورس ویڈیو ایڈیٹر ہے، macOS، Windows، Linux اور Android کے لیے۔ زیادہ تر ایڈٹس کو جو چاہیے وہ سب اس میں ہے: خودکار کیپشن، آواز الگ کرنا، متن سے آواز، پس منظر ہٹانا، اینیمیشنز اور کی فریمز، ایفیکٹس اور ٹائٹل، ملٹی ٹریک کٹنگ، 4K ایکسپورٹ۔ اور کسی چالاکی کے بغیر: نہ واٹر مارک، نہ اکاؤنٹ، نہ سبسکرپشن، نہ اپ لوڈ۔
 
 سب کچھ GPU کمپوزیٹر والے نیٹو Rust انجن پر مقامی طور پر چلتا ہے۔ انسٹال کریں، فوٹیج ڈالیں، کاٹیں۔ کیپشن، آوازوں اور کٹ آؤٹ کے AI ماڈل سیٹنگز سے ایک بار ڈاؤن لوڈ ہوتے ہیں اور اس کے بعد آف لائن کام کرتے ہیں۔ آپ کی فوٹیج کبھی آپ کی ڈسک سے باہر نہیں جاتی۔
 
 **ان کے لیے موزوں:** TikTok، Reels اور Shorts، YouTube ویڈیوز، ٹیوٹوریل اور اسکرین ریکارڈنگ، پوڈکاسٹ کلپس، میمز۔
 
-**مشینوں کے لیے بھی:** AI ایجنٹس کے لیے بلٹ ان MCP سرور (`concat --mcp`، [سیٹ اپ](MCP.md)) اور اسکرپٹس کے لیے ایک JSON-RPC API، تاکہ وہ بھی اس سے ویڈیو کاٹ سکیں۔
+**مشینوں کے لیے بھی:** AI ایجنٹس کے لیے بلٹ ان MCP سرور (`clipcut --mcp`، [سیٹ اپ](MCP.md)) اور اسکرپٹس کے لیے ایک JSON-RPC API، تاکہ وہ بھی اس سے ویڈیو کاٹ سکیں۔
 
 ## نمایاں خصوصیات
 
@@ -82,13 +82,13 @@ Concat ایک مفت، اوپن سورس ویڈیو ایڈیٹر ہے، macOS، 
 1. **[ویب سائٹ](https://concatapp.com/)** آپ کی مشین کے لیے درست بلڈ دیتی ہے۔ یہیں سے شروع کریں۔
 2. **[GitHub Releases](https://github.com/jub0t/Concat/releases)** پر ہر پلیٹ فارم کی ہر بلڈ ہے، انسٹالرز، پیکجز اور چیک سمز کے ساتھ۔ جب آپ خود چننا چاہیں۔
 
-Concat **بیٹا** میں ہے: یہ کام کرتا ہے، اور ابھی اس میں کچھ کھردرا پن ہے۔ کوئی ملے تو [بتائیں](https://github.com/jub0t/Concat/issues)۔
+ClipCut **بیٹا** میں ہے: یہ کام کرتا ہے، اور ابھی اس میں کچھ کھردرا پن ہے۔ کوئی ملے تو [بتائیں](https://github.com/jub0t/Concat/issues)۔
 
 **پلیٹ فارمز**
 
 - ✅ **Windows** · x86_64 (ARM بلڈز فی الحال روکی گئی ہیں، دیکھیں [#326](https://github.com/jub0t/Concat/issues/326))۔ ایک سیٹ اپ اور ایک `.msi`۔ اگر SmartScreen غیر دستخط شدہ بلڈ روکے: **More info** › **Run anyway**
-- ✅ **macOS** · Intel اور Apple Silicon۔ اگر macOS غیر دستخط شدہ بلڈ کھولنے سے انکار کرے: `xattr -dr com.apple.quarantine /Applications/Concat.app`
-- ✅ **Linux** · x86_64 اور ARM۔ ‏`.deb`، `.rpm`، `.AppImage` اور ایک Arch پیکج۔ ساتھ ہی **[Flatpark](https://flatpark.org/apps/app.concat.editor/)** پر ایک Flatpak، جو ایک کمیونٹی Flatpak ریموٹ ہے اور ہر ریلیز کی x86_64 ‏`.deb` کو لپیٹ کر اس کے ساتھ اپ ڈیٹ ہوتا ہے
+- ✅ **macOS** · Intel اور Apple Silicon۔ اگر macOS غیر دستخط شدہ بلڈ کھولنے سے انکار کرے: `xattr -dr com.apple.quarantine /Applications/ClipCut.app`
+- ✅ **Linux** · x86_64 اور ARM۔ ‏`.deb`، `.rpm`، `.AppImage` اور ایک Arch پیکج۔ ساتھ ہی **[Flatpark](https://flatpark.org/apps/app.clipcut.editor/)** پر ایک Flatpak، جو ایک کمیونٹی Flatpak ریموٹ ہے اور ہر ریلیز کی x86_64 ‏`.deb` کو لپیٹ کر اس کے ساتھ اپ ڈیٹ ہوتا ہے
 - ✅ **Android** · فون اور ٹیبلٹ
 
 ✅ معاون · 🚧 کام جاری · 🧪 آزمائش باقی
@@ -102,7 +102,7 @@ Concat **بیٹا** میں ہے: یہ کام کرتا ہے، اور ابھی ا�
 > [!IMPORTANT]
 > حصہ ڈالنے کا بہترین طریقہ یہ ہے کہ [Releases](https://github.com/jub0t/Concat/releases) صفحے سے ایک بلڈ لیں اور اسے استعمال کریں: معلوم کریں کہاں ٹوٹتا ہے، اور بتائیں کہاں بہتر ہو سکتا ہے۔
 >
-> کوڈ لکھنے کو تیار ہیں؟ [CONTRIBUTING.md](../CONTRIBUTING.md) میں سیٹ اپ، ٹری کی ترتیب، چلائی جانے والی جانچیں اور شراکتوں کے لائسنس کی تفصیل ہے۔ کسی اسکرپٹ، سروس یا ایجنٹ سے Concat چلا رہے ہیں؟ [ڈویلپر دستاویزات](https://concatapp.com/docs) میں Concat API اور اس کا ٹرانسپورٹ ہے: JSON-RPC۔ پراجیکٹ کا اعلان [اس Discussion](https://github.com/jub0t/Concat/discussions/3) میں ہوا تھا۔
+> کوڈ لکھنے کو تیار ہیں؟ [CONTRIBUTING.md](../CONTRIBUTING.md) میں سیٹ اپ، ٹری کی ترتیب، چلائی جانے والی جانچیں اور شراکتوں کے لائسنس کی تفصیل ہے۔ کسی اسکرپٹ، سروس یا ایجنٹ سے ClipCut چلا رہے ہیں؟ [ڈویلپر دستاویزات](https://concatapp.com/docs) میں ClipCut API اور اس کا ٹرانسپورٹ ہے: JSON-RPC۔ پراجیکٹ کا اعلان [اس Discussion](https://github.com/jub0t/Concat/discussions/3) میں ہوا تھا۔
 > 
 > شراکت دار Discord سرور پر `@Contributor` رول لے سکتے ہیں: بس مانگ لیں۔
 

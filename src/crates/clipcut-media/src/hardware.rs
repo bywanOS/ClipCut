@@ -274,7 +274,7 @@ pub fn mediacodec_decoder(codec: ffmpeg::codec::Id, format: Pixel) -> Option<&'s
 /// chip spends on two or three 4K streams. Past it, `configure` fails and
 /// the reader falls back anyway, but only after the attempt; and every
 /// session spent on a reader sitting idle in the pool is one the camera,
-/// the export's MediaCodec encoder or another app cannot have. Concat
+/// the export's MediaCodec encoder or another app cannot have. ClipCut
 /// keeps up to eight warm readers plus the filmstrip's and the export's,
 /// while what a person watches needs few at once: the clip under the
 /// playhead, the next one ready at a cut, and one more for a layer over
@@ -450,7 +450,7 @@ const DECODER_SHARE: (u64, u64) = (3, 8);
 
 /// What the process may hold of the card's budget, all told, once a new
 /// decoder has opened: the driver refuses past it, and other programs
-/// push the budget down while Concat runs.
+/// push the budget down while ClipCut runs.
 const CARD_CEILING: (u64, u64) = (7, 8);
 
 /// Whether a decoder holding `bytes` may open on a card with `room`, while
@@ -509,7 +509,7 @@ pub(crate) fn charge(bytes: u64) -> Option<Charge> {
                 let mb = |bytes: u64| bytes as f64 / (1024.0 * 1024.0);
                 log::info!(
                     "hardware: a decoder of {:.0} MB would not fit on the card (budget {:.0} MB, \
-                     Concat uses {:.0} MB, decoders hold {:.0} MB); readers past it decode on the CPU",
+                     ClipCut uses {:.0} MB, decoders hold {:.0} MB); readers past it decode on the CPU",
                     mb(bytes),
                     mb(room.budget),
                     mb(room.usage),

@@ -1938,7 +1938,7 @@ fn drawn_on<T>(
     if strict && left_out {
         return Err(
             "this frame has effects or HDR that cannot be drawn now: the graphics \
-             device was lost, and previews are drawn on the CPU without them until Concat \
+             device was lost, and previews are drawn on the CPU without them until ClipCut \
              restarts"
                 .to_owned(),
         );
@@ -5048,7 +5048,7 @@ mod tests {
         footage.path = source.to_string_lossy().into_owned();
         footage.media_width = Some(64);
         footage.media_height = Some(64);
-        let nested = root.join("Movies").join("Concat");
+        let nested = root.join("Movies").join("ClipCut");
         let request = ExportRequest {
             canvas: [0, 0, 0, 255],
             output: nested.join("out.mp4").to_string_lossy().into_owned(),

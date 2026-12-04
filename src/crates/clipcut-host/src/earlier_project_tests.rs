@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
-//! A project of an earlier Concat opens: its document is made and saved,
+//! A project of an earlier ClipCut opens: its document is made and saved,
 //! its manifest kept as it was beside it, and nothing is lost to a crash
 //! between the writes or to an open that fails.
 
@@ -188,7 +188,7 @@ fn a_manifest_that_cannot_be_imported_fails_and_the_folder_is_untouched() {
     let root = folder(scratch.path(), "Old", manifest);
     let before = contents(&root);
     let error = open(&root).err().expect("refused");
-    assert!(error.contains("earlier Concat"), "{error}");
+    assert!(error.contains("earlier ClipCut"), "{error}");
     assert!(error.contains("left as it was"), "{error}");
     assert_eq!(contents(&root), before);
 }

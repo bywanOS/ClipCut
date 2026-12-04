@@ -67,12 +67,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.clipcut.editor.api.ProjectInfo
 import app.clipcut.editor.concat
 import app.clipcut.editor.ui.components.ChoiceChip
-import app.clipcut.editor.ui.components.ConcatIcon
+import app.clipcut.editor.ui.components.ClipCutIcon
 import app.clipcut.editor.ui.components.IconAction
-import app.clipcut.editor.ui.icons.ConcatIcons
+import app.clipcut.editor.ui.icons.ClipCutIcons
 import app.clipcut.editor.ui.secondsLabel
-import app.clipcut.editor.ui.theme.ConcatColors
-import app.clipcut.editor.ui.theme.ConcatType
+import app.clipcut.editor.ui.theme.ClipCutColors
+import app.clipcut.editor.ui.theme.ClipCutType
 import app.clipcut.editor.ui.theme.Radii
 import app.clipcut.editor.ui.theme.Spacing
 import java.io.File
@@ -244,7 +244,7 @@ fun ProjectsScreen(
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
-        modifier = Modifier.fillMaxSize().background(ConcatColors.page).safeDrawingPadding(),
+        modifier = Modifier.fillMaxSize().background(ClipCutColors.page).safeDrawingPadding(),
         contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -252,30 +252,30 @@ fun ProjectsScreen(
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Concat", style = ConcatType.display, color = ConcatColors.fg, modifier = Modifier.weight(1f))
-                    IconAction(ConcatIcons.Settings, "Settings", onSettings)
+                    Text("ClipCut", style = ClipCutType.display, color = ClipCutColors.fg, modifier = Modifier.weight(1f))
+                    IconAction(ClipCutIcons.Settings, "Settings", onSettings)
                 }
                 if (ui.fake) {
-                    Text("In-memory engine: built without the native library", style = ConcatType.caption, color = ConcatColors.fgDim)
+                    Text("In-memory engine: built without the native library", style = ClipCutType.caption, color = ClipCutColors.fgDim)
                 }
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) { NewProjectCard { creating = "" } }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                QuickAction(ConcatIcons.Rows, "Auto captions", Modifier.weight(1f)) { creating = "captions" }
-                QuickAction(ConcatIcons.Waveform, "Text to speech", Modifier.weight(1f)) { creating = "speech" }
-                QuickAction(ConcatIcons.Slot, "Templates", Modifier.weight(1f), note = "Soon", enabled = false) {}
+                QuickAction(ClipCutIcons.Rows, "Auto captions", Modifier.weight(1f)) { creating = "captions" }
+                QuickAction(ClipCutIcons.Waveform, "Text to speech", Modifier.weight(1f)) { creating = "speech" }
+                QuickAction(ClipCutIcons.Slot, "Templates", Modifier.weight(1f), note = "Soon", enabled = false) {}
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.padding(top = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                Text("Projects", style = ConcatType.title, color = ConcatColors.fg)
+                Text("Projects", style = ClipCutType.title, color = ClipCutColors.fg)
                 if (ui.projects.isNotEmpty()) {
-                    Text("  ${ui.projects.size}", style = ConcatType.label, color = ConcatColors.fgDim)
+                    Text("  ${ui.projects.size}", style = ClipCutType.label, color = ClipCutColors.fgDim)
                 }
                 Spacer(Modifier.weight(1f))
-                IconAction(if (searching) ConcatIcons.Close else ConcatIcons.Search, if (searching) "Stop searching" else "Search", {
+                IconAction(if (searching) ClipCutIcons.Close else ClipCutIcons.Search, if (searching) "Stop searching" else "Search", {
                     searching = !searching
                     if (!searching) query = ""
                 }, size = 20.dp)
@@ -288,8 +288,8 @@ fun ProjectsScreen(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     if (ui.projects.isEmpty()) "No projects yet. Start one above." else "Nothing matches \"$query\".",
-                    style = ConcatType.body,
-                    color = ConcatColors.fgMuted,
+                    style = ClipCutType.body,
+                    color = ClipCutColors.fgMuted,
                     modifier = Modifier.padding(vertical = Spacing.xl),
                 )
             }
@@ -323,14 +323,14 @@ fun ProjectsScreen(
     deleting?.let { project ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            containerColor = ConcatColors.launchRaised,
-            title = { Text("Delete \"${project.name}\"?", style = ConcatType.title) },
-            text = { Text("The project and its folder go for good. Media picked from the phone stays on the phone.", style = ConcatType.body, color = ConcatColors.fgMuted) },
+            containerColor = ClipCutColors.launchRaised,
+            title = { Text("Delete \"${project.name}\"?", style = ClipCutType.title) },
+            text = { Text("The project and its folder go for good. Media picked from the phone stays on the phone.", style = ClipCutType.body, color = ClipCutColors.fgMuted) },
             confirmButton = {
                 TextButton(onClick = {
                     model.delete(project)
                     deleting = null
-                }) { Text("Delete", color = ConcatColors.danger) }
+                }) { Text("Delete", color = ClipCutColors.danger) }
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
         )
@@ -338,7 +338,7 @@ fun ProjectsScreen(
     ui.message?.let { message ->
         AlertDialog(
             onDismissRequest = model::dismissMessage,
-            containerColor = ConcatColors.launchRaised,
+            containerColor = ClipCutColors.launchRaised,
             confirmButton = { TextButton(onClick = model::dismissMessage) { Text("OK") } },
             text = { Text(message) },
         )
@@ -349,20 +349,20 @@ fun ProjectsScreen(
 private fun NewProjectCard(onClick: () -> Unit) {
     Box(
         Modifier.fillMaxWidth().height(128.dp).clip(RoundedCornerShape(Radii.xl))
-            .background(Brush.linearGradient(listOf(Color(0xFF2A3A10), ConcatColors.launchRaised, ConcatColors.launchPanel)))
-            .border(1.dp, ConcatColors.line, RoundedCornerShape(Radii.xl))
+            .background(Brush.linearGradient(listOf(Color(0xFF2A3A10), ClipCutColors.launchRaised, ClipCutColors.launchPanel)))
+            .border(1.dp, ClipCutColors.line, RoundedCornerShape(Radii.xl))
             .clickable(onClickLabel = "New project", onClick = onClick),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(Modifier.padding(horizontal = Spacing.xl), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp).clip(CircleShape).background(ConcatColors.accent), contentAlignment = Alignment.Center) {
-                ConcatIcon(ConcatIcons.Plus, tint = ConcatColors.onAccent, size = 28.dp)
+            Box(Modifier.size(56.dp).clip(CircleShape).background(ClipCutColors.accent), contentAlignment = Alignment.Center) {
+                ClipCutIcon(ClipCutIcons.Plus, tint = ClipCutColors.onAccent, size = 28.dp)
             }
             Spacer(Modifier.width(Spacing.lg))
             Column {
-                Text("New project", style = ConcatType.title.copy(fontSize = ConcatType.title.fontSize * 1.15f), color = ConcatColors.fg)
+                Text("New project", style = ClipCutType.title.copy(fontSize = ClipCutType.title.fontSize * 1.15f), color = ClipCutColors.fg)
                 Spacer(Modifier.height(2.dp))
-                Text("Video, photos and sound, cut on the phone", style = ConcatType.label, color = ConcatColors.fgMuted)
+                Text("Video, photos and sound, cut on the phone", style = ClipCutType.label, color = ClipCutColors.fgMuted)
             }
         }
     }
@@ -371,21 +371,21 @@ private fun NewProjectCard(onClick: () -> Unit) {
 @Composable
 private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier, note: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
     Column(
-        modifier.height(88.dp).clip(RoundedCornerShape(Radii.lg)).background(ConcatColors.launchPanel)
+        modifier.height(88.dp).clip(RoundedCornerShape(Radii.lg)).background(ClipCutColors.launchPanel)
             .clickable(enabled = enabled, onClick = onClick).padding(Spacing.md),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(32.dp).clip(CircleShape).background(ConcatColors.raised), contentAlignment = Alignment.Center) {
-                ConcatIcon(icon, tint = if (enabled) ConcatColors.accent else ConcatColors.fgDim, size = 18.dp)
+            Box(Modifier.size(32.dp).clip(CircleShape).background(ClipCutColors.raised), contentAlignment = Alignment.Center) {
+                ClipCutIcon(icon, tint = if (enabled) ClipCutColors.accent else ClipCutColors.fgDim, size = 18.dp)
             }
             Spacer(Modifier.weight(1f))
             if (note != null) {
-                Text(note, style = ConcatType.badge, color = ConcatColors.fgDim,
-                    modifier = Modifier.clip(RoundedCornerShape(Radii.xs)).background(ConcatColors.raised).padding(horizontal = 5.dp, vertical = 2.dp))
+                Text(note, style = ClipCutType.badge, color = ClipCutColors.fgDim,
+                    modifier = Modifier.clip(RoundedCornerShape(Radii.xs)).background(ClipCutColors.raised).padding(horizontal = 5.dp, vertical = 2.dp))
             }
         }
-        Text(label, style = ConcatType.label, color = if (enabled) ConcatColors.fg else ConcatColors.fgDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = ClipCutType.label, color = if (enabled) ClipCutColors.fg else ClipCutColors.fgDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -395,17 +395,17 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
         value = query,
         onValueChange = onChange,
         singleLine = true,
-        textStyle = ConcatType.body.copy(color = ConcatColors.fg),
-        cursorBrush = SolidColor(ConcatColors.accent),
+        textStyle = ClipCutType.body.copy(color = ClipCutColors.fg),
+        cursorBrush = SolidColor(ClipCutColors.accent),
         decorationBox = { field ->
             Row(
-                Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(Radii.md)).background(ConcatColors.launchField).padding(horizontal = Spacing.md),
+                Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(Radii.md)).background(ClipCutColors.launchField).padding(horizontal = Spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ConcatIcon(ConcatIcons.Search, tint = ConcatColors.fgDim, size = 18.dp)
+                ClipCutIcon(ClipCutIcons.Search, tint = ClipCutColors.fgDim, size = 18.dp)
                 Spacer(Modifier.width(Spacing.sm))
                 Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) Text("Search projects", style = ConcatType.body, color = ConcatColors.fgDim)
+                    if (query.isEmpty()) Text("Search projects", style = ClipCutType.body, color = ClipCutColors.fgDim)
                     field()
                 }
             }
@@ -429,7 +429,7 @@ private fun ProjectTile(card: ProjectCard, onOpen: () -> Unit, onRename: () -> U
             onLongClickLabel = "More",
         ),
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(0.92f).clip(RoundedCornerShape(Radii.lg)).background(ConcatColors.launchPanel)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(0.92f).clip(RoundedCornerShape(Radii.lg)).background(ClipCutColors.launchPanel)) {
             if (card.thumbnail != null) {
                 Image(card.thumbnail, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
@@ -437,12 +437,12 @@ private fun ProjectTile(card: ProjectCard, onOpen: () -> Unit, onRename: () -> U
                 Box(
                     Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color.hsv(hue, 0.35f, 0.32f), Color.hsv((hue + 40) % 360f, 0.4f, 0.14f)))),
                     contentAlignment = Alignment.Center,
-                ) { ConcatIcon(ConcatIcons.Film, tint = Color.White.copy(alpha = 0.5f), size = 28.dp) }
+                ) { ClipCutIcon(ClipCutIcons.Film, tint = Color.White.copy(alpha = 0.5f), size = 28.dp) }
             }
             card.duration?.let {
                 Text(
                     secondsLabel(it),
-                    style = ConcatType.badge.copy(fontFeatureSettings = "tnum"),
+                    style = ClipCutType.badge.copy(fontFeatureSettings = "tnum"),
                     color = Color.White,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.sm)
                         .clip(RoundedCornerShape(Radii.xs)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 5.dp, vertical = 2.dp),
@@ -450,23 +450,23 @@ private fun ProjectTile(card: ProjectCard, onOpen: () -> Unit, onRename: () -> U
             }
             Text(
                 "${project.width}x${project.height}",
-                style = ConcatType.badge,
+                style = ClipCutType.badge,
                 color = Color.White.copy(alpha = 0.85f),
                 modifier = Modifier.align(Alignment.TopStart).padding(Spacing.sm)
                     .clip(RoundedCornerShape(Radii.xs)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 5.dp, vertical = 2.dp),
             )
             Box(Modifier.align(Alignment.TopEnd)) {
-                IconAction(ConcatIcons.More, "More", { menu = true }, tint = Color.White, size = 18.dp, box = 36.dp)
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = ConcatColors.launchRaised) {
-                    DropdownMenuItem(text = { Text("Rename") }, leadingIcon = { ConcatIcon(ConcatIcons.TextMark, size = 18.dp) }, onClick = {
+                IconAction(ClipCutIcons.More, "More", { menu = true }, tint = Color.White, size = 18.dp, box = 36.dp)
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = ClipCutColors.launchRaised) {
+                    DropdownMenuItem(text = { Text("Rename") }, leadingIcon = { ClipCutIcon(ClipCutIcons.TextMark, size = 18.dp) }, onClick = {
                         menu = false
                         onRename()
                     })
-                    DropdownMenuItem(text = { Text("Duplicate") }, leadingIcon = { ConcatIcon(ConcatIcons.Copy, size = 18.dp) }, onClick = {
+                    DropdownMenuItem(text = { Text("Duplicate") }, leadingIcon = { ClipCutIcon(ClipCutIcons.Copy, size = 18.dp) }, onClick = {
                         menu = false
                         onDuplicate()
                     })
-                    DropdownMenuItem(text = { Text("Delete", color = ConcatColors.danger) }, leadingIcon = { ConcatIcon(ConcatIcons.Trash, tint = ConcatColors.danger, size = 18.dp) }, onClick = {
+                    DropdownMenuItem(text = { Text("Delete", color = ClipCutColors.danger) }, leadingIcon = { ClipCutIcon(ClipCutIcons.Trash, tint = ClipCutColors.danger, size = 18.dp) }, onClick = {
                         menu = false
                         onDelete()
                     })
@@ -474,9 +474,9 @@ private fun ProjectTile(card: ProjectCard, onOpen: () -> Unit, onRename: () -> U
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(project.name, style = ConcatType.label.copy(fontSize = ConcatType.body.fontSize), color = ConcatColors.fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        Text(project.name, style = ClipCutType.label.copy(fontSize = ClipCutType.body.fontSize), color = ClipCutColors.fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 2.dp))
-        Text(openedLabel(project.openedAt), style = ConcatType.caption, color = ConcatColors.fgDim, modifier = Modifier.padding(horizontal = 2.dp, vertical = 1.dp))
+        Text(openedLabel(project.openedAt), style = ClipCutType.caption, color = ClipCutColors.fgDim, modifier = Modifier.padding(horizontal = 2.dp, vertical = 1.dp))
     }
 }
 
@@ -494,8 +494,8 @@ private fun NewProjectDialog(onDismiss: () -> Unit, onCreate: (String, Aspect) -
     var aspect by remember { mutableStateOf(Aspect.Portrait) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = ConcatColors.launchRaised,
-        title = { Text("New project", style = ConcatType.title) },
+        containerColor = ClipCutColors.launchRaised,
+        title = { Text("New project", style = ClipCutType.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("Name") })
@@ -504,7 +504,7 @@ private fun NewProjectDialog(onDismiss: () -> Unit, onCreate: (String, Aspect) -
                         ChoiceChip(option.label, selected = aspect == option, onClick = { aspect = option })
                     }
                 }
-                Text("30 fps", style = ConcatType.caption, color = ConcatColors.fgDim)
+                Text("30 fps", style = ClipCutType.caption, color = ClipCutColors.fgDim)
             }
         },
         confirmButton = { TextButton(onClick = { onCreate(name.ifBlank { "Untitled" }, aspect) }) { Text("Create") } },
@@ -517,8 +517,8 @@ private fun NameDialog(title: String, current: String, action: String, onDismiss
     var name by remember { mutableStateOf(current) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = ConcatColors.launchRaised,
-        title = { Text(title, style = ConcatType.title) },
+        containerColor = ClipCutColors.launchRaised,
+        title = { Text(title, style = ClipCutType.title) },
         text = { OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true) },
         confirmButton = { TextButton(onClick = { onDone(name) }, enabled = name.isNotBlank()) { Text(action) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },

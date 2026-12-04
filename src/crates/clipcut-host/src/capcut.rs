@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
-//! Importing a CapCut draft as a new Concat project (#477).
+//! Importing a CapCut draft as a new ClipCut project (#477).
 //!
 //! Where CapCut keeps its drafts, what makes a folder one, reading a
-//! draft's timelines, what they become as a Concat document, and writing
+//! draft's timelines, what they become as a ClipCut document, and writing
 //! that into a project folder of its own. The draft is only ever read. A CapCut folder may be synced to CapCut's cloud and is
-//! CapCut's to manage, so nothing of Concat's is written into it.
+//! CapCut's to manage, so nothing of ClipCut's is written into it.
 
 use std::path::{Path, PathBuf};
 
@@ -87,7 +87,7 @@ fn file_path(path: &str, folder: &str) -> String {
     }
 }
 
-/// A draft as a Concat document: every timeline a sequence in the draft's
+/// A draft as a ClipCut document: every timeline a sequence in the draft's
 /// frame, every file it uses in the bin, and each clip and title of its
 /// tracks on a lane of its own track, the bottom track the main lane.
 /// What has no counterpart yet - effects, filters, transitions, stickers,
@@ -274,7 +274,7 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                         ..Title::default()
                     })
                 } else {
-                    note("clips of things Concat does not import yet");
+                    note("clips of things ClipCut does not import yet");
                     continue;
                 };
                 let mut item = Item::new(lane, Tick::new(start), len, content);

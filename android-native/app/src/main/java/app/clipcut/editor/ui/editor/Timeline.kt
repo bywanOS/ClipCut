@@ -58,9 +58,9 @@ import app.clipcut.editor.api.ClipKind
 import app.clipcut.editor.api.ProjectView
 import app.clipcut.editor.media.MediaCache
 import app.clipcut.editor.media.StripKey
-import app.clipcut.editor.ui.icons.ConcatIcons
+import app.clipcut.editor.ui.icons.ClipCutIcons
 import app.clipcut.editor.ui.secondsLabel
-import app.clipcut.editor.ui.theme.ConcatColors
+import app.clipcut.editor.ui.theme.ClipCutColors
 import app.clipcut.editor.ui.theme.Dimens
 import app.clipcut.editor.ui.theme.Inter
 import app.clipcut.editor.ui.theme.KindColors
@@ -203,17 +203,17 @@ fun Timeline(
     val knob = remember { Animatable(0f) }
 
     val glyphs = TimelineGlyphs(
-        text = rememberVectorPainter(ConcatIcons.TextMark),
-        music = rememberVectorPainter(ConcatIcons.Music),
-        image = rememberVectorPainter(ConcatIcons.Image),
-        film = rememberVectorPainter(ConcatIcons.Film),
-        transition = rememberVectorPainter(ConcatIcons.Transition),
-        sparkle = rememberVectorPainter(ConcatIcons.Sparkle),
-        plus = rememberVectorPainter(ConcatIcons.Plus),
-        volume = rememberVectorPainter(ConcatIcons.Volume),
-        volumeOff = rememberVectorPainter(ConcatIcons.VolumeOff),
-        filter = rememberVectorPainter(ConcatIcons.Filter),
-        shapes = rememberVectorPainter(ConcatIcons.Shapes),
+        text = rememberVectorPainter(ClipCutIcons.TextMark),
+        music = rememberVectorPainter(ClipCutIcons.Music),
+        image = rememberVectorPainter(ClipCutIcons.Image),
+        film = rememberVectorPainter(ClipCutIcons.Film),
+        transition = rememberVectorPainter(ClipCutIcons.Transition),
+        sparkle = rememberVectorPainter(ClipCutIcons.Sparkle),
+        plus = rememberVectorPainter(ClipCutIcons.Plus),
+        volume = rememberVectorPainter(ClipCutIcons.Volume),
+        volumeOff = rememberVectorPainter(ClipCutIcons.VolumeOff),
+        filter = rememberVectorPainter(ClipCutIcons.Filter),
+        shapes = rememberVectorPainter(ClipCutIcons.Shapes),
     )
 
     Canvas(
@@ -451,7 +451,7 @@ fun Timeline(
         // Read so a strip or an outline landing draws the timeline again.
         media.version
 
-        drawRect(ConcatColors.page)
+        drawRect(ClipCutColors.page)
         val main = layout.main
         val moving = drag
 
@@ -459,7 +459,7 @@ fun Timeline(
             // Lanes, then their clips.
             for (row in layout.rows) {
                 drawRoundRect(
-                    if (row.main) ConcatColors.well else ConcatColors.launchPanel.copy(alpha = 0.6f),
+                    if (row.main) ClipCutColors.well else ClipCutColors.launchPanel.copy(alpha = 0.6f),
                     Offset(0f, row.top),
                     Size(size.width, row.height),
                     CornerRadius(0f),
@@ -498,7 +498,7 @@ fun Timeline(
                         // A new lane is made where it drops.
                         val y = if (moving.row < 0) layout.top - gap / 2f else layout.bottom + gap / 2f
                         drawLine(
-                            ConcatColors.accent, Offset(0f, y), Offset(size.width, y), strokeWidth = 2.dp.toPx(),
+                            ClipCutColors.accent, Offset(0f, y), Offset(size.width, y), strokeWidth = 2.dp.toPx(),
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f)),
                         )
                     }
@@ -508,7 +508,7 @@ fun Timeline(
                     drawSelection(measurer, clip.copy(start = moving.start, duration = moving.duration), left, right, row, 1f)
                 }
                 moving.snappedAt?.let { at ->
-                    drawLine(ConcatColors.accent, Offset(x(at), RULER.toPx()), Offset(x(at), size.height), strokeWidth = 1.dp.toPx())
+                    drawLine(ClipCutColors.accent, Offset(x(at), RULER.toPx()), Offset(x(at), size.height), strokeWidth = 1.dp.toPx())
                 }
             }
         }
@@ -516,12 +516,12 @@ fun Timeline(
         drawRuler(measurer, position, scale, centre)
 
         // The playhead: a 2dp lime line with a knob that springs under a finger.
-        val head = ConcatColors.accent
+        val head = ClipCutColors.accent
         val knobY = RULER.toPx() - 7.dp.toPx()
         drawLine(head, Offset(centre, knobY), Offset(centre, size.height), strokeWidth = 2.dp.toPx())
         val radius = (5 + 2.5f * knob.value).dp.toPx()
         drawCircle(head, radius, Offset(centre, knobY))
-        drawCircle(ConcatColors.page, radius * 0.35f, Offset(centre, knobY))
+        drawCircle(ClipCutColors.page, radius * 0.35f, Offset(centre, knobY))
     }
 }
 
@@ -644,11 +644,11 @@ private fun trimRange(view: ProjectView, clip: Clip, edge: String): Pair<Double,
     }
 }
 
-private fun ruleStyle() = TextStyle(color = ConcatColors.fgDim, fontSize = 9.sp, fontFamily = Inter, fontFeatureSettings = "tnum")
+private fun ruleStyle() = TextStyle(color = ClipCutColors.fgDim, fontSize = 9.sp, fontFamily = Inter, fontFeatureSettings = "tnum")
 
 /** Time along the top: a labelled tick every so often and dots between. */
 private fun DrawScope.drawRuler(measurer: TextMeasurer, position: Double, scale: Float, centre: Float) {
-    drawRect(ConcatColors.page, Offset.Zero, Size(size.width, RULER.toPx()))
+    drawRect(ClipCutColors.page, Offset.Zero, Size(size.width, RULER.toPx()))
     val step = when {
         scale > 90.dp.toPx() -> 1.0
         scale > 40.dp.toPx() -> 2.0
@@ -671,7 +671,7 @@ private fun DrawScope.drawRuler(measurer: TextMeasurer, position: Double, scale:
             drawText(text, topLeft = Offset(x, mid - text.size.height / 2f))
         }
         val half = centre + ((tick + step / 2 - position) * scale).toFloat()
-        if (half in 0f..size.width) drawCircle(ConcatColors.fgDim, 1.2.dp.toPx(), Offset(half, mid))
+        if (half in 0f..size.width) drawCircle(ClipCutColors.fgDim, 1.2.dp.toPx(), Offset(half, mid))
         tick += step
     }
 }
@@ -771,7 +771,7 @@ private fun DrawScope.drawClip(
         glyph(glyphs.volumeOff, Offset(max(badgeX, 4.dp.toPx()) + 3.dp.toPx(), badgeY + 2.dp.toPx()), s, Color.White)
     }
     if (clip.videoEffects.isNotEmpty() && clip.kind != ClipKind.Transition && width > 18.dp.toPx()) {
-        drawCircle(ConcatColors.accent, 3.dp.toPx(), Offset(box.right - 7.dp.toPx(), box.top + 7.dp.toPx()))
+        drawCircle(ClipCutColors.accent, 3.dp.toPx(), Offset(box.right - 7.dp.toPx(), box.top + 7.dp.toPx()))
     }
 }
 
@@ -852,7 +852,7 @@ private fun DrawScope.drawSelection(measurer: TextMeasurer, clip: Clip, left: Fl
     val stroke = 3.dp.toPx()
     val top = row.top - stroke / 2f
     val bottom = row.bottom + stroke / 2f
-    val lime = ConcatColors.accent.copy(alpha = alpha)
+    val lime = ClipCutColors.accent.copy(alpha = alpha)
     drawRoundRect(
         lime,
         Offset(left, top),
@@ -863,7 +863,7 @@ private fun DrawScope.drawSelection(measurer: TextMeasurer, clip: Clip, left: Fl
     val handle = HANDLE.toPx()
     val radius = CornerRadius(6.dp.toPx())
     val white = Color.White.copy(alpha = alpha)
-    val grip = ConcatColors.page.copy(alpha = alpha)
+    val grip = ClipCutColors.page.copy(alpha = alpha)
     val height = bottom - top + stroke
     val y = top - stroke / 2f
     // Left handle: rounded on the outside.
@@ -914,7 +914,7 @@ private fun DrawScope.drawMainExtras(
         val rect = Rect(coverLeft, main.top, coverRight, main.bottom)
         val shape = Path().apply { addRoundRect(RoundRect(rect, CornerRadius(6.dp.toPx()))) }
         clipPath(shape) {
-            drawRect(ConcatColors.raised, rect.topLeft, rect.size)
+            drawRect(ClipCutColors.raised, rect.topLeft, rect.size)
             val first = clips.firstOrNull { it.kind == ClipKind.Video || it.kind == ClipKind.Image }
             val file = first?.let { view.mediaOf(it)?.path }
             if (cover != null) {
@@ -928,7 +928,7 @@ private fun DrawScope.drawMainExtras(
             }
             drawRect(Color.Black.copy(alpha = 0.72f), Offset(rect.left, rect.bottom - 16.dp.toPx()), Size(rect.width, 16.dp.toPx()))
         }
-        drawRoundRect(ConcatColors.lineStrong, rect.topLeft, rect.size, CornerRadius(6.dp.toPx()), style = Stroke(1.dp.toPx()))
+        drawRoundRect(ClipCutColors.lineStrong, rect.topLeft, rect.size, CornerRadius(6.dp.toPx()), style = Stroke(1.dp.toPx()))
         val laid = measurer.measure("Cover", TextStyle(color = Color.White, fontSize = 9.sp, fontFamily = Inter))
         drawText(laid, topLeft = Offset(rect.center.x - laid.size.width / 2f, rect.bottom - 8.dp.toPx() - laid.size.height / 2f))
 
@@ -939,10 +939,10 @@ private fun DrawScope.drawMainExtras(
             val r = 15.dp.toPx()
             val cx = coverLeft - 10.dp.toPx() - r
             if (cx + r > 0) {
-                drawCircle(ConcatColors.raised, r, Offset(cx, main.centre - 6.dp.toPx()))
+                drawCircle(ClipCutColors.raised, r, Offset(cx, main.centre - 6.dp.toPx()))
                 val g = 16.dp.toPx()
-                glyph(if (muted) glyphs.volumeOff else glyphs.volume, Offset(cx - g / 2, main.centre - 6.dp.toPx() - g / 2), g, if (muted) ConcatColors.fgMuted else ConcatColors.fg)
-                val label = measurer.measure(if (muted) "Muted" else "Sound", TextStyle(color = ConcatColors.fgMuted, fontSize = 8.sp, fontFamily = Inter))
+                glyph(if (muted) glyphs.volumeOff else glyphs.volume, Offset(cx - g / 2, main.centre - 6.dp.toPx() - g / 2), g, if (muted) ClipCutColors.fgMuted else ClipCutColors.fg)
+                val label = measurer.measure(if (muted) "Muted" else "Sound", TextStyle(color = ClipCutColors.fgMuted, fontSize = 8.sp, fontFamily = Inter))
                 drawText(label, topLeft = Offset(cx - label.size.width / 2f, main.centre + r - 4.dp.toPx()))
             }
         }
@@ -960,14 +960,14 @@ private fun DrawScope.drawMainExtras(
         val s = CUT_BUTTON.toPx()
         val has = transitions.any { it.start <= b.start + 1e-3 && it.end >= b.start - 1e-3 }
         drawRoundRect(
-            if (has) ConcatColors.accent else Color.White,
+            if (has) ClipCutColors.accent else Color.White,
             Offset(cx - s / 2, main.centre - s / 2),
             Size(s, s),
             CornerRadius(5.dp.toPx()),
         )
-        drawRoundRect(ConcatColors.page.copy(alpha = 0.5f), Offset(cx - s / 2, main.centre - s / 2), Size(s, s), CornerRadius(5.dp.toPx()), style = Stroke(1.dp.toPx()))
+        drawRoundRect(ClipCutColors.page.copy(alpha = 0.5f), Offset(cx - s / 2, main.centre - s / 2), Size(s, s), CornerRadius(5.dp.toPx()), style = Stroke(1.dp.toPx()))
         val g = 14.dp.toPx()
-        glyph(glyphs.transition, Offset(cx - g / 2, main.centre - g / 2), g, ConcatColors.onAccent)
+        glyph(glyphs.transition, Offset(cx - g / 2, main.centre - g / 2), g, ClipCutColors.onAccent)
     }
 
     // "+" after the last clip: more media.
@@ -977,9 +977,9 @@ private fun DrawScope.drawMainExtras(
         val s = PLUS.toPx()
         drawRoundRect(Color.White, Offset(plusLeft, main.centre - s / 2), Size(s, s), CornerRadius(8.dp.toPx()))
         val g = 22.dp.toPx()
-        glyph(glyphs.plus, Offset(plusLeft + (s - g) / 2, main.centre - g / 2), g, ConcatColors.page)
+        glyph(glyphs.plus, Offset(plusLeft + (s - g) / 2, main.centre - g / 2), g, ClipCutColors.page)
         if (clips.isEmpty()) {
-            val hint = measurer.measure("Add media", TextStyle(color = ConcatColors.fgMuted, fontSize = 13.sp, fontFamily = Inter))
+            val hint = measurer.measure("Add media", TextStyle(color = ClipCutColors.fgMuted, fontSize = 13.sp, fontFamily = Inter))
             val hx = plusLeft + s + 10.dp.toPx()
             if (hx + hint.size.width <= size.width) drawText(hint, topLeft = Offset(hx, main.centre - hint.size.height / 2f))
         }

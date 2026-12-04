@@ -13,7 +13,7 @@
 /// built it from - "local" for a build from a working tree.
 pub fn build() -> String {
     format!(
-        "Concat {} · {}-{} · commit {}",
+        "ClipCut {} · {}-{} · commit {}",
         env!("CARGO_PKG_VERSION"),
         std::env::consts::OS,
         std::env::consts::ARCH,
@@ -28,7 +28,7 @@ pub fn system() -> String {
 }
 
 /// One line about the CPU: its name where the system says it, how many
-/// threads it runs, and which of the instruction sets the libraries Concat
+/// threads it runs, and which of the instruction sets the libraries ClipCut
 /// links care about it has - the ones a build for a newer CPU than the
 /// one it is on dies over.
 pub fn cpu() -> String {
@@ -317,7 +317,7 @@ mod tests {
 
     #[test]
     fn the_lines_say_something() {
-        assert!(build().starts_with(&format!("Concat {}", env!("CARGO_PKG_VERSION"))));
+        assert!(build().starts_with(&format!("ClipCut {}", env!("CARGO_PKG_VERSION"))));
         assert!(!system().is_empty());
         assert!(cpu().contains("threads"));
     }

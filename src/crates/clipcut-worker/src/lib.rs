@@ -553,7 +553,7 @@ fn run_with<J: Job>(
 fn stopped<J: Job>() -> String {
     format!(
         "The {} stopped before it finished: the process doing it closed unexpectedly. \
-         Concat's log says why.",
+         ClipCut's log says why.",
         J::NAME
     )
 }
@@ -1060,7 +1060,7 @@ mod tests {
         assert_eq!(
             why,
             "The play stopped before it finished: the process doing it closed unexpectedly. \
-             Concat's log says why."
+             ClipCut's log says why."
         );
     }
 
@@ -1081,7 +1081,7 @@ mod tests {
             assert!(death(driver).in_graphics(), "{driver}");
         }
         for elsewhere in [
-            "FATAL [mix] crash: 0xC0000005 EXCEPTION_ACCESS_VIOLATION, reading 0x10, in concat.exe+0x1a2b3c",
+            "FATAL [mix] crash: 0xC0000005 EXCEPTION_ACCESS_VIOLATION, reading 0x10, in clipcut.exe+0x1a2b3c",
             "FATAL [?] crash: 0xC0000005 EXCEPTION_ACCESS_VIOLATION, reading 0x10, in avcodec-62.dll+0x10",
             "FATAL [main] crash: 0xC0000005 EXCEPTION_ACCESS_VIOLATION, reading 0x10, in ntdll.dll+0x10",
             "FATAL [main] crash: 0xC0000005 EXCEPTION_ACCESS_VIOLATION at 0x10",

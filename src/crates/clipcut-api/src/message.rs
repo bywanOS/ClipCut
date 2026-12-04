@@ -737,7 +737,7 @@ pub struct VoiceItem {
 pub struct VersionInfo {
     /// [`API_VERSION`].
     pub api_version: String,
-    /// The Concat build.
+    /// The ClipCut build.
     pub concat: String,
     /// Where this machine keeps recents, templates and models.
     pub dirs: Dirs,

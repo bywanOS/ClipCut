@@ -2,7 +2,7 @@
 ;
 ; Built by build-app.yml with Inno Setup from the staged folder the .msi
 ; is also made of, so the two ship the same files; this is the one a
-; person double-clicks, and it puts Concat in the Start menu and can take
+; person double-clicks, and it puts ClipCut in the Start menu and can take
 ; it out again. Everything it needs is handed in on the command line:
 ;
 ;   iscc /DVersion=0.2.13 /DArch=x64compatible /DSuffix=x86_64 ^
@@ -125,7 +125,7 @@ RemoveLocalDataFailed=Could not remove all of ClipCut's local data:%n%n%1%n%nSom
 
 [Code]
 // The models, caches and logs live in %LOCALAPPDATA%\app.concat.editor
-// (IDENTIFIER in concat-host's dirs.rs), apart from the program, and can
+// (IDENTIFIER in clipcut-host's dirs.rs), apart from the program, and can
 // run to gigabytes (#850). Offer to take them out too, No by default, and
 // never in a silent uninstall. The settings in %APPDATA% stay.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

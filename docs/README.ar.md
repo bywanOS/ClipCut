@@ -2,7 +2,7 @@
   <img src="https://cdn.jsdelivr.net/gh/jub0t/Concat@main/assets/clipcut-mark-dark.png" alt="Concat" width="100" />
 </p>
 
-<h1 align="center">Concat</h1>
+<h1 align="center">ClipCut</h1>
 <h3 align="center">محرر الفيديو المجاني ومفتوح المصدر، على كل المنصات.</h3>
 
 <div align="center">
@@ -44,7 +44,7 @@
 
 ## نبذة
 
-Concat محرر فيديو مجاني ومفتوح المصدر على macOS وWindows وLinux وAndroid. فيه ما تحتاجه معظم المونتاجات: الترجمة التلقائية، عزل الصوت، تحويل النص إلى كلام، إزالة الخلفية، الرسوم المتحركة والإطارات المفتاحية، المؤثرات والعناوين، القص متعدد المسارات، التصدير بدقة 4K. وبلا أي فخاخ: لا علامة مائية، لا حساب، لا اشتراك، لا رفع للملفات.
+ClipCut محرر فيديو مجاني ومفتوح المصدر على macOS وWindows وLinux وAndroid. فيه ما تحتاجه معظم المونتاجات: الترجمة التلقائية، عزل الصوت، تحويل النص إلى كلام، إزالة الخلفية، الرسوم المتحركة والإطارات المفتاحية، المؤثرات والعناوين، القص متعدد المسارات، التصدير بدقة 4K. وبلا أي فخاخ: لا علامة مائية، لا حساب، لا اشتراك، لا رفع للملفات.
 
 كل شيء يعمل محليًا على محرك Rust أصلي مع مركّب رسوميات على بطاقة الرسوميات. ثبّته، أسقط لقطاتك، وقصّ. نماذج الذكاء الاصطناعي للترجمة والأصوات والقص تُنزَّل مرة واحدة من الإعدادات ثم تعمل دون اتصال. لقطاتك لا تغادر قرصك أبدًا.
 
@@ -82,13 +82,13 @@ Concat محرر فيديو مجاني ومفتوح المصدر على macOS وW
 1. **[الموقع](https://concatapp.com/)** يعطيك الإصدار المناسب لجهازك. ابدأ من هنا.
 2. **[GitHub Releases](https://github.com/jub0t/Concat/releases)** يضم كل إصدار لكل منصة، مع المثبّتات والحزم ومجاميع التحقق. حين تريد الاختيار بنفسك.
 
-Concat في مرحلة **بيتا**: يعمل، وما زالت فيه حواف. [أخبرنا](https://github.com/jub0t/Concat/issues) حين تجد واحدة.
+ClipCut في مرحلة **بيتا**: يعمل، وما زالت فيه حواف. [أخبرنا](https://github.com/jub0t/Concat/issues) حين تجد واحدة.
 
 **المنصات**
 
 - ✅ **Windows** · x86_64 (إصدارات ARM متوقفة مؤقتًا، انظر [#326](https://github.com/jub0t/Concat/issues/326)). مثبّت وملف `.msi`. إذا أوقف SmartScreen إصدارًا غير موقّع: **مزيد من المعلومات** › **التشغيل على أي حال**
-- ✅ **macOS** · Intel وApple Silicon. إذا رفض macOS فتح إصدار غير موقّع: `xattr -dr com.apple.quarantine /Applications/Concat.app`
-- ✅ **Linux** · x86_64 وARM. ‏`.deb` و`.rpm` و`.AppImage` وحزمة Arch. وأيضًا Flatpak على **[Flatpark](https://flatpark.org/apps/app.concat.editor/)**، وهو مستودع Flatpak مجتمعي يغلّف ملف `.deb` لمعمارية x86_64 من كل إصدار ويتحدّث معه
+- ✅ **macOS** · Intel وApple Silicon. إذا رفض macOS فتح إصدار غير موقّع: `xattr -dr com.apple.quarantine /Applications/ClipCut.app`
+- ✅ **Linux** · x86_64 وARM. ‏`.deb` و`.rpm` و`.AppImage` وحزمة Arch. وأيضًا Flatpak على **[Flatpark](https://flatpark.org/apps/app.clipcut.editor/)**، وهو مستودع Flatpak مجتمعي يغلّف ملف `.deb` لمعمارية x86_64 من كل إصدار ويتحدّث معه
 - ✅ **Android** · الهواتف والأجهزة اللوحية
 
 ✅ مدعوم · 🚧 قيد العمل · 🧪 بانتظار الاختبار
@@ -102,7 +102,7 @@ Concat في مرحلة **بيتا**: يعمل، وما زالت فيه حواف.
 > [!IMPORTANT]
 > أفضل طريقة للمساهمة أن تأخذ إصدارًا من صفحة [Releases](https://github.com/jub0t/Concat/releases) وتستخدمه: اعثر على ما يتعطّل، وقل أين يمكن أن يكون أفضل.
 >
-> مستعد لكتابة الشيفرة؟ يغطي [CONTRIBUTING.md](../CONTRIBUTING.md) الإعداد وبنية الشجرة والفحوصات التي تُشغَّل وكيفية ترخيص المساهمات. تقود Concat من سكربت أو خدمة أو وكيل؟ تغطي [وثائق المطوّرين](https://concatapp.com/docs) واجهة Concat ووسيلة نقلها: JSON-RPC. [هذه المناقشة](https://github.com/jub0t/Concat/discussions/3) هي حيث أُعلن عن المشروع.
+> مستعد لكتابة الشيفرة؟ يغطي [CONTRIBUTING.md](../CONTRIBUTING.md) الإعداد وبنية الشجرة والفحوصات التي تُشغَّل وكيفية ترخيص المساهمات. تقود ClipCut من سكربت أو خدمة أو وكيل؟ تغطي [وثائق المطوّرين](https://concatapp.com/docs) واجهة ClipCut ووسيلة نقلها: JSON-RPC. [هذه المناقشة](https://github.com/jub0t/Concat/discussions/3) هي حيث أُعلن عن المشروع.
 > 
 > يمكن للمساهمين الحصول على دور `@Contributor` في خادم Discord: فقط اطلبه.
 

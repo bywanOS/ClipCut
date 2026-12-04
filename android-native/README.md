@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: 2026 Jareer Abdullah -->
 
-# Concat for Android (Kotlin + Jetpack Compose)
+# ClipCut for Android (Kotlin + Jetpack Compose)
 
 The native phone app: Compose screens over the Rust engine
 (`src/crates/clipcut-mobile`). The app edits only through the editor's
@@ -67,12 +67,12 @@ The look follows the design notes (MOBILE_DESIGN.md): the desktop's dark theme w
 the lime accent, and a phone editor's layout: preview on top, timeline
 below, tools along the bottom.
 
-- `ui/theme/Theme.kt`: the tokens from `src/crates/concat/ui/theme/dark.slint`
+- `ui/theme/Theme.kt`: the tokens from `src/crates/clipcut/ui/theme/dark.slint`
   (surfaces, text, accent, status and clip-kind colours), Inter (bundled in
   `res/font`, licence in `assets/licenses`), spacing, radii, the editor's
   measurements and motion.
-- `ui/icons/ConcatIcons.kt` is generated, never edited: the desktop's glyphs
-  from `src/crates/concat/ui/icons.slint` as `ImageVector`s. After a change
+- `ui/icons/ClipCutIcons.kt` is generated, never edited: the desktop's glyphs
+  from `src/crates/clipcut/ui/icons.slint` as `ImageVector`s. After a change
   to icons.slint, run `python android-native/scripts/icons_from_slint.py`.
 - The timeline's filmstrips and waveforms come from `media.filmstrip` and
   `media.peaks` through `media/MediaCache.kt`, an in-memory LRU cache; the

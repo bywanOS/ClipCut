@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
-//! Concat's editor window, in Slint.
+//! ClipCut's editor window, in Slint.
 //!
 //! This file is the wiring: it starts the engine's services, builds the
 //! window, and binds every callback the `.slint` tree exposes to the state
@@ -170,7 +170,9 @@ pub(crate) fn closing(how: &str) {
 pub fn report_startup_failure(error: &slint::PlatformError) {
     let error = error.to_string();
     // "could not start" right after the topic: the smoke scripts look for it.
-    log::error!("start: could not start the window: {error}; Concat says so in a dialog and quits");
+    log::error!(
+        "start: could not start the window: {error}; ClipCut says so in a dialog and quits"
+    );
     platform::report_startup_failure(&error);
 }
 
@@ -410,7 +412,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                     terminating.set(true);
                     if let Err(error) = studio.close_project() {
                         log::error!(
-                            "close: saving {} before quitting failed: {error}; Concat quits without it",
+                            "close: saving {} before quitting failed: {error}; ClipCut quits without it",
                             studio.project_name
                         );
                     }
@@ -459,7 +461,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     if safe {
         studio.notify(&i18n::t("start.safeMode"), false);
     } else if platform::no_graphics_driver() {
-        // The machine's own state, not a choice: what makes Concat slow
+        // The machine's own state, not a choice: what makes ClipCut slow
         // here, and what fixes it, said once.
         studio.notify(&i18n::t("start.noGraphicsDriver"), false);
     }
@@ -1756,13 +1758,13 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             state.handle(Msg::Sounds(SoundsMsg::Shown(on)));
         }));
         // Voices: Text to speech on the voice or style clicked.
-        // Concat's own sounds: the list asked for by a click, never at
+        // ClipCut's own sounds: the list asked for by a click, never at
         // startup.
         sounds.on_load_concat(on_window!(|state| {
-            state.handle(Msg::Sounds(SoundsMsg::LoadConcat));
+            state.handle(Msg::Sounds(SoundsMsg::LoadClipCut));
         }));
         sounds.on_clipcut_category_changed(on_window!(|state, index: i32| {
-            state.handle(Msg::Sounds(SoundsMsg::ConcatCategory(index)));
+            state.handle(Msg::Sounds(SoundsMsg::ClipCutCategory(index)));
         }));
         sounds.on_voice_open(on_window!(|state, id: SharedString| {
             state.open_voice(id.as_str());
@@ -3167,7 +3169,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     // anything else can end the process, and the exit says it failed.
     if let Err(error) = &result {
         log::error!(
-            "close: the window could not run: {error}; Concat quits, and the next launch starts safe"
+            "close: the window could not run: {error}; ClipCut quits, and the next launch starts safe"
         );
         // The mark stays: the next launch starts safe.
         if let Some(watch) = &startup_mark {
@@ -3321,7 +3323,7 @@ fn stop_exports() {
     }
     if exporter.is_busy() {
         log::warn!(
-            "close: wanted the export stopped before quitting, but it ran on past {}; Concat quits anyway",
+            "close: wanted the export stopped before quitting, but it ran on past {}; ClipCut quits anyway",
             clipcut_log::span(EXPORT_PATIENCE)
         );
     }
@@ -3367,7 +3369,7 @@ fn safe_start() -> (Option<clipcut_host::jobs::Tripwire>, bool) {
     // from a driver that would not open.
     let how = "drawing in software";
     match std::env::var("CONCAT_GPU") {
-        // Set before Concat started: it wins over the setting either way.
+        // Set before ClipCut started: it wins over the setting either way.
         Ok(value) if value.trim().eq_ignore_ascii_case("software") => {
             log::info!("start: {how} · CONCAT_GPU=software was set in the environment");
         }
@@ -3380,11 +3382,11 @@ fn safe_start() -> (Option<clipcut_host::jobs::Tripwire>, bool) {
             }
         }
         // The setting does not record who turned it off: the switch in
-        // Settings, `--software`, or Concat 0.2.8, which turned it off for
+        // Settings, `--software`, or ClipCut 0.2.8, which turned it off for
         // good after any start that failed. So the line says all three.
         Err(_) if preferences.software_gpu => {
             log::info!(
-                "start: {how} · the setting that draws on the GPU is off (turned off in Settings, by --software, or by Concat 0.2.8 after a start that failed)"
+                "start: {how} · the setting that draws on the GPU is off (turned off in Settings, by --software, or by ClipCut 0.2.8 after a start that failed)"
             );
         }
         // The launch that set it has said so in `settle_start` already.
@@ -3445,7 +3447,7 @@ pub fn draw_in_software() {
 /// Metal device is a static whose destructor asserts that every Metal
 /// buffer was freed, and the model a caption loaded stays loaded for the
 /// rest of the run - so a quit after any transcription died of SIGABRT in
-/// `exit`, and macOS said Concat had quit unexpectedly. macOS ends an app
+/// `exit`, and macOS said ClipCut had quit unexpectedly. macOS ends an app
 /// that way itself when it opts into sudden termination.
 fn leave(code: i32) -> ! {
     // The log's last line: a run that got here ended in order, whatever

@@ -51,14 +51,14 @@ import app.clipcut.editor.api.ClipKind
 import app.clipcut.editor.api.PackageInfo
 import app.clipcut.editor.api.ProjectView
 import app.clipcut.editor.ui.components.ChoiceChip
-import app.clipcut.editor.ui.components.ConcatIcon
+import app.clipcut.editor.ui.components.ClipCutIcon
 import app.clipcut.editor.ui.components.GhostButton
 import app.clipcut.editor.ui.components.PanelLabel
 import app.clipcut.editor.ui.components.ToolPanel
 import app.clipcut.editor.ui.components.ValueSlider
-import app.clipcut.editor.ui.icons.ConcatIcons
-import app.clipcut.editor.ui.theme.ConcatColors
-import app.clipcut.editor.ui.theme.ConcatType
+import app.clipcut.editor.ui.icons.ClipCutIcons
+import app.clipcut.editor.ui.theme.ClipCutColors
+import app.clipcut.editor.ui.theme.ClipCutType
 import app.clipcut.editor.ui.theme.Radii
 import app.clipcut.editor.ui.theme.Spacing
 import kotlin.math.abs
@@ -185,17 +185,17 @@ fun TextPanel(
         BasicTextField(
             value = content,
             onValueChange = { content = it },
-            textStyle = ConcatType.title.copy(color = ConcatColors.fg),
-            cursorBrush = SolidColor(ConcatColors.accent),
+            textStyle = ClipCutType.title.copy(color = ClipCutColors.fg),
+            cursorBrush = SolidColor(ClipCutColors.accent),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             maxLines = 4,
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
             decorationBox = { field ->
                 Box(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Radii.md)).background(ConcatColors.launchField)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Radii.md)).background(ClipCutColors.launchField)
                         .padding(horizontal = Spacing.md, vertical = 10.dp),
                 ) {
-                    if (content.isEmpty()) Text("Enter text", style = ConcatType.title, color = ConcatColors.fgDim)
+                    if (content.isEmpty()) Text("Enter text", style = ClipCutType.title, color = ClipCutColors.fgDim)
                     field()
                 }
             },
@@ -211,7 +211,7 @@ fun TextPanel(
                 val picked = hex.equals(colour, ignoreCase = true)
                 Box(
                     Modifier.size(32.dp).clip(CircleShape)
-                        .border(if (picked) 2.dp else 1.dp, if (picked) ConcatColors.accent else ConcatColors.lineStrong, CircleShape)
+                        .border(if (picked) 2.dp else 1.dp, if (picked) ClipCutColors.accent else ClipCutColors.lineStrong, CircleShape)
                         .padding(if (picked) 4.dp else 0.dp)
                         .clip(CircleShape)
                         .background(colourOf(hex))
@@ -258,7 +258,7 @@ fun PackagePanel(
         shelf.title,
         onClose = onClose,
         onConfirm = onClose,
-        actions = { GhostButton("All", onMore, icon = ConcatIcons.Search, height = 32.dp, modifier = Modifier.padding(end = Spacing.sm)) },
+        actions = { GhostButton("All", onMore, icon = ClipCutIcons.Search, height = 32.dp, modifier = Modifier.padding(end = Spacing.sm)) },
         padding = androidx.compose.foundation.layout.PaddingValues(vertical = Spacing.xs),
     ) {
         when {
@@ -341,24 +341,24 @@ private fun PackageTileSmall(name: String, tint: Brush?, selected: Boolean, enab
         val shape = RoundedCornerShape(Radii.md)
         Box(
             Modifier.size(64.dp).clip(shape)
-                .then(if (tint != null) Modifier.background(tint) else Modifier.background(ConcatColors.raised))
-                .border(if (selected) 2.dp else 0.dp, if (selected) ConcatColors.accent else Color.Transparent, shape)
+                .then(if (tint != null) Modifier.background(tint) else Modifier.background(ClipCutColors.raised))
+                .border(if (selected) 2.dp else 0.dp, if (selected) ClipCutColors.accent else Color.Transparent, shape)
                 .clickable(enabled = enabled, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             if (tint == null) {
-                ConcatIcon(ConcatIcons.EyeOff, tint = ConcatColors.fgMuted, size = 22.dp)
+                ClipCutIcon(ClipCutIcons.EyeOff, tint = ClipCutColors.fgMuted, size = 22.dp)
             } else if (selected) {
-                Box(Modifier.size(22.dp).clip(CircleShape).background(ConcatColors.accent), contentAlignment = Alignment.Center) {
-                    ConcatIcon(ConcatIcons.Check, tint = ConcatColors.onAccent, size = 14.dp)
+                Box(Modifier.size(22.dp).clip(CircleShape).background(ClipCutColors.accent), contentAlignment = Alignment.Center) {
+                    ClipCutIcon(ClipCutIcons.Check, tint = ClipCutColors.onAccent, size = 14.dp)
                 }
             }
         }
         Spacer(Modifier.height(4.dp))
         Text(
             name,
-            style = ConcatType.caption,
-            color = if (selected) ConcatColors.accent else if (enabled) ConcatColors.fg else ConcatColors.fgDim,
+            style = ClipCutType.caption,
+            color = if (selected) ClipCutColors.accent else if (enabled) ClipCutColors.fg else ClipCutColors.fgDim,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -393,10 +393,10 @@ fun AspectPanel(view: ProjectView, onPick: (AspectChoice) -> Unit, onClose: () -
                     Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
                         Box(
                             Modifier.size(w, h).clip(RoundedCornerShape(4.dp))
-                                .border(2.dp, if (picked) ConcatColors.accent else ConcatColors.fgMuted, RoundedCornerShape(4.dp)),
+                                .border(2.dp, if (picked) ClipCutColors.accent else ClipCutColors.fgMuted, RoundedCornerShape(4.dp)),
                         )
                     }
-                    Text(choice.label, style = ConcatType.caption, color = if (picked) ConcatColors.accent else ConcatColors.fg)
+                    Text(choice.label, style = ClipCutType.caption, color = if (picked) ClipCutColors.accent else ClipCutColors.fg)
                 }
             }
         }
@@ -411,14 +411,14 @@ fun BackgroundPanel(onPick: (JSONObject) -> Unit, onClose: () -> Unit) {
         PanelLabel("Behind the main track, where the picture does not fill the frame.")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(Radii.sm)).background(ConcatColors.raised)
+                Modifier.size(40.dp).clip(RoundedCornerShape(Radii.sm)).background(ClipCutColors.raised)
                     .clickable { onPick(JSONObject().put("kind", "blur").put("amount", 0.6)) },
                 contentAlignment = Alignment.Center,
-            ) { Text("Blur", style = ConcatType.caption, color = ConcatColors.fg) }
+            ) { Text("Blur", style = ClipCutType.caption, color = ClipCutColors.fg) }
             for (hex in BACKGROUNDS) {
                 Box(
                     Modifier.size(40.dp).clip(RoundedCornerShape(Radii.sm)).background(colourOf(hex))
-                        .border(1.dp, ConcatColors.lineStrong, RoundedCornerShape(Radii.sm))
+                        .border(1.dp, ClipCutColors.lineStrong, RoundedCornerShape(Radii.sm))
                         .clickable { onPick(JSONObject().put("kind", "color").put("color", hex)) },
                 )
             }

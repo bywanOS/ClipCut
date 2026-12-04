@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
-//! Concat for AI agents: a Model Context Protocol server over standard
-//! input and output, shipped inside the app as `concat --mcp`.
+//! ClipCut for AI agents: a Model Context Protocol server over standard
+//! input and output, shipped inside the app as `clipcut --mcp`.
 //!
 //! It is a thin adapter, and deliberately so. Every tool is a
 //! [`clipcut_api::Request`] - a method of the API, or one of its edit

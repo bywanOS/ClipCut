@@ -41,7 +41,7 @@ import app.clipcut.editor.api.wasCancelled
 import app.clipcut.editor.concat
 import app.clipcut.editor.ui.Palette
 import app.clipcut.editor.ui.components.ToolPanel
-import app.clipcut.editor.ui.theme.ConcatColors
+import app.clipcut.editor.ui.theme.ClipCutColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -168,7 +168,7 @@ fun SpeechSheet(speech: SpeechViewModel, editor: EditorViewModel, onDismiss: () 
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).imePadding().heightIn(max = 620.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ui.error?.let { Text(it, color = ConcatColors.warn, fontSize = 12.sp) }
+            ui.error?.let { Text(it, color = ClipCutColors.warn, fontSize = 12.sp) }
             OutlinedTextField(
                 value = ui.text,
                 onValueChange = speech::setText,

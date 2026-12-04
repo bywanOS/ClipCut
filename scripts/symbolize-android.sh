@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Jareer Abdullah
 #
-# Names the frames of a phone's hang or crash that stand in Concat's own
+# Names the frames of a phone's hang or crash that stand in ClipCut's own
 # library, by function: CI's phone build is linked without line tables, so
 # a frame inlined into another is named as the function it was inlined into.
 #
@@ -10,8 +10,8 @@
 #
 # LIBRARY is the unstripped libconcat_mobile.so (libconcat_android.so before
 # 0.2.13) of the build the trace
-# came from: the "symbols-concat-<version>-<target>" artifact of that
-# build's "Build for phones" run (kept 90 days). TRACE is a Concat log, an
+# came from: the "symbols-clipcut-<version>-<target>" artifact of that
+# build's "Build for phones" run (kept 90 days). TRACE is a ClipCut log, an
 # ANR dump or a tombstone, or standard input when it is left out. Every
 # line naming the engine library with a "pc" is read, and the offset after
 # "pc" is looked up in LIBRARY.

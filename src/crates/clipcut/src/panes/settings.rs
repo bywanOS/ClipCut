@@ -115,7 +115,7 @@ pub enum SettingsMsg {
     ModelRemove(String),
     /// A failed download's way round: open the model's first source in
     /// the browser, which the network may let through where it did not
-    /// let Concat ...
+    /// let ClipCut ...
     ModelOpenLink(String),
     /// ... and install the file that browser saved, once it is picked.
     ModelChooseFile(String),
@@ -757,7 +757,7 @@ impl SettingsPane {
                 match result {
                     Ok(Installed::InstallerRunning) => {
                         log::info!(
-                            "update: the installer for {version} is running · Concat closes for it"
+                            "update: the installer for {version} is running · ClipCut closes for it"
                         );
                         studio.notify(&tf("settings.installerOpened", &[&version]), false);
                         quit_for_switch("for an update", || {});
@@ -766,7 +766,7 @@ impl SettingsPane {
                         // The bundle on disk is already the new build; what
                         // is left is to start it, and that waits on the
                         // project being saved.
-                        log::info!("update: {version} is in place · Concat starts it");
+                        log::info!("update: {version} is in place · ClipCut starts it");
                         studio.notify(&tf("settings.versionInstalled", &[&version]), false);
                         quit_for_switch("for an update", move || {
                             if let Err(error) = updates::relaunch() {
@@ -1074,7 +1074,7 @@ impl SettingsPane {
                 let config = clipcut_server::Config {
                     json: Some(address),
                     token: Some(prefs.token.clone()).filter(|token| !token.is_empty()),
-                    // Where `concat --mcp`, started by an agent, finds this
+                    // Where `clipcut --mcp`, started by an agent, finds this
                     // server rather than opening projects behind its back.
                     discovery: Some(clipcut_server::discovery::path_in(&dirs.config)),
                     ..clipcut_server::Config::default()
@@ -1452,19 +1452,19 @@ fn fixed_note(why: Fixed) -> String {
 /// session. Now a failed save starts nothing and quits nothing: the window
 /// stays up with `close_project`'s reason, and the bundle already on disk
 /// can be started by hand.
-/// Saves, quits and starts Concat again on `project`; see
+/// Saves, quits and starts ClipCut again on `project`; see
 /// `updates::restart`. A save that fails keeps the window, as any close.
 pub(crate) fn restart(project: Option<std::path::PathBuf>) {
     quit_for_switch("restarting for a setting", move || {
         if let Err(error) = updates::restart(project.as_deref()) {
             log::warn!(
-                "close: wanted Concat started again after this one closes, and could not arrange it: {error}; start it by hand"
+                "close: wanted ClipCut started again after this one closes, and could not arrange it: {error}; start it by hand"
             );
         }
     });
 }
 
-/// Closes the window to make way for another start of Concat - `how`, as
+/// Closes the window to make way for another start of ClipCut - `how`, as
 /// [`crate::closing`] says it - and runs `after` once the project is saved.
 fn quit_for_switch(how: &'static str, after: impl FnOnce() + Send + 'static) {
     on_ui(move |studio, app, models| {
@@ -1499,7 +1499,7 @@ const LOG_LEVEL_NAMES: [&str; 5] = ["Errors only", "Warnings", "Normal", "Debug"
 /// [`SourcePreference::ALL`]'s order, for the log's line.
 const DOWNLOAD_SOURCE_NAMES: [&str; 5] = [
     "Automatic",
-    "Concat's mirror",
+    "ClipCut's mirror",
     "hf-mirror.com",
     "Original source",
     "Custom URL",

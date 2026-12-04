@@ -321,7 +321,7 @@ fn run(
             cpal::SampleFormat::U16 => input::<u16>(&device, &config, events, shared),
             cpal::SampleFormat::I32 => input::<i32>(&device, &config, events, shared),
             other => Err(format!(
-                "the microphone records {other:?} samples, which Concat does not read"
+                "the microphone records {other:?} samples, which ClipCut does not read"
             )),
         }?;
         stream
@@ -655,7 +655,7 @@ impl WavWriter {
 /// file: a take cut off by a crash says only what was written by its last
 /// checkpoint - nothing at all, in its first second - though the samples
 /// after it are on disk all the same. Whether the file holds any sound; an
-/// error for a file that is not a take as Concat writes them, which is
+/// error for a file that is not a take as ClipCut writes them, which is
 /// left as it is.
 pub fn repair(path: &Path) -> Result<bool, String> {
     use std::io::Read;
@@ -678,7 +678,7 @@ pub fn repair(path: &Path) -> Result<bool, String> {
         || &head[36..40] != b"data"
     {
         return Err(format!(
-            "{} is not a recording Concat wrote",
+            "{} is not a recording ClipCut wrote",
             path.display()
         ));
     }

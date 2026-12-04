@@ -2,7 +2,7 @@
 # The build environment for a phone, as shell exports:
 #
 #   eval "$(scripts/mobile-env.sh aarch64-linux-android)"
-#   cargo ndk -t arm64-v8a --platform 26 build -p concat-mobile
+#   cargo ndk -t arm64-v8a --platform 26 build -p clipcut-mobile
 #
 # It names what the fetch scripts left in vendor/ - FFmpeg through
 # FFMPEG_DIR, and the libraries the APK carries through

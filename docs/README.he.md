@@ -2,7 +2,7 @@
   <img src="https://cdn.jsdelivr.net/gh/jub0t/Concat@main/assets/clipcut-mark-dark.png" alt="Concat" width="100" />
 </p>
 
-<h1 align="center">Concat</h1>
+<h1 align="center">ClipCut</h1>
 <h3 align="center">עורך הווידאו החינמי, בקוד פתוח וחוצה פלטפורמות.</h3>
 
 <div align="center">
@@ -44,7 +44,7 @@
 
 ## אודות
 
-Concat הוא עורך וידאו חינמי בקוד פתוח עבור macOS, Windows, Linux ו-Android. יש בו את מה שרוב העריכות צריכות: כתוביות אוטומטיות, בידוד קול, טקסט לדיבור, הסרת רקע, אנימציות ופריימי מפתח, אפקטים וכותרות, עריכה מרובת רצועות, ייצוא ב-4K. ובלי שום מלכודות: בלי סימן מים, בלי חשבון, בלי מנוי, בלי העלאה.
+ClipCut הוא עורך וידאו חינמי בקוד פתוח עבור macOS, Windows, Linux ו-Android. יש בו את מה שרוב העריכות צריכות: כתוביות אוטומטיות, בידוד קול, טקסט לדיבור, הסרת רקע, אנימציות ופריימי מפתח, אפקטים וכותרות, עריכה מרובת רצועות, ייצוא ב-4K. ובלי שום מלכודות: בלי סימן מים, בלי חשבון, בלי מנוי, בלי העלאה.
 
 הכול רץ מקומית על מנוע Rust נייטיב עם קומפוזיטור GPU. מתקינים, גוררים חומר, חותכים. מודלי ה-AI לכתוביות, לקולות ולחיתוך רקע יורדים פעם אחת מההגדרות ואחר כך עובדים במצב לא מקוון. החומר שלכם לעולם לא עוזב את הדיסק.
 
@@ -82,13 +82,13 @@ Concat הוא עורך וידאו חינמי בקוד פתוח עבור macOS, W
 1. **[האתר](https://concatapp.com/)** נותן לכם את הגרסה הנכונה למחשב שלכם. התחילו כאן.
 2. **[GitHub Releases](https://github.com/jub0t/Concat/releases)** מכיל כל גרסה לכל פלטפורמה, עם מתקינים, חבילות וסכומי ביקורת. למקרה שתרצו לבחור בעצמכם.
 
-Concat נמצא ב**בטא**: הוא עובד, ועדיין יש לו קצוות. [ספרו](https://github.com/jub0t/Concat/issues) כשתמצאו אחד.
+ClipCut נמצא ב**בטא**: הוא עובד, ועדיין יש לו קצוות. [ספרו](https://github.com/jub0t/Concat/issues) כשתמצאו אחד.
 
 **פלטפורמות**
 
 - ✅ **Windows** · x86_64 (בניות ה-ARM מושהות, ראו [#326](https://github.com/jub0t/Concat/issues/326)). תוכנית התקנה ו-`.msi`. אם SmartScreen עוצר גרסה לא חתומה: **מידע נוסף** › **הפעל בכל זאת**
-- ✅ **macOS** · Intel ו-Apple Silicon. אם macOS מסרב לפתוח גרסה לא חתומה: `xattr -dr com.apple.quarantine /Applications/Concat.app`
-- ✅ **Linux** · x86_64 ו-ARM. ‏`.deb`, ‏`.rpm`, ‏`.AppImage` וחבילת Arch. וגם Flatpak ב-**[Flatpark](https://flatpark.org/apps/app.concat.editor/)**, מאגר Flatpak קהילתי שעוטף את ה-`.deb` ל-x86_64 של כל גרסה ומתעדכן איתה
+- ✅ **macOS** · Intel ו-Apple Silicon. אם macOS מסרב לפתוח גרסה לא חתומה: `xattr -dr com.apple.quarantine /Applications/ClipCut.app`
+- ✅ **Linux** · x86_64 ו-ARM. ‏`.deb`, ‏`.rpm`, ‏`.AppImage` וחבילת Arch. וגם Flatpak ב-**[Flatpark](https://flatpark.org/apps/app.clipcut.editor/)**, מאגר Flatpak קהילתי שעוטף את ה-`.deb` ל-x86_64 של כל גרסה ומתעדכן איתה
 - ✅ **Android** · טלפונים וטאבלטים
 
 ✅ נתמך · 🚧 בעבודה · 🧪 טרם נבדק
@@ -102,7 +102,7 @@ Concat נמצא ב**בטא**: הוא עובד, ועדיין יש לו קצוות
 > [!IMPORTANT]
 > הדרך הטובה ביותר לתרום היא לקחת גרסה מעמוד ה-[Releases](https://github.com/jub0t/Concat/releases) ולהשתמש בה: למצוא איפה היא נשברת, ולומר איפה היא יכולה להיות טובה יותר.
 >
-> מוכנים לכתוב קוד? [CONTRIBUTING.md](../CONTRIBUTING.md) מכסה את ההתקנה, מבנה העץ, הבדיקות שצריך להריץ ואת רישוי התרומות. מפעילים את Concat מסקריפט, משירות או מסוכן? [תיעוד המפתחים](https://concatapp.com/docs) מכסה את ה-API של Concat ואת ערוץ התעבורה שלו: JSON-RPC. [בדיון הזה](https://github.com/jub0t/Concat/discussions/3) הוכרז הפרויקט.
+> מוכנים לכתוב קוד? [CONTRIBUTING.md](../CONTRIBUTING.md) מכסה את ההתקנה, מבנה העץ, הבדיקות שצריך להריץ ואת רישוי התרומות. מפעילים את ClipCut מסקריפט, משירות או מסוכן? [תיעוד המפתחים](https://concatapp.com/docs) מכסה את ה-API של ClipCut ואת ערוץ התעבורה שלו: JSON-RPC. [בדיון הזה](https://github.com/jub0t/Concat/discussions/3) הוכרז הפרויקט.
 > 
 > תורמים יכולים לקבל תפקיד `@Contributor` בשרת ה-Discord: רק צריך לבקש.
 

@@ -11,14 +11,14 @@ plugins {
 val hasEngineBindings = file("src/main/java/uniffi").isDirectory
 
 // The version is the workspace's (src/Cargo.toml), as every other build of
-// Concat reads it. The version code continues the one the Slint app's
+// ClipCut reads it. The version code continues the one the Slint app's
 // packager gave every release (1 << 24, then major, minor and patch a byte
 // each: 0.2.12 is 16777740), so this app installs over it as an update.
-val concatVersion: String = Regex("""(?m)^version\s*=\s*"([^"]+)"""")
+val clipcutVersion: String = Regex("""(?m)^version\s*=\s*"([^"]+)"""")
     .find(rootProject.file("../src/Cargo.toml").readText())
     ?.groupValues?.get(1)
     ?: throw GradleException("no version in src/Cargo.toml")
-val concatVersionCode: Int = concatVersion.substringBefore('-').split('.').map { it.toInt() }
+val clipcutVersionCode: Int = clipcutVersion.substringBefore('-').split('.').map { it.toInt() }
     .let { (major, minor, patch) -> (1 shl 24) + (major shl 16) + (minor shl 8) + patch }
 
 // The ABIs to package: the phones' arm64 unless told otherwise
@@ -36,8 +36,8 @@ android {
         applicationId = "app.clipcut.editor"
         minSdk = 26
         targetSdk = 35
-        versionCode = concatVersionCode
-        versionName = concatVersion
+        versionCode = clipcutVersionCode
+        versionName = clipcutVersion
         ndk { abiFilters += abis }
         buildConfigField("boolean", "ENGINE_BINDINGS", hasEngineBindings.toString())
         // CI's emulator build only (-Psmoke=true): exports a pushed clip on

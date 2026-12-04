@@ -4,7 +4,7 @@
 package app.clipcut.editor.models
 
 import android.util.Log
-import app.clipcut.editor.api.ConcatApi
+import app.clipcut.editor.api.ClipCutApi
 import app.clipcut.editor.api.ModelInfo
 import app.clipcut.editor.api.ModelsInfo
 import app.clipcut.editor.api.errorMessage
@@ -35,7 +35,7 @@ data class ModelsState(
  * `models.failed`. Lives in the application, so a download started on the
  * captions sheet carries on when it closes and shows in Settings.
  */
-class ModelStore(private val api: ConcatApi, private val scope: CoroutineScope) {
+class ModelStore(private val api: ClipCutApi, private val scope: CoroutineScope) {
     private val _state = MutableStateFlow(ModelsState())
     val state: StateFlow<ModelsState> = _state
 

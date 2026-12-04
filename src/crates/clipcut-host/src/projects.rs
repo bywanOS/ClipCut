@@ -172,7 +172,7 @@ pub fn create_with_channel(
     // just as safe from being clobbered as a new one.
     if is_project(&root) {
         return Err(format!(
-            "a Concat project already exists at {}",
+            "a ClipCut project already exists at {}",
             root.display()
         ));
     }
@@ -497,7 +497,7 @@ pub fn read_document_as_stored(path: &str) -> Result<Option<(serde_json::Value, 
     };
     serde_json::from_slice(&bytes)
         .map(|document| Some((document, bytes)))
-        .map_err(|error| format!("{} is not a Concat project: {error}", manifest.display()))
+        .map_err(|error| format!("{} is not a ClipCut project: {error}", manifest.display()))
 }
 
 /// Where the copy of the document as it was last opened lives: beside the
@@ -525,7 +525,7 @@ pub fn keep_opened_copy(path: &str, bytes: &[u8]) -> Result<(), String> {
     temporary.commit(&opened_copy_path(root))
 }
 
-/// Where the manifest of an earlier Concat's project is kept as it was
+/// Where the manifest of an earlier ClipCut's project is kept as it was
 /// once its document has been made from it: beside the manifest, under its
 /// name with `.earlier` before the extension (`concat.earlier.json`).
 /// Never a manifest itself, so nothing that looks for projects takes it
@@ -539,7 +539,7 @@ pub fn earlier_copy_path(root: &Path) -> PathBuf {
     root.join(format!("{stem}.earlier.json"))
 }
 
-/// Keeps `bytes` - the manifest of an earlier Concat's project exactly as
+/// Keeps `bytes` - the manifest of an earlier ClipCut's project exactly as
 /// it was read - at [`earlier_copy_path`], and returns where. A copy that
 /// is already there is never replaced: the same bytes are left as they
 /// are, and different bytes go beside it under the next free number
@@ -575,7 +575,7 @@ pub fn open(path: &str) -> Result<ProjectInfo, String> {
     let bytes = std::fs::read(&manifest)
         .map_err(|error| format!("could not read {}: {error}", manifest.display()))?;
     let document: Manifest = serde_json::from_slice(&bytes)
-        .map_err(|error| format!("{} is not a Concat project: {error}", manifest.display()))?;
+        .map_err(|error| format!("{} is not a ClipCut project: {error}", manifest.display()))?;
 
     if document.video.rate_den == 0 {
         return Err(format!("{} has an invalid frame rate", manifest.display()));

@@ -11,7 +11,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import app.clipcut.editor.api.ConcatApi
+import app.clipcut.editor.api.ClipCutApi
 import app.clipcut.editor.api.Peaks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +35,7 @@ data class RangeKey(val file: String, val from: Double, val to: Double, val heig
  * block: a miss starts the request and returns what it has, and
  * [version] changes when something lands so whatever drew it draws again.
  */
-class MediaCache(private val api: ConcatApi, private val scope: CoroutineScope) {
+class MediaCache(private val api: ClipCutApi, private val scope: CoroutineScope) {
     /** Read by whatever draws from the cache, so a load redraws it. */
     var version by mutableIntStateOf(0)
         private set

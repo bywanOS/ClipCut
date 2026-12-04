@@ -1,7 +1,7 @@
 //! Download segmen YouTube — port dari Klipku `downloader.rs`.
 //!
 //! Diubah dari tokio async jadi sync (`std::process::Command`),
-//! mengikuti gaya Concat. Logika yt-dlp-nya sama persis:
+//! mengikuti gaya ClipCut. Logika yt-dlp-nya sama persis:
 //! `--download-sections`, `--force-keyframes-at-cuts`, retry 3x.
 //!
 //! Kalau klien web diblokir YouTube (HTTP 429 / bot check), unduhan diulang dengan klien

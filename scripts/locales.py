@@ -26,7 +26,7 @@ en.json is the inventory a translator starts from; see TRANSLATING.md.
 
 The app speaks the languages the READMEs are written in, one for one:
 every `locales/<code>.json` is compiled in through `BUILT_IN` in
-src/crates/concat/src/i18n.rs and has a `docs/README.<code>.md` (English's
+src/crates/clipcut/src/i18n.rs and has a `docs/README.<code>.md` (English's
 is README.md), and every README has its locale. `--check` fails on a
 language one side has and the other does not.
 """
@@ -69,7 +69,7 @@ BUILT_IN_ENTRY = re.compile(r'\(\s*"([^"]+)",\s*include_str!\("\.\./locales/([^"
 # someone forgot: the app's name, units, and the names of formats and
 # things.
 SAME_KEYS = {
-    "settings.concat",
+    "settings.clipcut",
     "controls.hertz",
     "controls.kelvin",
     "export.cbr",
@@ -163,7 +163,7 @@ def parity() -> list[str]:
     if (ROOT / "README.md").exists():
         readmes.add("en")
     out = []
-    out += [f"locales/{code}.json is not in BUILT_IN in src/crates/concat/src/i18n.rs"
+    out += [f"locales/{code}.json is not in BUILT_IN in src/crates/clipcut/src/i18n.rs"
             for code in sorted(files - built_in)]
     out += [f"BUILT_IN lists {code}, which has no locales/{code}.json"
             for code in sorted(built_in - files)]

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
-//! Opens a project saved by an earlier Concat as a new document.
+//! Opens a project saved by an earlier ClipCut as a new document.
 //!
 //! One way: the earlier file goes in, a [`Document`] of the [`Model`]
 //! comes out, with [`Note`]s in plain words on what was carried over
@@ -58,7 +58,7 @@ use crate::read::{Fields, Kept, dur};
 pub enum ImportError {
     /// It is not JSON.
     NotJson(String),
-    /// It is JSON, and not an edit saved by an earlier Concat.
+    /// It is JSON, and not an edit saved by an earlier ClipCut.
     NotAnEdit,
     /// It holds more ids than a document can count.
     TooLarge,
@@ -73,7 +73,9 @@ impl fmt::Display for ImportError {
             ImportError::NotJson(why) => {
                 write!(f, "the project's file is not readable JSON: {why}")
             }
-            ImportError::NotAnEdit => f.write_str("the file is not a project of an earlier Concat"),
+            ImportError::NotAnEdit => {
+                f.write_str("the file is not a project of an earlier ClipCut")
+            }
             ImportError::TooLarge => {
                 f.write_str("the project holds more than a document can count")
             }
@@ -100,12 +102,12 @@ pub struct Imported {
     pub sequences: BTreeMap<String, SequenceId>,
 }
 
-/// The keys an earlier Concat names the build that wrote a file under:
+/// The keys an earlier ClipCut names the build that wrote a file under:
 /// `concat`, or `wolfcut` in a file whose manifest is `wolfcut.json`.
 const WRITERS: [&str; 2] = ["concat", "wolfcut"];
 
-/// Whether a project file's JSON is an edit saved by an earlier Concat:
-/// it says which Concat and which version wrote it, and holds timelines
+/// Whether a project file's JSON is an edit saved by an earlier ClipCut:
+/// it says which ClipCut and which version wrote it, and holds timelines
 /// or tracks.
 pub fn is_earlier_edit(value: &Value) -> bool {
     WRITERS.iter().any(|key| value.get(key).is_some())
@@ -113,7 +115,7 @@ pub fn is_earlier_edit(value: &Value) -> bool {
         && (value.get("timelines").is_some() || value.get("tracks").is_some())
 }
 
-/// Imports a project saved by an earlier Concat: the new document, and
+/// Imports a project saved by an earlier ClipCut: the new document, and
 /// the notes on what was carried over approximately or could not be.
 pub fn import_project(text: &str) -> Result<(Document<Model>, Vec<Note>), ImportError> {
     import(text).map(|imported| (imported.document, imported.notes))

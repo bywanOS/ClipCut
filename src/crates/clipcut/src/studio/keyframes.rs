@@ -1644,7 +1644,7 @@ impl Studio {
         for dir in tripped {
             if self.tripped_strokes.insert(dir) {
                 log::warn!(
-                    "cutout: skipped a Smart brush stroke: Concat closed while reading it last time, and would again; painting it again reads it"
+                    "cutout: skipped a Smart brush stroke: ClipCut closed while reading it last time, and would again; painting it again reads it"
                 );
                 self.notify(&t("studio.smartBrushSkipped"), true);
             }
@@ -2060,14 +2060,14 @@ impl Studio {
         sync(&models.sounds_mine, self.sounds.mine());
         sync(&models.sounds_concat, self.sounds.clipcut_rows());
         {
-            use crate::panes::sounds::ConcatState;
+            use crate::panes::sounds::ClipCutState;
             let page = app.global::<crate::ui::Sounds>();
             page.set_clipcut_state(match self.sounds.concat {
-                ConcatState::Idle => 0,
-                ConcatState::Loading => 1,
-                ConcatState::Ready => 2,
-                ConcatState::Soon => 3,
-                ConcatState::Offline => 4,
+                ClipCutState::Idle => 0,
+                ClipCutState::Loading => 1,
+                ClipCutState::Ready => 2,
+                ClipCutState::Soon => 3,
+                ClipCutState::Offline => 4,
             });
             page.set_clipcut_category(self.sounds.category as i32);
         }

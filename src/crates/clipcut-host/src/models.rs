@@ -4,12 +4,12 @@
 //! Where a downloadable model is fetched from, and what proves it arrived
 //! whole.
 //!
-//! Concat carries no weights in its bundle: a cutout network, a Chatterbox
+//! ClipCut carries no weights in its bundle: a cutout network, a Chatterbox
 //! voice and a whisper model together outweigh the editor many times over,
 //! and most people never ask for all three. Each is fetched the first time a
 //! feature needs one.
 //!
-//! Every model Concat offers is mirrored onto a release of its own
+//! Every model ClipCut offers is mirrored onto a release of its own
 //! repository, and the mirror is what a download asks for first. Upstream -
 //! the third party the mirror was filled from - is the second try and
 //! nothing more: a model the editor offers should not stop existing because
@@ -42,12 +42,12 @@ pub const REPO: &str = "jub0t/Concat";
 /// in `models/manifest.toml`; the check script enforces that.
 pub const RELEASE: &str = "models-v1";
 
-/// Where `file` is mirrored: Concat's own release.
+/// Where `file` is mirrored: ClipCut's own release.
 pub fn mirror(file: &str) -> String {
     format!("https://github.com/{REPO}/releases/download/{RELEASE}/{file}")
 }
 
-/// The Audio page's Concat sounds: the list of them, read the first time
+/// The Audio page's ClipCut sounds: the list of them, read the first time
 /// the shelf is asked for and never at startup. The schema, and where the
 /// files go, is `docs/AUDIO_LIBRARY.md`.
 pub const SOUNDS_MANIFEST: &str =
@@ -91,10 +91,10 @@ pub fn hf_mirror(url: &str) -> Option<String> {
 /// preference is where to look first, never the only place to look.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum SourcePreference {
-    /// Concat's mirror, then Hugging Face, then upstream, then hf-mirror.
+    /// ClipCut's mirror, then Hugging Face, then upstream, then hf-mirror.
     #[default]
     Auto,
-    /// Concat's own release first.
+    /// ClipCut's own release first.
     Mirror,
     /// hf-mirror.com first: for mainland China, where GitHub's downloads
     /// crawl and huggingface.co needs a VPN, and hf-mirror.com does not.
@@ -253,7 +253,7 @@ fn record_failure(file: &str, failure: Option<Failure>) {
 }
 
 /// Hands [`fetch`] a copy of `file` the person downloaded themselves - in
-/// a browser the network lets through when it does not let Concat - for
+/// a browser the network lets through when it does not let ClipCut - for
 /// the next fetch of that file to install instead of downloading.
 ///
 /// It is held to the same digest as a download, so a wrong file is

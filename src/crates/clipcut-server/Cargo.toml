@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "The Concat API served on a socket: JSON-RPC lines over TCP or a Unix socket. One dispatcher, any number of callers."
+description = "The ClipCut API served on a socket: JSON-RPC lines over TCP or a Unix socket. One dispatcher, any number of callers."
 
 [dependencies]
 clipcut-api.workspace = true

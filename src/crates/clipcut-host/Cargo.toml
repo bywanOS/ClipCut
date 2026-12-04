@@ -21,7 +21,7 @@ clipcut-worker.workspace = true
 clipcut-log.workspace = true
 clipcut-media.workspace = true
 clipcut-doc.workspace = true
-# A project of an earlier Concat is made into a document as it opens; see
+# A project of an earlier ClipCut is made into a document as it opens; see
 # session.rs.
 clipcut-import.workspace = true
 clipcut-export.workspace = true

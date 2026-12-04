@@ -2,7 +2,7 @@
   <img src="https://cdn.jsdelivr.net/gh/jub0t/Concat@main/assets/clipcut-mark-dark.png" alt="Concat" width="100" />
 </p>
 
-<h1 align="center">Concat</h1>
+<h1 align="center">ClipCut</h1>
 <h3 align="center">免費、開源、跨平台的影片編輯器。</h3>
 
 <div align="center">
@@ -44,7 +44,7 @@
 
 ## 關於
 
-Concat 是一款免費、開源的影片編輯器，支援 macOS、Windows、Linux 與 Android。它涵蓋了大多數剪輯所需的功能：自動字幕、人聲分離、文字轉語音、背景移除、動畫與關鍵影格、特效與標題、多軌剪輯、4K 輸出。而且沒有任何陷阱：無浮水印、不需帳號、不需訂閱、不上傳。
+ClipCut 是一款免費、開源的影片編輯器，支援 macOS、Windows、Linux 與 Android。它涵蓋了大多數剪輯所需的功能：自動字幕、人聲分離、文字轉語音、背景移除、動畫與關鍵影格、特效與標題、多軌剪輯、4K 輸出。而且沒有任何陷阱：無浮水印、不需帳號、不需訂閱、不上傳。
 
 一切都在本機執行，基於帶 GPU 合成器的原生 Rust 引擎。安裝、拖入素材、開剪。字幕、語音與去背所用的 AI 模型只需在設定中下載一次，之後離線可用。您的素材永遠不會離開您的硬碟。
 
@@ -82,13 +82,13 @@ Concat 是一款免費、開源的影片編輯器，支援 macOS、Windows、Lin
 1. **[官網](https://concatapp.com/)** 會給您適合您機器的版本。從這裡開始。
 2. **[GitHub Releases](https://github.com/jub0t/Concat/releases)** 有每個平台的每個版本，附帶安裝程式、套件與校驗和。想自己挑選時用它。
 
-Concat 處於 **測試版**：能用，但還有毛邊。遇到了請 [告訴我們](https://github.com/jub0t/Concat/issues)。
+ClipCut 處於 **測試版**：能用，但還有毛邊。遇到了請 [告訴我們](https://github.com/jub0t/Concat/issues)。
 
 **平台**
 
 - ✅ **Windows** · x86_64（ARM 版本已暫停，見 [#326](https://github.com/jub0t/Concat/issues/326)）。安裝程式與 `.msi`。如果 SmartScreen 攔截未簽署版本：**其他資訊** › **仍要執行**
-- ✅ **macOS** · Intel 與 Apple 晶片。如果 macOS 拒絕開啟未簽署版本：`xattr -dr com.apple.quarantine /Applications/Concat.app`
-- ✅ **Linux** · x86_64 與 ARM。`.deb`、`.rpm`、`.AppImage` 與 Arch 套件。另有 **[Flatpark](https://flatpark.org/apps/app.concat.editor/)** 上的 Flatpak，這是一個社群 Flatpak 儲存庫，封裝每個版本的 x86_64 `.deb` 並隨之更新
+- ✅ **macOS** · Intel 與 Apple 晶片。如果 macOS 拒絕開啟未簽署版本：`xattr -dr com.apple.quarantine /Applications/ClipCut.app`
+- ✅ **Linux** · x86_64 與 ARM。`.deb`、`.rpm`、`.AppImage` 與 Arch 套件。另有 **[Flatpark](https://flatpark.org/apps/app.clipcut.editor/)** 上的 Flatpak，這是一個社群 Flatpak 儲存庫，封裝每個版本的 x86_64 `.deb` 並隨之更新
 - ✅ **Android** · 手機與平板
 
 ✅ 已支援 · 🚧 開發中 · 🧪 待測試
@@ -102,7 +102,7 @@ Concat 處於 **測試版**：能用，但還有毛邊。遇到了請 [告訴我
 > [!IMPORTANT]
 > 最好的貢獻方式是從 [Releases](https://github.com/jub0t/Concat/releases) 頁面拿一個版本來用：找到它哪裡會壞，說出它哪裡可以更好。
 >
-> 準備寫程式了？[CONTRIBUTING.md](../CONTRIBUTING.md) 介紹了環境建置、目錄結構、要執行的檢查以及貢獻的授權方式。要從指令碼、服務或代理驅動 Concat？[開發者文件](https://concatapp.com/docs) 介紹了 Concat API 及其傳輸方式：JSON-RPC。專案在 [這個 Discussion](https://github.com/jub0t/Concat/discussions/3) 中發布。
+> 準備寫程式了？[CONTRIBUTING.md](../CONTRIBUTING.md) 介紹了環境建置、目錄結構、要執行的檢查以及貢獻的授權方式。要從指令碼、服務或代理驅動 ClipCut？[開發者文件](https://concatapp.com/docs) 介紹了 ClipCut API 及其傳輸方式：JSON-RPC。專案在 [這個 Discussion](https://github.com/jub0t/Concat/discussions/3) 中發布。
 > 
 > 貢獻者可以在 Discord 伺服器申請 `@Contributor` 身分組，開口要就行。
 

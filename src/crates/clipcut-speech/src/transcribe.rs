@@ -343,7 +343,7 @@ pub fn cpu_backend() -> Result<String, String> {
                 }
             }
             Err(format!(
-                "whisper's CPU kernels (ggml-cpu-*) are missing from {} - reinstall Concat",
+                "whisper's CPU kernels (ggml-cpu-*) are missing from {} - reinstall ClipCut",
                 folders[0].display()
             ))
         })
@@ -480,7 +480,7 @@ fn speech_spans(dirs: &AppDirs, samples: &[f32], threads: usize) -> Option<Vec<(
     let spans = vad_model(dirs).and_then(|path| {
         let path = path
             .to_str()
-            .ok_or_else(|| format!("{} is not a path Concat can open", path.display()))?
+            .ok_or_else(|| format!("{} is not a path ClipCut can open", path.display()))?
             .to_owned();
         let mut context_params = WhisperVadContextParams::new();
         context_params.set_n_threads(threads as i32);
@@ -889,13 +889,13 @@ pub struct TranscribeRequest {
 struct LoadedModel {
     id: String,
     /// Loaded for the GPU; the measurement in the tests also runs one on
-    /// the CPU, which is what most machines that run Concat have.
+    /// the CPU, which is what most machines that run ClipCut have.
     gpu: bool,
     context: WhisperContext,
 }
 
 /// How a run decodes. [`Recipe::SHIPPED`] is what the app runs. The
-/// measurement in the tests also runs [`Recipe::BEFORE`], how Concat
+/// measurement in the tests also runs [`Recipe::BEFORE`], how ClipCut
 /// decoded until the Indonesian report - greedy, the language heard from
 /// the file's first thirty seconds, every second of the sound - so what
 /// each change is worth can be measured again and not taken on trust.
@@ -994,7 +994,7 @@ impl Transcriber {
         })
     }
 
-    /// Streams one model from Concat's mirror into the models folder. Blocks
+    /// Streams one model from ClipCut's mirror into the models folder. Blocks
     /// for the whole download: run it on its own thread.
     ///
     /// Written to `<file>.part` and renamed at the end: a download killed
@@ -1041,9 +1041,9 @@ impl Transcriber {
 
     /// What model `id` is called as a file, and every address a download
     /// of it tries, in order: for a person whose network lets their
-    /// browser through and not Concat, who can fetch the first in the
+    /// browser through and not ClipCut, who can fetch the first in the
     /// browser and hand the file to [`clipcut_host::models::supply`] under
-    /// that name. `None` for a model Concat does not know.
+    /// that name. `None` for a model ClipCut does not know.
     pub fn model_sources(id: &str) -> Option<(String, Vec<String>)> {
         #[cfg(feature = "parakeet")]
         if id == crate::parakeet::ID {

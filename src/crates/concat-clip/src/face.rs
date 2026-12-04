@@ -5,7 +5,7 @@
 //! - `POVTracker` pakai Exponential Moving Average, alpha 0.05 default.
 //!
 //! Bedanya dengan Klipku: fungsi ini HANYA mengembalikan `crop_x` per frame.
-//! Di fork Concat, daftar `(t, crop_x)` itu disimpan jadi keyframe di timeline,
+//! Di fork ClipCut, daftar `(t, crop_x)` itu disimpan jadi keyframe di timeline,
 //! bukan di-render langsung jadi MP4 seperti Klipku.
 
 use std::path::{Path, PathBuf};
@@ -222,7 +222,7 @@ pub fn center_crop_x(frame_w: u32, frame_h: u32) -> u32 {
     }
 }
 
-/// One crop keyframe for the Concat timeline: at `t` seconds into the
+/// One crop keyframe for the ClipCut timeline: at `t` seconds into the
 /// segment, the 9:16 crop starts `crop_x` pixels from the left edge of the
 /// frame. The crop width and height come from [`target_crop_size`]; the
 /// timeline renders the crop later, so this file never holds pixels.
@@ -473,7 +473,7 @@ fn load_detector(
         .map_err(|error| format!("failed to load YuNet model {}: {error}", path.display()))
 }
 
-/// Track faces through `video` and return the crop keyframes for the Concat
+/// Track faces through `video` and return the crop keyframes for the ClipCut
 /// timeline, one per sampled frame (frame 1, then every 3rd frame).
 ///
 /// Frames are decoded with clipcut-media (FFmpeg); nothing shells out to

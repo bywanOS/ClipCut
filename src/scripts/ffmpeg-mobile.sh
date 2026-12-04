@@ -5,7 +5,7 @@
 #   scripts/ffmpeg-mobile.sh aarch64-linux-android [out-dir]
 #   scripts/ffmpeg-mobile.sh x86_64-linux-android [out-dir]   (the emulator's, never shipped)
 #
-# The result is a prefix - include/ and lib/ - that concat-media's
+# The result is a prefix - include/ and lib/ - that clipcut-media's
 # bindings take through FFMPEG_DIR, exactly as they take a Homebrew or
 # BtbN build on the desktop. It lands in vendor/ffmpeg/<target> under the
 # engine by default, outside target/, so a `cargo clean` does not cost

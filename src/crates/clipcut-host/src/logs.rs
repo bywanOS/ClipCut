@@ -96,12 +96,12 @@ fn install(
     }
     match &opened.file {
         Some(path) => log::info!(
-            "log: {} · Concat at {}",
+            "log: {} · ClipCut at {}",
             path.display(),
             level_name(clipcut_log::level())
         ),
         None => log::info!(
-            "log: no file this run · Concat at {}",
+            "log: no file this run · ClipCut at {}",
             level_name(clipcut_log::level())
         ),
     }
@@ -157,7 +157,7 @@ pub fn catch_panics() {
     clipcut_log::catch_panics();
 }
 
-/// The level `CONCAT_LOG` names for Concat's own crates, when it names one:
+/// The level `CONCAT_LOG` names for ClipCut's own crates, when it names one:
 /// a run's own ask, over the one the Settings sheet remembers.
 pub fn environment_level() -> Option<log::LevelFilter> {
     let (filter, _) =
@@ -165,7 +165,7 @@ pub fn environment_level() -> Option<log::LevelFilter> {
     filter.named().then(|| filter.own())
 }
 
-/// The level Concat's own crates are written at.
+/// The level ClipCut's own crates are written at.
 pub fn level() -> log::LevelFilter {
     clipcut_log::level()
 }
@@ -173,7 +173,7 @@ pub fn level() -> log::LevelFilter {
 /// Sets the level for the rest of the run - the Settings sheet's choice,
 /// or the remembered one applied at launch - and says so in the log.
 ///
-/// The level is Concat's own: what the app says about what it is doing,
+/// The level is ClipCut's own: what the app says about what it is doing,
 /// for whoever is chasing a bug with it. The crates underneath - wgpu,
 /// naga, Slint, fontdb, the decoders - stay at warnings and errors
 /// whatever the sheet says, since at Debug they bury a run in lines

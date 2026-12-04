@@ -3,7 +3,7 @@
 
 //! One place a model is opened for inference.
 //!
-//! Every network Concat runs on ONNX Runtime wants the same four things:
+//! Every network ClipCut runs on ONNX Runtime wants the same four things:
 //!
 //! - **The machine's accelerator ahead of its CPU.** DirectML on Windows,
 //!   CoreML on a Mac, NNAPI on Android, and the CPU provider behind each,

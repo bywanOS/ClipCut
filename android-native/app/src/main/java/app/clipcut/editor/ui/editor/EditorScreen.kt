@@ -92,13 +92,13 @@ import app.clipcut.editor.api.ClipKind
 import app.clipcut.editor.api.ProjectView
 import app.clipcut.editor.concat
 import app.clipcut.editor.ui.components.AccentButton
-import app.clipcut.editor.ui.components.ConcatIcon
+import app.clipcut.editor.ui.components.ClipCutIcon
 import app.clipcut.editor.ui.components.IconAction
 import app.clipcut.editor.ui.components.ToolButton
-import app.clipcut.editor.ui.icons.ConcatIcons
+import app.clipcut.editor.ui.icons.ClipCutIcons
 import app.clipcut.editor.ui.shortTimecode
-import app.clipcut.editor.ui.theme.ConcatColors
-import app.clipcut.editor.ui.theme.ConcatType
+import app.clipcut.editor.ui.theme.ClipCutColors
+import app.clipcut.editor.ui.theme.ClipCutType
 import app.clipcut.editor.ui.theme.Dimens
 import app.clipcut.editor.ui.theme.Motion
 import app.clipcut.editor.ui.theme.Radii
@@ -224,7 +224,7 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
         if (selected != null && panel == Panel.TextNew) panel = null
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(ConcatColors.page).safeDrawingPadding()) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(ClipCutColors.page).safeDrawingPadding()) {
         val total = maxHeight
         val imeVisible = WindowInsets.isImeVisible
         val previewHeight: Dp = if (fullscreen) total - Dimens.topBar - Dimens.transport else total * Dimens.PREVIEW_SHARE
@@ -431,9 +431,9 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
             }
             Box(
                 Modifier.align(Alignment.TopCenter).padding(top = Dimens.topBar + previewHeight - 52.dp).padding(horizontal = Spacing.xl)
-                    .clip(RoundedCornerShape(Radii.lg)).background(ConcatColors.raised).clickable { model.dismissMessage() }
+                    .clip(RoundedCornerShape(Radii.lg)).background(ClipCutColors.raised).clickable { model.dismissMessage() }
                     .padding(horizontal = Spacing.lg, vertical = 10.dp),
-            ) { Text(message, style = ConcatType.label, color = ConcatColors.fg, textAlign = TextAlign.Center) }
+            ) { Text(message, style = ClipCutType.label, color = ClipCutColors.fg, textAlign = TextAlign.Center) }
         }
     }
 
@@ -481,19 +481,19 @@ private fun TopBar(
         Modifier.fillMaxWidth().height(Dimens.topBar).padding(horizontal = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconAction(ConcatIcons.Close, "Save and close", onClose)
+        IconAction(ClipCutIcons.Close, "Save and close", onClose)
         Box(Modifier.weight(1f).fillMaxHeight().clickable(onClickLabel = "Rename", onClick = onRename), contentAlignment = Alignment.Center) {
-            Text(name, style = ConcatType.heading, color = ConcatColors.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = Spacing.sm))
+            Text(name, style = ClipCutType.heading, color = ClipCutColors.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = Spacing.sm))
         }
         if (resolution.isNotEmpty()) {
             Box(
-                Modifier.height(28.dp).clip(RoundedCornerShape(Radii.sm)).border(1.dp, ConcatColors.lineStrong, RoundedCornerShape(Radii.sm))
+                Modifier.height(28.dp).clip(RoundedCornerShape(Radii.sm)).border(1.dp, ClipCutColors.lineStrong, RoundedCornerShape(Radii.sm))
                     .clickable(onClickLabel = "Export settings", onClick = onExport).padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(resolution, style = ConcatType.badge.copy(fontSize = 11.sp), color = ConcatColors.fg)
-                    ConcatIcon(ConcatIcons.ChevronDown, tint = ConcatColors.fgMuted, size = 14.dp)
+                    Text(resolution, style = ClipCutType.badge.copy(fontSize = 11.sp), color = ClipCutColors.fg)
+                    ClipCutIcon(ClipCutIcons.ChevronDown, tint = ClipCutColors.fgMuted, size = 14.dp)
                 }
             }
         }
@@ -523,36 +523,36 @@ private fun Transport(
     ) {
         Text(
             buildAnnotatedString {
-                withStyle(SpanStyle(color = ConcatColors.fg)) { append(shortTimecode(position)) }
-                withStyle(SpanStyle(color = ConcatColors.fgDim)) { append(" / " + shortTimecode(duration)) }
+                withStyle(SpanStyle(color = ClipCutColors.fg)) { append(shortTimecode(position)) }
+                withStyle(SpanStyle(color = ClipCutColors.fgDim)) { append(" / " + shortTimecode(duration)) }
             },
-            style = ConcatType.timecode,
+            style = ClipCutType.timecode,
             modifier = Modifier.weight(1f),
         )
-        IconAction(if (playing) ConcatIcons.Pause else ConcatIcons.Play, if (playing) "Pause" else "Play", onPlay, enabled = duration > 0, size = 24.dp, box = 44.dp)
+        IconAction(if (playing) ClipCutIcons.Pause else ClipCutIcons.Play, if (playing) "Pause" else "Play", onPlay, enabled = duration > 0, size = 24.dp, box = 44.dp)
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             if (keyframe != null) {
                 IconAction(
-                    if (keyframe) ConcatIcons.KeyframeFilled else ConcatIcons.Keyframe,
+                    if (keyframe) ClipCutIcons.KeyframeFilled else ClipCutIcons.Keyframe,
                     "Keyframe",
                     onKeyframe,
-                    tint = if (keyframe) ConcatColors.accent else ConcatColors.fg,
+                    tint = if (keyframe) ClipCutColors.accent else ClipCutColors.fg,
                     size = 18.dp,
                     box = 36.dp,
                 )
             }
-            IconAction(ConcatIcons.Undo, "Undo", onUndo, enabled = canUndo, size = 20.dp, box = 36.dp)
-            IconAction(ConcatIcons.Redo, "Redo", onRedo, enabled = canRedo, size = 20.dp, box = 36.dp)
-            IconAction(ConcatIcons.Maximize, if (fullscreen) "Leave full screen" else "Full screen", onFullscreen, size = 18.dp, box = 36.dp,
-                tint = if (fullscreen) ConcatColors.accent else ConcatColors.fg)
+            IconAction(ClipCutIcons.Undo, "Undo", onUndo, enabled = canUndo, size = 20.dp, box = 36.dp)
+            IconAction(ClipCutIcons.Redo, "Redo", onRedo, enabled = canRedo, size = 20.dp, box = 36.dp)
+            IconAction(ClipCutIcons.Maximize, if (fullscreen) "Leave full screen" else "Full screen", onFullscreen, size = 18.dp, box = 36.dp,
+                tint = if (fullscreen) ClipCutColors.accent else ClipCutColors.fg)
         }
     }
 }
 
 @Composable
 private fun Toolbar(tools: List<Tool>, key: String) {
-    Box(Modifier.fillMaxWidth().height(Dimens.toolbar).background(ConcatColors.launchPanel)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(ConcatColors.line))
+    Box(Modifier.fillMaxWidth().height(Dimens.toolbar).background(ClipCutColors.launchPanel)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(ClipCutColors.line))
         // Keyed by what is selected, not by the tools' states, so a tool
         // lighting up does not swap the row (and lose its scroll).
         Crossfade(targetState = key, animationSpec = Motion.tweenShort(), label = "toolbar") { _ ->
@@ -567,8 +567,8 @@ private fun Toolbar(tools: List<Tool>, key: String) {
                         Box(
                             Modifier.width(44.dp).fillMaxHeight().clip(RoundedCornerShape(Radii.md)).clickable(onClickLabel = "Back", onClick = tool.onClick),
                             contentAlignment = Alignment.Center,
-                        ) { ConcatIcon(tool.icon, size = 22.dp, label = "Back") }
-                        Box(Modifier.width(1.dp).height(32.dp).background(ConcatColors.lineStrong))
+                        ) { ClipCutIcon(tool.icon, size = 22.dp, label = "Back") }
+                        Box(Modifier.width(1.dp).height(32.dp).background(ClipCutColors.lineStrong))
                         Spacer(Modifier.width(Spacing.xs))
                     } else {
                         ToolButton(tool.icon, tool.label, tool.onClick, active = tool.active, enabled = tool.enabled)
@@ -604,52 +604,52 @@ private fun toolsFor(selected: Clip?, menu: Menu, mainTrackId: String?, panel: P
     if (selected == null) {
         return when (menu) {
             Menu.Root -> listOf(
-                Tool(ConcatIcons.Razor, "Edit", onClick = a.selectMain),
-                Tool(ConcatIcons.Music, "Audio") { a.setMenu(Menu.Audio) },
-                Tool(ConcatIcons.TextMark, "Text") { a.setMenu(Menu.Text) },
-                Tool(ConcatIcons.Sticker, "Stickers", active = panel == Panel.Stickers, onClick = open(Panel.Stickers)),
-                Tool(ConcatIcons.Image, "Overlay", onClick = a.addOverlay),
-                Tool(ConcatIcons.Sparkle, "Effects", active = panel == Panel.Effects) {
+                Tool(ClipCutIcons.Razor, "Edit", onClick = a.selectMain),
+                Tool(ClipCutIcons.Music, "Audio") { a.setMenu(Menu.Audio) },
+                Tool(ClipCutIcons.TextMark, "Text") { a.setMenu(Menu.Text) },
+                Tool(ClipCutIcons.Sticker, "Stickers", active = panel == Panel.Stickers, onClick = open(Panel.Stickers)),
+                Tool(ClipCutIcons.Image, "Overlay", onClick = a.addOverlay),
+                Tool(ClipCutIcons.Sparkle, "Effects", active = panel == Panel.Effects) {
                     a.selectMain()
                     a.openPanel(Panel.Effects)
                 },
-                Tool(ConcatIcons.Filter, "Filters", active = panel == Panel.Filters) {
+                Tool(ClipCutIcons.Filter, "Filters", active = panel == Panel.Filters) {
                     a.selectMain()
                     a.openPanel(Panel.Filters)
                 },
-                Tool(ConcatIcons.Rows, "Captions", active = panel == Panel.Captions, onClick = open(Panel.Captions)),
-                Tool(ConcatIcons.Transition, "Transitions", active = panel == Panel.Transitions, onClick = open(Panel.Transitions)),
-                Tool(ConcatIcons.Fit, "Aspect", active = panel == Panel.Aspect, onClick = open(Panel.Aspect)),
-                Tool(ConcatIcons.Slot, "Background", active = panel == Panel.Background, onClick = open(Panel.Background)),
-                Tool(ConcatIcons.Sliders, "Adjust") {
+                Tool(ClipCutIcons.Rows, "Captions", active = panel == Panel.Captions, onClick = open(Panel.Captions)),
+                Tool(ClipCutIcons.Transition, "Transitions", active = panel == Panel.Transitions, onClick = open(Panel.Transitions)),
+                Tool(ClipCutIcons.Fit, "Aspect", active = panel == Panel.Aspect, onClick = open(Panel.Aspect)),
+                Tool(ClipCutIcons.Slot, "Background", active = panel == Panel.Background, onClick = open(Panel.Background)),
+                Tool(ClipCutIcons.Sliders, "Adjust") {
                     a.selectMain()
                     a.catalogue(Shelf.Effects, true)
                 },
-                Tool(ConcatIcons.Import, "Media", onClick = a.addMedia),
+                Tool(ClipCutIcons.Import, "Media", onClick = a.addMedia),
             )
             Menu.Audio -> listOf(
-                Tool(ConcatIcons.ChevronLeft, "") { a.setMenu(Menu.Root) },
-                Tool(ConcatIcons.Import, "Sounds", onClick = a.addAudio),
-                Tool(ConcatIcons.Mic, "Voiceover", active = panel == Panel.Voiceover, onClick = open(Panel.Voiceover)),
-                Tool(ConcatIcons.Waveform, "Text to speech", active = panel == Panel.Speech, onClick = open(Panel.Speech)),
-                Tool(ConcatIcons.Rows, "Captions", active = panel == Panel.Captions, onClick = open(Panel.Captions)),
+                Tool(ClipCutIcons.ChevronLeft, "") { a.setMenu(Menu.Root) },
+                Tool(ClipCutIcons.Import, "Sounds", onClick = a.addAudio),
+                Tool(ClipCutIcons.Mic, "Voiceover", active = panel == Panel.Voiceover, onClick = open(Panel.Voiceover)),
+                Tool(ClipCutIcons.Waveform, "Text to speech", active = panel == Panel.Speech, onClick = open(Panel.Speech)),
+                Tool(ClipCutIcons.Rows, "Captions", active = panel == Panel.Captions, onClick = open(Panel.Captions)),
             )
             Menu.Text -> listOf(
-                Tool(ConcatIcons.ChevronLeft, "") { a.setMenu(Menu.Root) },
-                Tool(ConcatIcons.Plus, "Add text", active = panel == Panel.TextNew, onClick = open(Panel.TextNew)),
-                Tool(ConcatIcons.Rows, "Auto captions", active = panel == Panel.Captions, onClick = open(Panel.Captions)),
-                Tool(ConcatIcons.Waveform, "Text to speech", active = panel == Panel.Speech, onClick = open(Panel.Speech)),
+                Tool(ClipCutIcons.ChevronLeft, "") { a.setMenu(Menu.Root) },
+                Tool(ClipCutIcons.Plus, "Add text", active = panel == Panel.TextNew, onClick = open(Panel.TextNew)),
+                Tool(ClipCutIcons.Rows, "Auto captions", active = panel == Panel.Captions, onClick = open(Panel.Captions)),
+                Tool(ClipCutIcons.Waveform, "Text to speech", active = panel == Panel.Speech, onClick = open(Panel.Speech)),
             )
         }
     }
-    val back = Tool(ConcatIcons.ChevronLeft, "", onClick = a.deselect)
+    val back = Tool(ClipCutIcons.ChevronLeft, "", onClick = a.deselect)
     if (selected.kind == ClipKind.Transition) {
         return listOf(
             back,
-            Tool(ConcatIcons.Transition, "Change", active = panel == Panel.Transitions, onClick = open(Panel.Transitions)),
-            Tool(ConcatIcons.Sliders, "Adjust") { a.catalogue(Shelf.Transitions, true) },
-            Tool(ConcatIcons.Copy, "Duplicate", onClick = m::duplicate),
-            Tool(ConcatIcons.Trash, "Delete", onClick = m::delete),
+            Tool(ClipCutIcons.Transition, "Change", active = panel == Panel.Transitions, onClick = open(Panel.Transitions)),
+            Tool(ClipCutIcons.Sliders, "Adjust") { a.catalogue(Shelf.Transitions, true) },
+            Tool(ClipCutIcons.Copy, "Duplicate", onClick = m::duplicate),
+            Tool(ClipCutIcons.Trash, "Delete", onClick = m::delete),
         )
     }
     val picture = selected.kind == ClipKind.Video || selected.kind == ClipKind.Image
@@ -657,35 +657,35 @@ private fun toolsFor(selected: Clip?, menu: Menu, mainTrackId: String?, panel: P
     val moved = selected.scale != 1.0 || selected.offsetX != 0.0 || selected.offsetY != 0.0 || selected.rotation != 0.0
     return buildList {
         add(back)
-        if (selected.kind == ClipKind.Text) add(Tool(ConcatIcons.TextMark, "Edit", active = panel == Panel.TextEdit, onClick = open(Panel.TextEdit)))
-        add(Tool(ConcatIcons.Split, "Split", onClick = a.split))
-        if (selected.kind != ClipKind.Text) add(Tool(ConcatIcons.SpeedConstant, "Speed", active = panel == Panel.Speed, onClick = open(Panel.Speed)))
-        if (sound) add(Tool(ConcatIcons.Volume, "Volume", active = panel == Panel.Volume, onClick = open(Panel.Volume)))
-        if (sound) add(Tool(ConcatIcons.Curves, "Fade", active = panel == Panel.Fade, onClick = open(Panel.Fade)))
-        add(Tool(ConcatIcons.Trash, "Delete", onClick = m::delete))
-        add(Tool(ConcatIcons.Copy, "Duplicate", onClick = m::duplicate))
-        add(Tool(ConcatIcons.Sparkle, "Effects", active = panel == Panel.Effects, onClick = open(Panel.Effects)))
-        if (selected.kind != ClipKind.Audio) add(Tool(ConcatIcons.Filter, "Filters", active = panel == Panel.Filters, onClick = open(Panel.Filters)))
-        add(Tool(ConcatIcons.Sliders, "Adjust") { a.catalogue(Shelf.Effects, true) })
-        if (selected.kind != ClipKind.Audio) add(Tool(ConcatIcons.Eye, "Opacity", active = panel == Panel.Opacity, onClick = open(Panel.Opacity)))
-        if (picture) add(Tool(ConcatIcons.FlipH, "Flip", active = selected.flipH, onClick = m::flip))
-        if (selected.placeable) add(Tool(ConcatIcons.Wand, "Animation", active = panel == Panel.Animation, onClick = open(Panel.Animation)))
-        if (picture) add(Tool(ConcatIcons.Frame, "Crop", active = panel == Panel.Crop, onClick = open(Panel.Crop)))
-        if (picture) add(Tool(ConcatIcons.MaskCircle, "Mask", active = panel == Panel.Mask, onClick = open(Panel.Mask)))
-        if (picture) add(Tool(ConcatIcons.Pause, "Freeze", onClick = m::freeze))
+        if (selected.kind == ClipKind.Text) add(Tool(ClipCutIcons.TextMark, "Edit", active = panel == Panel.TextEdit, onClick = open(Panel.TextEdit)))
+        add(Tool(ClipCutIcons.Split, "Split", onClick = a.split))
+        if (selected.kind != ClipKind.Text) add(Tool(ClipCutIcons.SpeedConstant, "Speed", active = panel == Panel.Speed, onClick = open(Panel.Speed)))
+        if (sound) add(Tool(ClipCutIcons.Volume, "Volume", active = panel == Panel.Volume, onClick = open(Panel.Volume)))
+        if (sound) add(Tool(ClipCutIcons.Curves, "Fade", active = panel == Panel.Fade, onClick = open(Panel.Fade)))
+        add(Tool(ClipCutIcons.Trash, "Delete", onClick = m::delete))
+        add(Tool(ClipCutIcons.Copy, "Duplicate", onClick = m::duplicate))
+        add(Tool(ClipCutIcons.Sparkle, "Effects", active = panel == Panel.Effects, onClick = open(Panel.Effects)))
+        if (selected.kind != ClipKind.Audio) add(Tool(ClipCutIcons.Filter, "Filters", active = panel == Panel.Filters, onClick = open(Panel.Filters)))
+        add(Tool(ClipCutIcons.Sliders, "Adjust") { a.catalogue(Shelf.Effects, true) })
+        if (selected.kind != ClipKind.Audio) add(Tool(ClipCutIcons.Eye, "Opacity", active = panel == Panel.Opacity, onClick = open(Panel.Opacity)))
+        if (picture) add(Tool(ClipCutIcons.FlipH, "Flip", active = selected.flipH, onClick = m::flip))
+        if (selected.placeable) add(Tool(ClipCutIcons.Wand, "Animation", active = panel == Panel.Animation, onClick = open(Panel.Animation)))
+        if (picture) add(Tool(ClipCutIcons.Frame, "Crop", active = panel == Panel.Crop, onClick = open(Panel.Crop)))
+        if (picture) add(Tool(ClipCutIcons.MaskCircle, "Mask", active = panel == Panel.Mask, onClick = open(Panel.Mask)))
+        if (picture) add(Tool(ClipCutIcons.Pause, "Freeze", onClick = m::freeze))
         if (selected.kind == ClipKind.Video || selected.kind == ClipKind.Audio) {
             val running = a.reversing
             when {
                 running?.first == selected.id ->
-                    add(Tool(ConcatIcons.Reverse, "Reversing ${(running.second * 100).toInt()}%", active = true, onClick = m::cancelReverse))
-                else -> add(Tool(ConcatIcons.Reverse, "Reverse", enabled = running == null, onClick = m::reverse))
+                    add(Tool(ClipCutIcons.Reverse, "Reversing ${(running.second * 100).toInt()}%", active = true, onClick = m::cancelReverse))
+                else -> add(Tool(ClipCutIcons.Reverse, "Reverse", enabled = running == null, onClick = m::reverse))
             }
         }
-        if (picture || selected.kind == ClipKind.Audio) add(Tool(ConcatIcons.Import, "Replace") { a.replace(selected.kind == ClipKind.Audio) })
-        if (selected.kind == ClipKind.Video) add(Tool(if (selected.muted) ConcatIcons.VolumeOff else ConcatIcons.Volume, if (selected.muted) "Unmute" else "Mute", onClick = m::toggleMute))
-        if (selected.placeable) add(Tool(ConcatIcons.Reset, "Reset", enabled = moved, onClick = m::resetTransform))
-        if (selected.kind.hasSound) add(Tool(ConcatIcons.Rows, "Captions", active = panel == Panel.Captions, onClick = open(Panel.Captions)))
-        if (picture && selected.trackId == mainTrackId) add(Tool(ConcatIcons.Transition, "Transition", active = panel == Panel.Transitions, onClick = open(Panel.Transitions)))
+        if (picture || selected.kind == ClipKind.Audio) add(Tool(ClipCutIcons.Import, "Replace") { a.replace(selected.kind == ClipKind.Audio) })
+        if (selected.kind == ClipKind.Video) add(Tool(if (selected.muted) ClipCutIcons.VolumeOff else ClipCutIcons.Volume, if (selected.muted) "Unmute" else "Mute", onClick = m::toggleMute))
+        if (selected.placeable) add(Tool(ClipCutIcons.Reset, "Reset", enabled = moved, onClick = m::resetTransform))
+        if (selected.kind.hasSound) add(Tool(ClipCutIcons.Rows, "Captions", active = panel == Panel.Captions, onClick = open(Panel.Captions)))
+        if (picture && selected.trackId == mainTrackId) add(Tool(ClipCutIcons.Transition, "Transition", active = panel == Panel.Transitions, onClick = open(Panel.Transitions)))
     }
 }
 
@@ -704,8 +704,8 @@ private fun InlineTextEditor(clip: Clip, frameWidth: Dp, frameHeight: Dp, onDone
         BasicTextField(
             value = content,
             onValueChange = { content = it },
-            textStyle = ConcatType.title.copy(color = colour, fontSize = size.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
-            cursorBrush = SolidColor(ConcatColors.accent),
+            textStyle = ClipCutType.title.copy(color = colour, fontSize = size.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+            cursorBrush = SolidColor(ClipCutColors.accent),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             // Where the title sits on the frame, upright, so the words are edited in place.
             modifier = Modifier.align(Alignment.Center)
@@ -713,10 +713,10 @@ private fun InlineTextEditor(clip: Clip, frameWidth: Dp, frameHeight: Dp, onDone
                 .fillMaxWidth().padding(horizontal = Spacing.lg).focusRequester(focus),
         )
         Box(
-            Modifier.align(Alignment.TopEnd).padding(Spacing.sm).size(34.dp).clip(CircleShape).background(ConcatColors.accent)
+            Modifier.align(Alignment.TopEnd).padding(Spacing.sm).size(34.dp).clip(CircleShape).background(ClipCutColors.accent)
                 .clickable(onClickLabel = "Done") { onDone(content) },
             contentAlignment = Alignment.Center,
-        ) { ConcatIcon(ConcatIcons.Check, tint = ConcatColors.onAccent, size = 20.dp, label = "Done") }
+        ) { ClipCutIcon(ClipCutIcons.Check, tint = ClipCutColors.onAccent, size = 20.dp, label = "Done") }
     }
 }
 
@@ -725,8 +725,8 @@ private fun RenameDialog(current: String, onDismiss: () -> Unit, onRename: (Stri
     var name by remember { mutableStateOf(current) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = ConcatColors.launchRaised,
-        title = { Text("Rename project", style = ConcatType.title) },
+        containerColor = ClipCutColors.launchRaised,
+        title = { Text("Rename project", style = ClipCutType.title) },
         text = { OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true) },
         confirmButton = { TextButton(onClick = { onRename(name) }, enabled = name.isNotBlank()) { Text("Rename") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
@@ -745,8 +745,8 @@ private fun SlowerPreviewNote(modifier: Modifier) {
             .padding(6.dp)
             .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
             .padding(horizontal = 8.dp, vertical = 4.dp),
-        style = ConcatType.caption,
-        color = ConcatColors.fgMuted,
+        style = ClipCutType.caption,
+        color = ClipCutColors.fgMuted,
     )
 }
 

@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Command line driver for the Concat engine."
+description = "Command line driver for the ClipCut engine."
 
 # `concat` is the editor window's binary; the driver gets the suffix.
 [[bin]]
@@ -15,7 +15,7 @@ path = "src/main.rs"
 clipcut-core.workspace = true
 clipcut-media.workspace = true
 clipcut-render.workspace = true
-# The `api` command: the Concat API over stdin and stdout. The `serve`
+# The `api` command: the ClipCut API over stdin and stdout. The `serve`
 # command: the same on a socket.
 clipcut-api.workspace = true
 clipcut-server.workspace = true

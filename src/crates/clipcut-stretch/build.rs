@@ -54,7 +54,7 @@ fn main() {
 
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android") {
         // Bungee's instrumentation logs through Android's log, though
-        // Concat never turns it on.
+        // ClipCut never turns it on.
         println!("cargo:rustc-link-lib=log");
     }
 }

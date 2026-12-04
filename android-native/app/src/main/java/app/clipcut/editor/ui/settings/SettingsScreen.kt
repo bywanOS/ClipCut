@@ -54,7 +54,7 @@ import app.clipcut.editor.concat
 import app.clipcut.editor.models.sizeLabel
 import app.clipcut.editor.ui.Palette
 import app.clipcut.editor.ui.editor.ModelFacts
-import app.clipcut.editor.ui.icons.ConcatIcons
+import app.clipcut.editor.ui.icons.ClipCutIcons
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -95,7 +95,7 @@ fun SettingsScreen(onBack: () -> Unit, model: SettingsViewModel = viewModel()) {
     Column(Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(ConcatIcons.ChevronLeft, contentDescription = "Back", tint = Palette.text)
+                Icon(ClipCutIcons.ChevronLeft, contentDescription = "Back", tint = Palette.text)
             }
             Text("Settings", color = Palette.text, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
         }
@@ -206,7 +206,7 @@ private fun shareLatestLog(context: Context): Boolean {
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
         .putExtra(Intent.EXTRA_STREAM, uri)
-        .putExtra(Intent.EXTRA_SUBJECT, "Concat log ${newest.name}")
+        .putExtra(Intent.EXTRA_SUBJECT, "ClipCut log ${newest.name}")
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     // The chooser reads the file too, for its preview; the grant reaches
     // it through the clip.

@@ -1,10 +1,10 @@
-//! Auto-cut Klipku untuk fork Concat.
+//! Auto-cut Klipku untuk fork ClipCut.
 //!
 //! Alur: download segmen YouTube -> transkripsi Whisper ->
-//! face tracking YuNet -> project Concat 9:16 yang masih bisa diedit.
+//! face tracking YuNet -> project ClipCut 9:16 yang masih bisa diedit.
 //!
-//! Aturan Concat yang diikuti di sini:
-//! - Time pakai Rational di concat-core, bukan f64, saat sudah masuk timeline.
+//! Aturan ClipCut yang diikuti di sini:
+//! - Time pakai Rational di clipcut-core, bukan f64, saat sudah masuk timeline.
 //!   Di modul ini (tracking mentah) f32 masih dipakai seperti Klipku,
 //!   konversi ke Rational dilakukan di `project.rs` saat bikin keyframe.
 //! - Threads, bukan async. Semua fungsi di sini sync.
@@ -30,11 +30,11 @@ pub struct AutoClipRequest {
     /// Model id selected in Settings > Transcriber, e.g. "small".
     pub whisper_model: String,
     pub channel_name: Option<String>,
-    /// Folder project Concat yang akan dibuat.
+    /// Folder project ClipCut yang akan dibuat.
     pub output_project: PathBuf,
 }
 
-/// Progress job, dikirim ke UI / JSON-RPC seperti export job di Concat.
+/// Progress job, dikirim ke UI / JSON-RPC seperti export job di ClipCut.
 #[derive(Debug, Clone)]
 pub struct ClipProgress {
     pub stage: &'static str, // "download" | "transcribe" | "moments" | "track" | "project" | "done" | "error"

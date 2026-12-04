@@ -25,7 +25,7 @@ class ApiException(val code: String, override val message: String) : Exception(m
  * edit is clipcut-api's wire `Command` (tagged by `op`, times in seconds),
  * as [Commands] builds them.
  */
-class ConcatApi(val engine: EngineBridge) {
+class ClipCutApi(val engine: EngineBridge) {
     val events: Flow<ApiEvent> = engine.events.mapNotNull { ApiEvent.parse(it) }
 
     /** Every event as its JSON object: captions, models and speech read these. */

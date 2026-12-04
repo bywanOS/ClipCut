@@ -709,7 +709,7 @@ fn opus_encoder() -> Result<(&'static str, Sample)> {
 
 /// The AAC encoder to mix into and the samples it takes: the platform's
 /// own where FFmpeg wraps one - Apple's AudioToolbox, Windows' Media
-/// Foundation - whose makers license AAC, so Concat carries no encoder of
+/// Foundation - whose makers license AAC, so ClipCut carries no encoder of
 /// its own for it there; FFmpeg's elsewhere, a Linux system's. A phone's
 /// is Android's own, outside FFmpeg (see `android_aac`). Both platform
 /// encoders here take 16-bit samples.
@@ -2174,9 +2174,9 @@ mod tests {
             assert_eq!(&bytes[..4], b"RIFF");
             assert_eq!(&bytes[8..12], b"WAVE");
             let mut decoder = AudioDecoder::open(&output, &AudioOptions::default())
-                .expect("Concat opens the saved WAV");
+                .expect("ClipCut opens the saved WAV");
             let mut actual = Vec::new();
-            while let Some(samples) = decoder.next_i16().expect("Concat decodes the WAV") {
+            while let Some(samples) = decoder.next_i16().expect("ClipCut decodes the WAV") {
                 actual.extend(samples);
             }
             assert_eq!(actual.len(), 6007 * 2, "exact stereo sample count");

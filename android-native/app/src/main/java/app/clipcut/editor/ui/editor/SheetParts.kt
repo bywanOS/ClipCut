@@ -97,7 +97,7 @@ fun ModelPicker(
                             fontSize = 12.sp,
                         )
                         !model.downloaded -> OutlinedButton(onClick = { onDownload(model) }) { Text("Download") }
-                        picked -> app.clipcut.editor.ui.components.ConcatIcon(app.clipcut.editor.ui.icons.ConcatIcons.Check, tint = Palette.accent, size = 20.dp)
+                        picked -> app.clipcut.editor.ui.components.ClipCutIcon(app.clipcut.editor.ui.icons.ClipCutIcons.Check, tint = Palette.accent, size = 20.dp)
                     }
                 }
                 if (downloading != null) {

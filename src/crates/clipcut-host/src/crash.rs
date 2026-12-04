@@ -238,7 +238,7 @@ mod platform {
         }
     }
 
-    /// Where the faulting instruction is, on the targets Concat ships to.
+    /// Where the faulting instruction is, on the targets ClipCut ships to.
     #[allow(unused_variables)]
     unsafe fn program_counter(context: *mut c_void) -> Option<usize> {
         if context.is_null() {
@@ -544,7 +544,7 @@ mod tests {
     #[test]
     fn a_module_is_named_without_its_folder() {
         assert_eq!(
-            file_name(r"C:\Program Files\Concat\onnxruntime.dll"),
+            file_name(r"C:\Program Files\ClipCut\onnxruntime.dll"),
             "onnxruntime.dll"
         );
         assert_eq!(

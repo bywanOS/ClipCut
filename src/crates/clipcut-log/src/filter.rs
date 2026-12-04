@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
-//! Which lines are written: a level for Concat's own crates, one for the
+//! Which lines are written: a level for ClipCut's own crates, one for the
 //! crates underneath, and any number of exceptions by module.
 //!
 //! The split is the point. At Debug, wgpu, naga, Slint and fontdb bury a
 //! run in lines nobody asked for, so "show me more" has to mean more of
-//! what Concat says about itself; the libraries stay at warnings unless
+//! what ClipCut says about itself; the libraries stay at warnings unless
 //! they are named. `CONCAT_LOG` spells all of it:
 //!
 //! ```text
-//! CONCAT_LOG=debug                       Concat's crates at debug
+//! CONCAT_LOG=debug                       ClipCut's crates at debug
 //! CONCAT_LOG=debug,clipcut_media=trace    and one of them at trace
 //! CONCAT_LOG=info,wgpu_core=debug        a library, by name
 //! CONCAT_LOG=all=debug                   everything, libraries included
@@ -86,17 +86,17 @@ impl Filter {
         (filter, skipped)
     }
 
-    /// Whether the spec named a level for Concat's own crates.
+    /// Whether the spec named a level for ClipCut's own crates.
     pub fn named(&self) -> bool {
         self.named
     }
 
-    /// The level Concat's own crates are written at.
+    /// The level ClipCut's own crates are written at.
     pub fn own(&self) -> LevelFilter {
         from_usize(self.own.load(Ordering::Relaxed))
     }
 
-    /// Sets the level Concat's own crates are written at.
+    /// Sets the level ClipCut's own crates are written at.
     pub fn set_own(&self, level: LevelFilter) {
         self.own.store(level as usize, Ordering::Relaxed);
     }

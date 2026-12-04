@@ -4,7 +4,7 @@
 //! An export in a process of its own: the [`clipcut_worker::Job`] the window
 //! hands every export to on a desktop.
 //!
-//! An export runs the most code Concat does not own: the graphics driver
+//! An export runs the most code ClipCut does not own: the graphics driver
 //! under every frame it draws, FFmpeg's decoders and the chip's encoder. In
 //! the window's process, any of them crashing took the editor with it, and
 //! Direct3D 12 gives a process one device per adapter, so the export losing

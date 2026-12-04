@@ -26,7 +26,7 @@
 //!   manifest's frame.
 //!
 //! A folder whose manifest holds the edit itself, and no document, is a
-//! project of an earlier Concat, and opening it makes its document
+//! project of an earlier ClipCut, and opening it makes its document
 //! ([`clipcut_import`]). The import runs in memory first; one that fails
 //! fails the open and writes nothing. Then three writes, in this order:
 //! the manifest kept exactly as it was beside it
@@ -133,7 +133,7 @@ pub struct Session {
     history: History<Model, Command, Selection, GestureKey>,
     /// What the open set aside or put right, for the window to say.
     notes: Vec<Note>,
-    /// What making the document of an earlier Concat's project carried
+    /// What making the document of an earlier ClipCut's project carried
     /// over approximately or could not; `None` when the project opened
     /// from a document of its own.
     imported: Option<Vec<Note>>,
@@ -153,7 +153,7 @@ impl Session {
     /// project: one timeline in `settings.frame`, four lanes. A document
     /// that is there opens through [`clipcut_doc::save::open`] (a save left
     /// waiting beside it is taken up first); what it sets aside or puts
-    /// right is in [`Session::notes`]. A project of an earlier Concat is
+    /// right is in [`Session::notes`]. A project of an earlier ClipCut is
     /// made into a document and saved as one (see the module's docs); what
     /// that carried over approximately is in [`Session::imported`]. A
     /// document that cannot be read, or an earlier project that cannot be
@@ -208,7 +208,7 @@ impl Session {
         })
     }
 
-    /// What making this project's document from an earlier Concat's
+    /// What making this project's document from an earlier ClipCut's
     /// project carried over approximately or could not, in plain words,
     /// each naming its clip: `Some` when this open made the document so
     /// (empty when all of it came over as it was), `None` when the project
@@ -483,7 +483,7 @@ fn fresh(frame: &Frame) -> Result<Document<Model>, String> {
     Ok(document)
 }
 
-/// The document of the earlier Concat's project in `path`, whose manifest
+/// The document of the earlier ClipCut's project in `path`, whose manifest
 /// `bytes` holds the edit, and what the import carried over approximately
 /// or could not. Imported in memory first, so a project that cannot be
 /// imported fails here with nothing written; then the manifest is kept as
@@ -498,7 +498,7 @@ fn import_earlier(
     let root = Path::new(path);
     let refused = |why: &dyn std::fmt::Display| {
         format!(
-            "{path} could not be opened as a project of an earlier Concat: {why}. Its file was left as it was"
+            "{path} could not be opened as a project of an earlier ClipCut: {why}. Its file was left as it was"
         )
     };
     let text = std::str::from_utf8(bytes).map_err(|error| refused(&error))?;
@@ -519,18 +519,18 @@ fn import_earlier(
     )
     .map_err(|error| {
         format!(
-            "{path} was made with an earlier Concat and could not be saved as a project of this one: {error}. A copy of its file is kept at {}",
+            "{path} was made with an earlier ClipCut and could not be saved as a project of this one: {error}. A copy of its file is kept at {}",
             kept.display()
         )
     })?;
     if notes.is_empty() {
         log::info!(
-            "project: made the document of {path}, a project of an earlier Concat, all of it carried over; its file is kept at {}",
+            "project: made the document of {path}, a project of an earlier ClipCut, all of it carried over; its file is kept at {}",
             kept.display()
         );
     } else {
         log::warn!(
-            "project: made the document of {path}, a project of an earlier Concat, with {} parts carried over approximately or not at all; its file is kept at {}",
+            "project: made the document of {path}, a project of an earlier ClipCut, with {} parts carried over approximately or not at all; its file is kept at {}",
             notes.len(),
             kept.display()
         );

@@ -102,7 +102,7 @@ fun ExportSheet(model: EditorViewModel, onDismiss: () -> Unit) {
                 }
                 is ExportState.Done -> {
                     Text("Exported", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                    Text(now.note ?: "Saved to Movies/Concat", color = Palette.muted, fontSize = 12.sp)
+                    Text(now.note ?: "Saved to Movies/ClipCut", color = Palette.muted, fontSize = 12.sp)
                     Button(
                         onClick = { context.startActivity(model.exports.shareIntent(now)) },
                         modifier = Modifier.fillMaxWidth(),

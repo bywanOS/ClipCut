@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.dp
 import app.clipcut.editor.api.ShapeCard
 import app.clipcut.editor.ui.components.PanelLabel
 import app.clipcut.editor.ui.components.ToolPanel
-import app.clipcut.editor.ui.theme.ConcatColors
-import app.clipcut.editor.ui.theme.ConcatType
+import app.clipcut.editor.ui.theme.ClipCutColors
+import app.clipcut.editor.ui.theme.ClipCutType
 import app.clipcut.editor.ui.theme.Radii
 import app.clipcut.editor.ui.theme.Spacing
 
@@ -83,14 +83,14 @@ fun StickersPanel(cards: List<ShapeCard>, onPick: (ShapeCard) -> Unit, onClose: 
 private fun StickerCard(card: ShapeCard, onClick: () -> Unit) {
     val look = LOOKS[card.id]
     val path = remember(card.id) { look?.let { PathParser().parsePathString(it.path).toPath() } }
-    val tint = ConcatColors.fg
+    val tint = ClipCutColors.fg
     Column(
         Modifier.width(64.dp).clip(RoundedCornerShape(Radii.md)).clickable(onClickLabel = "Add ${stickerName(card)}", onClick = onClick)
             .padding(Spacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(52.dp).clip(RoundedCornerShape(Radii.sm)).background(ConcatColors.raised),
+            Modifier.size(52.dp).clip(RoundedCornerShape(Radii.sm)).background(ClipCutColors.raised),
             contentAlignment = Alignment.Center,
         ) {
             if (path != null) {
@@ -104,8 +104,8 @@ private fun StickerCard(card: ShapeCard, onClick: () -> Unit) {
         }
         Text(
             stickerName(card),
-            style = ConcatType.caption,
-            color = ConcatColors.fg,
+            style = ClipCutType.caption,
+            color = ClipCutColors.fg,
             maxLines = 1,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 4.dp),

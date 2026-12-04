@@ -161,7 +161,7 @@ fn a_file_that_is_no_project_is_refused_and_said_so() {
     let said = refused(br#"{"clipcut-project":1,"needs":["particles"]}"#).to_string();
     assert_eq!(
         said,
-        "this project needs a later Concat: it uses \"particles\", which this one does not have"
+        "this project needs a later ClipCut: it uses \"particles\", which this one does not have"
     );
     assert!(matches!(
         refused(br#"{"clipcut-project":1,"items":{},"items":{}}"#),

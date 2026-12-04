@@ -22,7 +22,7 @@
 #     #312),
 #
 # and passes if none of that has happened by the end of the wait, with the
-# app's own first line ("Concat <version> starting") in the log, so a pass
+# app's own first line ("ClipCut <version> starting") in the log, so a pass
 # means its native code ran. With --ready, it also requires a line matching
 # REGEX (an extended regular expression) by the end of the wait, and stops
 # waiting once it appears.
@@ -400,8 +400,8 @@ grep -i 'ResumedActivity' "$out/focus.txt" | grep -q "$package/" \
   || fail "the app's activity is not the one in front after ${wait_secs}s"
 # The app's own first line, from android_main: proof its native code ran,
 # and not only that a process by its name exists.
-grep -E -q ' concat +: ([A-Za-z0-9_:]+: )?Concat .* starting' "$logcat_file" \
-  || fail "the app's first line (\"Concat <version> starting\") never reached logcat"
+grep -E -q ' concat +: ([A-Za-z0-9_:]+: )?ClipCut .* starting' "$logcat_file" \
+  || fail "the app's first line (\"ClipCut <version> starting\") never reached logcat"
 if [ -n "$ready" ] && [ -z "$seen_ready" ]; then
   fail "no line matching '$ready' within ${wait_secs}s"
 fi

@@ -25,7 +25,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import app.clipcut.editor.ui.icons.ConcatIcons
+import app.clipcut.editor.ui.icons.ClipCutIcons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -149,7 +149,7 @@ fun CatalogueSheet(shelf: Shelf, catalogue: CatalogueViewModel, editor: EditorVi
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    leadingIcon = { Icon(ConcatIcons.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                    leadingIcon = { Icon(ClipCutIcons.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
                     placeholder = { Text("Search ${shelf.title.lowercase()}") },
                 )
                 ChoiceChips(listOf<String?>(null) + categories, category, { it ?: "All" }) { category = it }

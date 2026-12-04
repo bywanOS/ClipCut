@@ -727,7 +727,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             } catch (error: Exception) {
                 Log.w(TAG, "save before export failed", error)
             }
-            exports.start(path, view.name.ifBlank { "Concat" }, view.width, view.height, preset)
+            exports.start(path, view.name.ifBlank { "ClipCut" }, view.width, view.height, preset)
                 .onFailure { say(it.message ?: "The export did not start.") }
         }
     }

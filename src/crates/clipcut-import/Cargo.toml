@@ -8,7 +8,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish = false
-description = "Opens a project saved by an earlier Concat as a new document: one way, everything the document can hold, and plain notes on the rest."
+description = "Opens a project saved by an earlier ClipCut as a new document: one way, everything the document can hold, and plain notes on the rest."
 
 [dependencies]
 clipcut-doc.workspace = true

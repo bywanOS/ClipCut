@@ -7,7 +7,7 @@
         --version 0.2.1 --tag v0.2.1 \\
         --bundles dir --out manifest.json     # what a release describes
 
-Concat fetches its cutout networks, its Kokoro voice bank and its whisper
+ClipCut fetches its cutout networks, its Kokoro voice bank and its whisper
 models on demand rather than carrying them in the bundle. models/manifest.toml
 says what they are and where they come from; this script is what fills the
 mirror from upstream, and what turns the table into the manifest.json every
@@ -375,7 +375,7 @@ def release_manifest(version: str, tag: str, bundles: pathlib.Path | None) -> di
     return {
         # 2: a target holds one row per kind of file, not one file.
         "schema": 2,
-        "product": "Concat",
+        "product": "ClipCut",
         "version": version,
         "tag": tag,
         "models_release": release,

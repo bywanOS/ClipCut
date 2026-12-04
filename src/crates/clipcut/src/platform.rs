@@ -396,12 +396,12 @@ pub const MACOS: bool = cfg!(target_os = "macos");
 
 /// Set when the start found only a software adapter (Microsoft Basic
 /// Render Driver, llvmpipe) though nothing asked for one: the machine has
-/// no graphics driver Concat can draw with. A safe start's or the
+/// no graphics driver ClipCut can draw with. A safe start's or the
 /// person's own CONCAT_GPU=software is not this; those have notices of
 /// their own.
 static NO_DRIVER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Whether this machine has no graphics driver Concat can use, so
+/// Whether this machine has no graphics driver ClipCut can use, so
 /// everything draws on the processor (see [`select_backend`]): the window
 /// says so once at the start, with what fixes it, rather than leaving a
 /// slow editor unexplained.
@@ -565,13 +565,13 @@ pub fn select_backend(
 /// nowhere. The log file is named so the reader has something to attach.
 /// https://github.com/jub0t/Concat/issues/135
 pub fn report_startup_failure(error: &str) {
-    let mut description = format!("Concat could not start.\n\n{error}");
+    let mut description = format!("ClipCut could not start.\n\n{error}");
     if let Some(path) = clipcut_host::logs::current() {
         description.push_str(&format!("\n\nLog: {}", path.display()));
     }
     rfd::MessageDialog::new()
         .set_level(rfd::MessageLevel::Error)
-        .set_title("Concat")
+        .set_title("ClipCut")
         .set_description(description)
         .set_buttons(rfd::MessageButtons::Ok)
         .show();
@@ -680,7 +680,7 @@ pub fn pick_folder(title: &str, start: &str) -> Option<PathBuf> {
 
 /// Where a folder dialog asked to start at `start` can open: `start`
 /// itself, or the nearest folder above it that exists. A new project's
-/// default, `<Desktop>/Concat`, is not made until the first project is, and
+/// default, `<Desktop>/ClipCut`, is not made until the first project is, and
 /// GNOME's chooser (Nautilus, behind the portal) fails on a folder that is
 /// not there, where GTK's quietly opens elsewhere.
 /// https://github.com/jub0t/Concat/issues/331
@@ -771,7 +771,7 @@ mod tests {
     fn a_folder_dialog_starts_at_a_folder_that_exists() {
         let root = std::env::temp_dir().join(format!("clipcut-pick-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
-        let missing = root.join("Concat");
+        let missing = root.join("ClipCut");
         assert_eq!(
             existing_folder(&missing.to_string_lossy()),
             Some(root.as_path())

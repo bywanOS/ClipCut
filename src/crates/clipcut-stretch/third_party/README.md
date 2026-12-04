@@ -10,7 +10,7 @@ upstream; each folder keeps its licence file.
 | `eigen/` | https://github.com/eigenteam/eigen-git-mirror | c29c800126982c561e8d0b9255dc65474cd98de3 (3.4.90) | MPL-2.0 (`eigen/COPYING.MPL2`) |
 
 `bungee/` holds the library only: `bungee/Bungee.h`, `bungee/Modes.h` and
-`src/`, without the command-line tool or the streaming helpers Concat does
+`src/`, without the command-line tool or the streaming helpers ClipCut does
 not use. `eigen/` holds only the 142 headers that Bungee's sources include
 on x86_64 (SSE, AVX) and arm64 (NEON), found with `clang++ -MM` on each
 source for each target.

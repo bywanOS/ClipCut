@@ -44,7 +44,7 @@ import app.clipcut.editor.api.wasCancelled
 import app.clipcut.editor.concat
 import app.clipcut.editor.ui.Palette
 import app.clipcut.editor.ui.components.ToolPanel
-import app.clipcut.editor.ui.theme.ConcatColors
+import app.clipcut.editor.ui.theme.ClipCutColors
 import app.clipcut.editor.ui.timecode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -198,7 +198,7 @@ fun CaptionsSheet(captions: CaptionsViewModel, editor: EditorViewModel, preferCl
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).imePadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ui.error?.let { Text(it, color = ConcatColors.warn, fontSize = 12.sp) }
+            ui.error?.let { Text(it, color = ClipCutColors.warn, fontSize = 12.sp) }
             when (ui.step) {
                 CaptionsStep.Setup -> Column(
                     Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),

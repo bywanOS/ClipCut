@@ -9,7 +9,7 @@ resampled to 24 kHz, set to -18 LUFS with a constant gain (FFmpeg's
 two-pass linear `loudnorm`, true peak -1.5 dBFS), and saved as 16-bit
 FLAC. LibriVox readers dedicate their recordings to the public domain,
 and archive.org files each of these under a public-domain licence; the
-readers made them to be heard and reused. Concat credits them all the
+readers made them to be heard and reused. ClipCut credits them all the
 same.
 
 | File | Reader | Reading | Source |

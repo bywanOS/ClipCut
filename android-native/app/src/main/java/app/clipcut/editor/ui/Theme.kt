@@ -5,7 +5,7 @@ package app.clipcut.editor.ui
 
 import androidx.compose.ui.graphics.Color
 import app.clipcut.editor.api.ClipKind
-import app.clipcut.editor.ui.theme.ConcatColors
+import app.clipcut.editor.ui.theme.ClipCutColors
 import app.clipcut.editor.ui.theme.KindColors
 
 /**
@@ -14,12 +14,12 @@ import app.clipcut.editor.ui.theme.KindColors
  * rewritten.
  */
 object Palette {
-    val background get() = ConcatColors.page
-    val surface get() = ConcatColors.launchPanel
-    val raised get() = ConcatColors.raised
-    val accent get() = ConcatColors.accent
-    val text get() = ConcatColors.fg
-    val muted get() = ConcatColors.fgMuted
+    val background get() = ClipCutColors.page
+    val surface get() = ClipCutColors.launchPanel
+    val raised get() = ClipCutColors.raised
+    val accent get() = ClipCutColors.accent
+    val text get() = ClipCutColors.fg
+    val muted get() = ClipCutColors.fgMuted
 
     fun clip(kind: ClipKind): Color = KindColors.of(kind).color
 }

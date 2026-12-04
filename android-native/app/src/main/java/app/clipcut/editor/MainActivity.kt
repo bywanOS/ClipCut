@@ -22,7 +22,7 @@ import app.clipcut.editor.ui.EngineFailedScreen
 import app.clipcut.editor.ui.editor.EditorScreen
 import app.clipcut.editor.ui.projects.ProjectsScreen
 import app.clipcut.editor.ui.settings.SettingsScreen
-import app.clipcut.editor.ui.theme.ConcatTheme
+import app.clipcut.editor.ui.theme.ClipCutTheme
 import kotlinx.coroutines.launch
 
 /** Three screens: the projects, the editor on one of them, and settings. */
@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
         val openingTool = intent.getStringExtra("tool")
         val failure = concat.engineFailure
         if (failure != null) {
-            setContent { ConcatTheme { EngineFailedScreen(failure) } }
+            setContent { ClipCutTheme { EngineFailedScreen(failure) } }
             return
         }
         Smoke.run(concat)
@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
-            ConcatTheme {
+            ClipCutTheme {
                 var open by rememberSaveable { mutableStateOf(opening) }
                 var tool by rememberSaveable { mutableStateOf(openingTool) }
                 // A new editor each time a project opens, even the same one again.

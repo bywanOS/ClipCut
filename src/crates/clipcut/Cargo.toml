@@ -101,13 +101,13 @@ clipcut-render = { workspace = true, features = ["gpu"] }
 clipcut-host = { workspace = true, features = ["gpu"] }
 clipcut-worker.workspace = true
 clipcut-speech = { workspace = true, features = ["beats", "chatterbox", "isolate", "kokoro", "parakeet"] }
-# The Settings sheet's Automation page: the Concat API on a socket while the
+# The Settings sheet's Automation page: the ClipCut API on a socket while the
 # window is open, as JSON-RPC lines.
 clipcut-server.workspace = true
 clipcut-api.workspace = true
 # The Auto Clip dialog runs clip.auto in the window, not through the API.
 concat-clip.workspace = true
-# `concat --mcp`: the same API to an AI agent, as an MCP server on standard
+# `clipcut --mcp`: the same API to an AI agent, as an MCP server on standard
 # input and output, with no window (docs/MCP.md).
 clipcut-mcp.workspace = true
 # The effect catalogue: the inspector's shelves and each link's knobs.

@@ -2,7 +2,7 @@
   <img src="https://cdn.jsdelivr.net/gh/jub0t/Concat@main/assets/clipcut-mark-dark.png" alt="Concat" width="100" />
 </p>
 
-<h1 align="center">Concat</h1>
+<h1 align="center">ClipCut</h1>
 <h3 align="center">L’editor video gratuito, open source e multipiattaforma.</h3>
 
 <div align="center">
@@ -44,13 +44,13 @@
 
 ## Informazioni
 
-Concat è un editor video gratuito e open source per macOS, Windows, Linux e Android. Copre ciò che serve alla maggior parte dei montaggi: sottotitoli automatici, isolamento della voce, sintesi vocale, rimozione dello sfondo, animazioni e fotogrammi chiave, effetti e titoli, montaggio multitraccia, esportazione 4K. Senza nessuna fregatura: niente filigrana, niente account, niente abbonamento, niente caricamenti.
+ClipCut è un editor video gratuito e open source per macOS, Windows, Linux e Android. Copre ciò che serve alla maggior parte dei montaggi: sottotitoli automatici, isolamento della voce, sintesi vocale, rimozione dello sfondo, animazioni e fotogrammi chiave, effetti e titoli, montaggio multitraccia, esportazione 4K. Senza nessuna fregatura: niente filigrana, niente account, niente abbonamento, niente caricamenti.
 
 Tutto gira in locale su un motore nativo in Rust con un compositore su GPU. Installalo, trascina il girato, taglia. I modelli di IA per sottotitoli, voci e scontorno si scaricano una volta dalle Impostazioni e poi funzionano offline. Il tuo girato non lascia mai il tuo disco.
 
 **Adatto a:** TikTok, Reels e Shorts, video YouTube, tutorial e registrazioni dello schermo, clip di podcast, meme.
 
-**Anche per le macchine:** un’API JSON-RPC, così anche script e agenti IA possono montare video con Concat.
+**Anche per le macchine:** un’API JSON-RPC, così anche script e agenti IA possono montare video con ClipCut.
 
 ## In evidenza
 
@@ -82,13 +82,13 @@ Due strade:
 1. **[Il sito web](https://concatapp.com/)** ti dà la build giusta per la tua macchina. Parti da qui.
 2. **[GitHub Releases](https://github.com/jub0t/Concat/releases)** ha ogni build per ogni piattaforma, con installer, pacchetti e checksum. Per quando vuoi scegliere.
 
-Concat è in **beta**: funziona, e ha ancora qualche spigolo. [Segnalalo](https://github.com/jub0t/Concat/issues) quando ne trovi uno.
+ClipCut è in **beta**: funziona, e ha ancora qualche spigolo. [Segnalalo](https://github.com/jub0t/Concat/issues) quando ne trovi uno.
 
 **Piattaforme**
 
 - ✅ **Windows** · x86_64 (le build ARM sono in pausa, vedi [#326](https://github.com/jub0t/Concat/issues/326)). Un setup e un `.msi`. Se SmartScreen blocca una build non firmata: **Ulteriori informazioni** › **Esegui comunque**
-- ✅ **macOS** · Intel e Apple Silicon. Se macOS si rifiuta di aprire una build non firmata: `xattr -dr com.apple.quarantine /Applications/Concat.app`
-- ✅ **Linux** · x86_64 e ARM. `.deb`, `.rpm`, `.AppImage` e un pacchetto Arch. Anche un Flatpak su **[Flatpark](https://flatpark.org/apps/app.concat.editor/)**, un remote Flatpak della community che impacchetta il `.deb` x86_64 di ogni versione e si aggiorna con essa
+- ✅ **macOS** · Intel e Apple Silicon. Se macOS si rifiuta di aprire una build non firmata: `xattr -dr com.apple.quarantine /Applications/ClipCut.app`
+- ✅ **Linux** · x86_64 e ARM. `.deb`, `.rpm`, `.AppImage` e un pacchetto Arch. Anche un Flatpak su **[Flatpark](https://flatpark.org/apps/app.clipcut.editor/)**, un remote Flatpak della community che impacchetta il `.deb` x86_64 di ogni versione e si aggiorna con essa
 - ✅ **Android** · telefoni e tablet
 
 ✅ Supportato · 🚧 In lavorazione · 🧪 Da testare
@@ -102,7 +102,7 @@ I **requisiti di sistema** e le dimensioni dei modelli opzionali sono sul [sito 
 > [!IMPORTANT]
 > Il modo migliore per contribuire è prendere una build dalla pagina [Releases](https://github.com/jub0t/Concat/releases) e usarla: trova dove si rompe, e di’ dove potrebbe essere migliore.
 >
-> Pronto a scrivere codice? [CONTRIBUTING.md](../CONTRIBUTING.md) copre la configurazione, la struttura dell’albero, i controlli da eseguire e come vengono licenziati i contributi. Guidi Concat da uno script, un servizio o un agente? [La documentazione per sviluppatori](https://concatapp.com/docs) copre l’API di Concat e il suo trasporto: JSON-RPC. [Questa Discussion](https://github.com/jub0t/Concat/discussions/3) è dove il progetto è stato annunciato.
+> Pronto a scrivere codice? [CONTRIBUTING.md](../CONTRIBUTING.md) copre la configurazione, la struttura dell’albero, i controlli da eseguire e come vengono licenziati i contributi. Guidi ClipCut da uno script, un servizio o un agente? [La documentazione per sviluppatori](https://concatapp.com/docs) copre l’API di ClipCut e il suo trasporto: JSON-RPC. [Questa Discussion](https://github.com/jub0t/Concat/discussions/3) è dove il progetto è stato annunciato.
 > 
 > I contributori possono ottenere un ruolo `@Contributor` sul server Discord: basta chiederlo.
 

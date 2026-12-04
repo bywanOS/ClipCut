@@ -10,7 +10,7 @@
 # says where.
 
 # FFmpeg 8.1, BtbN's LGPL shared builds: no x264, x265 or fdk-aac, since
-# Concat encodes H.264, HEVC and AAC on the platform's own encoders. A
+# ClipCut encodes H.264, HEVC and AAC on the platform's own encoders. A
 # month's last autobuild, not `latest`: BtbN keeps those, where the daily
 # ones are deleted after a fortnight, and `latest` changes under a build
 # every day.

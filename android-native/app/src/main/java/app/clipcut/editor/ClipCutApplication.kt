@@ -5,7 +5,7 @@ package app.clipcut.editor
 
 import android.app.Application
 import android.content.Context
-import app.clipcut.editor.api.ConcatApi
+import app.clipcut.editor.api.ClipCutApi
 import app.clipcut.editor.engine.EngineBridge
 import app.clipcut.editor.engine.EngineFactory
 import app.clipcut.editor.export.ExportManager
@@ -26,18 +26,18 @@ class ClipCutApplication : Application() {
     /** Why the engine could not start, or null. A release build shows this and nothing else. */
     val engineFailure: Throwable? get() = engine.exceptionOrNull()
 
-    val api: ConcatApi by lazy { ConcatApi(engine.getOrThrow()) }
+    val api: ClipCutApi by lazy { ClipCutApi(engine.getOrThrow()) }
     val exports: ExportManager by lazy { ExportManager(this, api, scope) }
     val models: ModelStore by lazy { ModelStore(api, scope) }
     /** The timeline's filmstrips and waveforms, cached in memory. */
     val media: MediaCache by lazy { MediaCache(api, scope) }
 
     /**
-     * Where new projects are made: "Concat" in the app's folder on shared
+     * Where new projects are made: "ClipCut" in the app's folder on shared
      * storage, which the phone's file manager shows, as the Slint app made
      * them; the private files folder on a phone without one.
      */
-    val projectsDir: File get() = File(getExternalFilesDir(null) ?: filesDir, "Concat").apply { mkdirs() }
+    val projectsDir: File get() = File(getExternalFilesDir(null) ?: filesDir, "ClipCut").apply { mkdirs() }
 
     /** Where picked files are copied: the engine reads paths, not content URIs. */
     val mediaDir: File get() = File(filesDir, "media").apply { mkdirs() }

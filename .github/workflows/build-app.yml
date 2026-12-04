@@ -1,13 +1,13 @@
 name: Build app
 
-# Builds Concat - the Slint window, `src/crates/concat` - for every
+# Builds ClipCut - the Slint window, `src/crates/clipcut` - for every
 # platform and architecture it ships on, each on a runner of that
 # architecture so nothing is cross-compiled, and uploads one artifact per
 # target:
 #
-#   macOS    arm64 (Apple silicon)   x86_64 (Intel)     -> Concat-*.dmg
-#   Linux    x86_64                  aarch64            -> Concat-*.deb, .rpm, .AppImage, .pkg.tar.zst
-#   Windows  x86_64                  (aarch64, #326)    -> Concat-*-setup.exe, .msi
+#   macOS    arm64 (Apple silicon)   x86_64 (Intel)     -> ClipCut-*.dmg
+#   Linux    x86_64                  aarch64            -> ClipCut-*.deb, .rpm, .AppImage, .pkg.tar.zst
+#   Windows  x86_64                  (aarch64, #326)    -> ClipCut-*-setup.exe, .msi
 #
 # Installers and binaries only: the program is not shipped as an archive
 # of a folder to unpack, so what a person downloads is what they run.
@@ -18,7 +18,7 @@ name: Build app
 # - The engine links FFmpeg and compiles whisper.cpp in, so a build needs the
 #   FFmpeg 7+ development libraries (headers and import libraries), cmake, a
 #   C++ toolchain and libclang for bindgen.
-# - FFmpeg is LGPL everywhere, with nothing GPL in it: Concat encodes H.264,
+# - FFmpeg is LGPL everywhere, with nothing GPL in it: ClipCut encodes H.264,
 #   HEVC and AAC on the platform's own encoders. On macOS it is built here
 #   from source (src/scripts/ffmpeg-macos.sh) against Homebrew's BSD-licensed
 #   VP9, AV1 and Opus libraries, and travels with the app: the dylibs are
@@ -171,7 +171,7 @@ jobs:
             wix: x64
             ggml: variants
           # No Windows on ARM until its program starts: v0.2.7-rc.4's
-          # concat.exe died with an access violation on `--version` (#326).
+          # clipcut.exe died with an access violation on `--version` (#326).
           # Its row was platform windows, arch aarch64, os windows-11-arm,
           # target aarch64-pc-windows-msvc, ffmpeg winarm64, ort
           # win-arm64, llvm woa64, vc and inno and wix arm64.
@@ -449,9 +449,9 @@ jobs:
           "$dir\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
 
       # ONNX Runtime on Windows: Microsoft's shared build, linked
-      # dynamically, and onnxruntime.dll shipped beside concat.exe.
+      # dynamically, and onnxruntime.dll shipped beside clipcut.exe.
       #
-      # Left to itself ort-sys links pyke's static build into concat.exe,
+      # Left to itself ort-sys links pyke's static build into clipcut.exe,
       # and that build is compiled for Haswell from end to end: BMI2
       # shifts in ordinary code, run at start-up, so 0.2.5 and 0.2.6 died
       # with STATUS_ILLEGAL_INSTRUCTION on every CPU before 2013 (#313).
@@ -1170,7 +1170,7 @@ jobs:
           }
           # The installer, from that folder: Inno Setup, which the x64
           # image carries and the ARM image is given. See
-          # assets/windows/concat.iss.
+          # assets/windows/clipcut.iss.
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
             Write-Host "Installing Inno Setup"
@@ -1183,7 +1183,7 @@ jobs:
           if (-not (Test-Path "stage\$name-setup.exe")) { throw "stage\$name-setup.exe is not there" }
           Sign "stage\$name-setup.exe"
           # And the .msi, with WiX, for the machines an administrator
-          # deploys to. See assets/windows/concat.wxs.
+          # deploys to. See assets/windows/clipcut.wxs.
           dotnet tool install --global wix --version $env:WIX_VERSION | Out-Null
           # No .wixpdb: everything in stage/ is published, and a debug
           # database for the installer is nothing a release should carry.

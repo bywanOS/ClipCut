@@ -68,7 +68,7 @@ $meanings = @{
 # Application Error event (1000) names the faulting module, its version
 # and the offset into it, which is the one thing an exit code cannot say.
 # It covers a crash before main as well as after, where the app's own
-# handler (concat-host's crash.rs) is not installed yet. Windows writes the
+# handler (clipcut-host's crash.rs) is not installed yet. Windows writes the
 # event a moment after the process is gone, so it is waited for briefly.
 function Show-Crash($file, $since) {
   $exe = [IO.Path]::GetFileName($file)
@@ -85,7 +85,7 @@ function Show-Crash($file, $since) {
   Write-Host "  (Windows recorded no Application Error event for $exe)"
 }
 
-# The log Concat wrote for a run that started at $since, whole: the 60
+# The log ClipCut wrote for a run that started at $since, whole: the 60
 # lines of output a failure shows end at the failure, and the reason for
 # it can be far above (#824 - the first device loss came before the
 # export's first line).
@@ -225,7 +225,7 @@ if (-not $exportFailed) {
 # the debug layer, hardware coding and logging making no difference; these
 # say whether that holds, and what the unoptimised shaders cost. A plain
 # frame is drawn by the CPU in WARP's place, being faster
-# (cpu_draws_instead in concat-export); CONCAT_WARP_DRAWS=all keeps every
+# (cpu_draws_instead in clipcut-export); CONCAT_WARP_DRAWS=all keeps every
 # frame on WARP, as the lines that look for the shader need, and as the
 # line to measure the CPU's frames against.
 # Only "every frame on WARP" fails the step, as the first run above does:

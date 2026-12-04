@@ -49,7 +49,7 @@ import androidx.lifecycle.viewModelScope
 import app.clipcut.editor.concat
 import app.clipcut.editor.ui.Palette
 import app.clipcut.editor.ui.components.ToolPanel
-import app.clipcut.editor.ui.theme.ConcatColors
+import app.clipcut.editor.ui.theme.ClipCutColors
 import java.io.File
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -194,7 +194,7 @@ fun VoiceoverSheet(voiceover: VoiceoverViewModel, editor: EditorViewModel, onDis
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            ui.error?.let { Text(it, color = ConcatColors.warn, fontSize = 12.sp) }
+            ui.error?.let { Text(it, color = ClipCutColors.warn, fontSize = 12.sp) }
             when (val state = ui.state) {
                 VoiceoverState.Idle -> {
                     SectionLabel("Records from the microphone and lands at the playhead.")

@@ -25,13 +25,13 @@ import app.clipcut.editor.R
 import app.clipcut.editor.api.ClipKind
 
 /*
- * Concat's identity on the phone: the desktop's dark theme
- * (src/crates/concat/ui/theme/dark.slint) as Compose tokens. One accent,
+ * ClipCut's identity on the phone: the desktop's dark theme
+ * (src/crates/clipcut/ui/theme/dark.slint) as Compose tokens. One accent,
  * lime, for every primary action, the selection and the playhead.
  */
 
 /** Surfaces, text, accent and status: dark.slint's values. */
-object ConcatColors {
+object ClipCutColors {
     val page = Color(0xFF0E0E10)
     val launchPanel = Color(0xFF161619)
     val launchRaised = Color(0xFF1E1E22)
@@ -98,7 +98,7 @@ val Inter = FontFamily(
 )
 
 /** The type scale. Timecode uses tabular figures so it does not jitter. */
-object ConcatType {
+object ClipCutType {
     val display = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 28.sp, letterSpacing = (-0.4).sp)
     val title = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
     val heading = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
@@ -158,17 +158,17 @@ object Motion {
 
 private val typography = Typography().let { base ->
     Typography(
-        displaySmall = ConcatType.display,
-        headlineSmall = ConcatType.title.copy(fontSize = 20.sp),
-        titleLarge = ConcatType.title,
-        titleMedium = ConcatType.heading,
-        titleSmall = ConcatType.label.copy(fontSize = 13.sp),
-        bodyLarge = ConcatType.body.copy(fontSize = 15.sp),
-        bodyMedium = ConcatType.body,
-        bodySmall = ConcatType.label,
-        labelLarge = ConcatType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-        labelMedium = ConcatType.label,
-        labelSmall = ConcatType.caption,
+        displaySmall = ClipCutType.display,
+        headlineSmall = ClipCutType.title.copy(fontSize = 20.sp),
+        titleLarge = ClipCutType.title,
+        titleMedium = ClipCutType.heading,
+        titleSmall = ClipCutType.label.copy(fontSize = 13.sp),
+        bodyLarge = ClipCutType.body.copy(fontSize = 15.sp),
+        bodyMedium = ClipCutType.body,
+        bodySmall = ClipCutType.label,
+        labelLarge = ClipCutType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+        labelMedium = ClipCutType.label,
+        labelSmall = ClipCutType.caption,
         displayLarge = base.displayLarge.copy(fontFamily = Inter),
         displayMedium = base.displayMedium.copy(fontFamily = Inter),
         headlineLarge = base.headlineLarge.copy(fontFamily = Inter),
@@ -185,32 +185,32 @@ private val shapes = Shapes(
 )
 
 @Composable
-fun ConcatTheme(content: @Composable () -> Unit) {
+fun ClipCutTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = darkColorScheme(
-            primary = ConcatColors.accent,
-            onPrimary = ConcatColors.onAccent,
-            primaryContainer = ConcatColors.accentSoft,
-            onPrimaryContainer = ConcatColors.accent,
-            secondary = ConcatColors.accent,
-            onSecondary = ConcatColors.onAccent,
-            secondaryContainer = ConcatColors.raised,
-            onSecondaryContainer = ConcatColors.fg,
-            tertiary = ConcatColors.accent,
-            background = ConcatColors.page,
-            onBackground = ConcatColors.fg,
-            surface = ConcatColors.launchPanel,
-            onSurface = ConcatColors.fg,
-            surfaceVariant = ConcatColors.raised,
-            onSurfaceVariant = ConcatColors.fgMuted,
-            surfaceContainerLowest = ConcatColors.page,
-            surfaceContainerLow = ConcatColors.launchPanel,
-            surfaceContainer = ConcatColors.panel,
-            surfaceContainerHigh = ConcatColors.launchRaised,
-            surfaceContainerHighest = ConcatColors.raised,
-            outline = ConcatColors.lineStrong,
-            outlineVariant = ConcatColors.line,
-            error = ConcatColors.danger,
+            primary = ClipCutColors.accent,
+            onPrimary = ClipCutColors.onAccent,
+            primaryContainer = ClipCutColors.accentSoft,
+            onPrimaryContainer = ClipCutColors.accent,
+            secondary = ClipCutColors.accent,
+            onSecondary = ClipCutColors.onAccent,
+            secondaryContainer = ClipCutColors.raised,
+            onSecondaryContainer = ClipCutColors.fg,
+            tertiary = ClipCutColors.accent,
+            background = ClipCutColors.page,
+            onBackground = ClipCutColors.fg,
+            surface = ClipCutColors.launchPanel,
+            onSurface = ClipCutColors.fg,
+            surfaceVariant = ClipCutColors.raised,
+            onSurfaceVariant = ClipCutColors.fgMuted,
+            surfaceContainerLowest = ClipCutColors.page,
+            surfaceContainerLow = ClipCutColors.launchPanel,
+            surfaceContainer = ClipCutColors.panel,
+            surfaceContainerHigh = ClipCutColors.launchRaised,
+            surfaceContainerHighest = ClipCutColors.raised,
+            outline = ClipCutColors.lineStrong,
+            outlineVariant = ClipCutColors.line,
+            error = ClipCutColors.danger,
         ),
         typography = typography,
         shapes = shapes,

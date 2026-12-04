@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
-//! The Concat API on a socket, for a caller that is another process: a
+//! The ClipCut API on a socket, for a caller that is another process: a
 //! script, an editor plugin, a service on the same machine.
 //!
 //! One [`Hub`] owns the one [`Api`] on a thread of its own and serialises
@@ -113,7 +113,7 @@ pub struct Config {
     /// user's home ([`home_root`]); to write anywhere, name `/`.
     pub roots: Vec<PathBuf>,
     /// Where to list the JSON-RPC address and the token while the server
-    /// runs, for a program on this machine to find it - `concat --mcp`,
+    /// runs, for a program on this machine to find it - `clipcut --mcp`,
     /// started by an agent. See [`discovery`]; removed when the server
     /// stops. `None` lists nothing.
     pub discovery: Option<PathBuf>,

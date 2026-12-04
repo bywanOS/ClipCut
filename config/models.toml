@@ -24,7 +24,7 @@ default = "small"
 [face]
 # Model YuNet ONNX dari Klipku — perlu di-download sekali kalau belum ada.
 # URL: https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
-# Simpan di folder yang sama dengan model Whisper, atau di folder models Concat.
+# Simpan di folder yang sama dengan model Whisper, atau di folder models ClipCut.
 yolonet_model = "C:\\Users\\Pongo\\AppData\\Roaming\\Klipku\\models\\face_detection_yunet_2023mar.onnx"
 input_width = 320
 input_height = 320

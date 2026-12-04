@@ -54,7 +54,7 @@ class ExportService : Service() {
                 exports.state.collect { state ->
                     when (state) {
                         is ExportState.Running -> notify(progress(state.title, state.stage, state.fraction))
-                        is ExportState.Done -> end(finished(state.title, state.note ?: "Saved to Movies/Concat"))
+                        is ExportState.Done -> end(finished(state.title, state.note ?: "Saved to Movies/ClipCut"))
                         is ExportState.Failed -> end(finished(state.title, if (state.cancelled) "Cancelled" else state.message))
                         ExportState.Idle -> end(null)
                     }

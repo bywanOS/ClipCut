@@ -2,7 +2,7 @@
 name = "concat-clip"
 version = "0.1.0"
 edition = "2021"
-description = "Auto-cut Klipku untuk fork Concat: download segmen yt-dlp + Smart POV YuNet + subtitle Whisper"
+description = "Auto-cut Klipku untuk fork ClipCut: download segmen yt-dlp + Smart POV YuNet + subtitle Whisper"
 license = "AGPL-3.0-or-later"
 
 [dependencies]

@@ -37,8 +37,8 @@ import app.clipcut.editor.api.Clip
 import app.clipcut.editor.api.ClipBounds
 import app.clipcut.editor.api.ClipKind
 import app.clipcut.editor.api.ProjectView
-import app.clipcut.editor.ui.icons.ConcatIcons
-import app.clipcut.editor.ui.theme.ConcatColors
+import app.clipcut.editor.ui.icons.ClipCutIcons
+import app.clipcut.editor.ui.theme.ClipCutColors
 import app.clipcut.editor.ui.theme.Motion
 import kotlin.math.PI
 import kotlin.math.abs
@@ -164,7 +164,7 @@ fun PreviewOverlay(
     val select by rememberUpdatedState(onSelect)
     val commit by rememberUpdatedState(onCommit)
     val editText by rememberUpdatedState(onEditText)
-    val rotateGlyph = rememberVectorPainter(ConcatIcons.Rotate)
+    val rotateGlyph = rememberVectorPainter(ClipCutIcons.Rotate)
     val appear = remember { Animatable(0f) }
     LaunchedEffect(selected) {
         appear.snapTo(0f)
@@ -320,8 +320,8 @@ fun PreviewOverlay(
                 Size(frame.width - insetX * 2, frame.height - insetY * 2),
                 style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))),
             )
-            if (guides.first) drawLine(ConcatColors.accent, Offset(frame.width / 2, 0f), Offset(frame.width / 2, frame.height), 1.5.dp.toPx())
-            if (guides.second) drawLine(ConcatColors.accent, Offset(0f, frame.height / 2), Offset(frame.width, frame.height / 2), 1.5.dp.toPx())
+            if (guides.first) drawLine(ClipCutColors.accent, Offset(frame.width / 2, 0f), Offset(frame.width / 2, frame.height), 1.5.dp.toPx())
+            if (guides.second) drawLine(ClipCutColors.accent, Offset(0f, frame.height / 2), Offset(frame.width, frame.height / 2), 1.5.dp.toPx())
         }
         val clip = view.clip(selected)?.takeIf { it.placeable && position >= it.start && position < it.end } ?: return@Canvas
         val placement = live?.takeIf { it.first == clip.id }?.second ?: Placement.of(clip)
@@ -345,11 +345,11 @@ fun PreviewOverlay(
         val handle = corners[2]
         val r = 12.dp.toPx()
         drawCircle(Color.Black.copy(alpha = 0.3f * alpha), r + 1.dp.toPx(), handle)
-        drawCircle(ConcatColors.accent.copy(alpha = alpha), r, handle)
+        drawCircle(ClipCutColors.accent.copy(alpha = alpha), r, handle)
         val g = 14.dp.toPx()
         translate(handle.x - g / 2, handle.y - g / 2) {
             rotate(box.degrees, Offset(g / 2, g / 2)) {
-                with(rotateGlyph) { draw(Size(g, g), alpha = alpha, colorFilter = ColorFilter.tint(ConcatColors.onAccent)) }
+                with(rotateGlyph) { draw(Size(g, g), alpha = alpha, colorFilter = ColorFilter.tint(ClipCutColors.onAccent)) }
             }
         }
     }

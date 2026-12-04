@@ -26,8 +26,8 @@ import app.clipcut.editor.ui.components.AccentButton
 import app.clipcut.editor.ui.components.GhostButton
 import app.clipcut.editor.ui.components.PanelLabel
 import app.clipcut.editor.ui.components.ToolPanel
-import app.clipcut.editor.ui.icons.ConcatIcons
-import app.clipcut.editor.ui.theme.ConcatColors
+import app.clipcut.editor.ui.icons.ClipCutIcons
+import app.clipcut.editor.ui.theme.ClipCutColors
 import app.clipcut.editor.ui.theme.Radii
 import app.clipcut.editor.ui.theme.Spacing
 
@@ -48,7 +48,7 @@ fun CoverPanel(
     ToolPanel("Cover", onClose = onClose, onConfirm = onClose) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(72.dp).clip(RoundedCornerShape(Radii.sm)).background(ConcatColors.raised),
+                Modifier.size(72.dp).clip(RoundedCornerShape(Radii.sm)).background(ClipCutColors.raised),
                 contentAlignment = Alignment.Center,
             ) {
                 val image = remember(cover) { cover?.asImageBitmap() }
@@ -59,10 +59,10 @@ fun CoverPanel(
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 PanelLabel(if (named) "Shown on the project's card." else "A frame early in the edit, until you choose one.")
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    AccentButton("This frame", onFrame, icon = ConcatIcons.Frame)
-                    GhostButton("From photos", onPicture, icon = ConcatIcons.Image)
+                    AccentButton("This frame", onFrame, icon = ClipCutIcons.Frame)
+                    GhostButton("From photos", onPicture, icon = ClipCutIcons.Image)
                 }
-                if (named) GhostButton("Use the edit's", onReset, icon = ConcatIcons.Reset)
+                if (named) GhostButton("Use the edit's", onReset, icon = ClipCutIcons.Reset)
             }
         }
     }

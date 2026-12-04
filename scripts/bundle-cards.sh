@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Jareer Abdullah
 #
-# Copies the effect cards a run of Concat drew on a real GPU into
-# src/crates/concat/cards/, one <package id>.jpg each, which the binary
+# Copies the effect cards a run of ClipCut drew on a real GPU into
+# src/crates/clipcut/cards/, one <package id>.jpg each, which the binary
 # carries: what a shelf shows until a machine has drawn its own (#416).
 #
 # Run the app once on the build being bundled, let the Effects, Filters

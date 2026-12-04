@@ -10,9 +10,9 @@
 #   scripts/gpu-check.sh [clip]
 #
 # It runs, in order, and stops at nothing - every check is reported:
-#   1. the compositor's tests, GPU required (concat-render);
+#   1. the compositor's tests, GPU required (clipcut-render);
 #   2. every built-in effect drawn at 4K within its budget, the timings shown;
-#   3. the worker runtime: crash, hang, fail and cancel (concat-worker);
+#   3. the worker runtime: crash, hang, fail and cancel (clipcut-worker);
 #   4. an export from the app's own Export sheet (--smoke-export);
 #   5. the same export with the first worker made to crash, which must
 #      finish on the CPU in a second worker while the editor stays up.

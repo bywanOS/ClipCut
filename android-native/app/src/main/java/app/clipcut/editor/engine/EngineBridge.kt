@@ -77,11 +77,11 @@ object EngineFactory {
             val native = Class.forName("app.clipcut.editor.engine.NativeEngineBridge")
             return native.getConstructor(Context::class.java).newInstance(context) as EngineBridge
         } catch (error: ClassNotFoundException) {
-            if (!BuildConfig.DEBUG) throw EngineUnavailable("This build of Concat was made without its engine.", error)
+            if (!BuildConfig.DEBUG) throw EngineUnavailable("This build of ClipCut was made without its engine.", error)
             Log.i(TAG, "built without the engine's bindings: the in-memory engine stands in")
         } catch (error: Throwable) {
             val cause = (error as? java.lang.reflect.InvocationTargetException)?.targetException ?: error
-            if (!BuildConfig.DEBUG) throw EngineUnavailable("Concat's engine would not start: ${cause.message ?: cause.javaClass.simpleName}", cause)
+            if (!BuildConfig.DEBUG) throw EngineUnavailable("ClipCut's engine would not start: ${cause.message ?: cause.javaClass.simpleName}", cause)
             // A library that will not load (wrong ABI, a missing .so) is the
             // fake engine in a debug build, not a dead app.
             Log.e(TAG, "the native engine would not start; the in-memory engine stands in", cause)

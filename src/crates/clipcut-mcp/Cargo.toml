@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Concat for AI agents: an MCP server over stdio whose tools are the Concat API's methods, with schemas generated from its request types."
+description = "ClipCut for AI agents: an MCP server over stdio whose tools are the ClipCut API's methods, with schemas generated from its request types."
 
 [dependencies]
 # The one source of editing semantics. `schema` gives each request and each
