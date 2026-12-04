@@ -2062,7 +2062,7 @@ impl Studio {
         {
             use crate::panes::sounds::ClipCutState;
             let page = app.global::<crate::ui::Sounds>();
-            page.set_clipcut_state(match self.sounds.concat {
+            page.set_clipcut_state(match self.sounds.clipcut {
                 ClipCutState::Idle => 0,
                 ClipCutState::Loading => 1,
                 ClipCutState::Ready => 2,

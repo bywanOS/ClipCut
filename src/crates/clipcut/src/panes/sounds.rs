@@ -129,7 +129,7 @@ impl SoundsPane {
         let catalogue = sounds::cached_catalogue(dirs);
         SoundsPane {
             library: Library::open(dirs),
-            concat: if catalogue.is_some() {
+            clipcut: if catalogue.is_some() {
                 ClipCutState::Ready
             } else {
                 ClipCutState::Idle
