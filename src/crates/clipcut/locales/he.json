@@ -52,7 +52,6 @@
   "autoClip.timeNeedsToBeMmSs": "Times are \"mm:ss\" or \"hh:mm:ss\".",
   "autoClip.title": "Auto Clip",
   "autoClip.trackingFaces": "Tracking faces…",
-  "autoClip.transcribing": "Transcribing the audio…",
   "autoClip.transcribingGemini": "Transcribing the audio with Gemini...",
   "autoClip.transcribingWhisper": "Transcribing the audio with Whisper...",
   "autoClip.transcriptionEngine": "Transcription",

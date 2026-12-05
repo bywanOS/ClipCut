@@ -52,7 +52,6 @@
   "autoClip.timeNeedsToBeMmSs": "Waktu ditulis \"mm:ss\" atau \"hh:mm:ss\".",
   "autoClip.title": "Auto Clip",
   "autoClip.trackingFaces": "Melacak wajah…",
-  "autoClip.transcribing": "Mentranskripsi audio…",
   "autoClip.transcribingGemini": "Mentranskripsi audio dengan Gemini...",
   "autoClip.transcribingWhisper": "Mentranskripsi audio dengan Whisper...",
   "autoClip.transcriptionEngine": "Transkripsi",

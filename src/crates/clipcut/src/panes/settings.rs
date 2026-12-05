@@ -1469,7 +1469,10 @@ impl SettingsPane {
             auto_clip_ffmpeg_present: on_path("ffmpeg"),
             auto_clip_ffprobe_present: on_path("ffprobe"),
             auto_clip_ytdlp_present: on_path("yt-dlp"),
-            auto_clip_transcription_engine: if prefs.auto_clip_transcription_engine.as_deref()
+            auto_clip_transcription_engine: if studio
+                .prefs
+                .auto_clip_transcription_engine
+                .as_deref()
                 == Some("gemini")
             {
                 1

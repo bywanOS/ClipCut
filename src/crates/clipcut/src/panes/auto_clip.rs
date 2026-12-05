@@ -110,14 +110,6 @@ pub struct ClipDone {
     pub keyframes: usize,
     /// How many caption segments the transcription produced.
     pub captions: usize,
-    pub source_kind: i32,
-    pub local_path: String,
-    pub transcription_engine: i32,
-    pub result_clips: Vec<concat_clip::moments::Moment>,
-    pub segment_path: String,
-    pub crop_keyframes: Vec<concat_clip::face::CropKeyframe>,
-    pub selected_clip: i32,
-    pub preview_path: String,
     /// Video segmen yang diproses (untuk pratinjau).
     pub segment: PathBuf,
     /// Momen/klip yang dibuat.
@@ -170,6 +162,22 @@ pub struct AutoClipPane {
     pub keyframes: usize,
     /// How many caption segments the transcription produced, once done.
     pub captions: usize,
+    /// Which source the user picked: 0 for a YouTube URL, 1 for a local file.
+    pub source_kind: i32,
+    /// The local file the user picked, when `source_kind` is 1.
+    pub local_path: String,
+    /// Which transcription engine the user picked: 0 for Whisper, 1 for Gemini.
+    pub transcription_engine: i32,
+    /// The clips the finished job produced, for the preview list.
+    pub result_clips: Vec<concat_clip::moments::Moment>,
+    /// The processed segment file, for previewing the selected clip.
+    pub segment_path: String,
+    /// Face-tracking crop keyframes for the 9:16 preview.
+    pub crop_keyframes: Vec<concat_clip::face::CropKeyframe>,
+    /// Which result clip is selected for preview.
+    pub selected_clip: i32,
+    /// The rendered preview image file for the selected clip.
+    pub preview_path: String,
 }
 
 impl Default for AutoClipPane {
@@ -198,6 +206,14 @@ impl Default for AutoClipPane {
             moments: 0,
             keyframes: 0,
             captions: 0,
+            source_kind: 0,
+            local_path: String::new(),
+            transcription_engine: 0,
+            result_clips: Vec::new(),
+            segment_path: String::new(),
+            crop_keyframes: Vec::new(),
+            selected_clip: 0,
+            preview_path: String::new(),
         }
     }
 }
