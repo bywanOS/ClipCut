@@ -306,12 +306,12 @@ impl AutoClipPane {
             };
             Some(end_seconds)
         };
-        if let Some(end_seconds) = end_seconds {
-            if end_seconds <= start_seconds {
-                self.phase = AutoClipPhase::Failed;
-                self.message = t("autoClip.endMustBeAfterStart");
-                return;
-            }
+        if let Some(end_seconds) = end_seconds
+            && end_seconds <= start_seconds
+        {
+            self.phase = AutoClipPhase::Failed;
+            self.message = t("autoClip.endMustBeAfterStart");
+            return;
         }
         if !(0.0..=1.0).contains(&self.alpha) {
             self.phase = AutoClipPhase::Failed;
