@@ -357,6 +357,8 @@ impl AutoClipPane {
         let end = self.end.trim().to_owned();
         let channel_name =
             (!self.channel_name.trim().is_empty()).then(|| self.channel_name.trim().to_owned());
+        let resolution_index = self.resolution_index;
+        let cookies_from_browser = self.cookies_from_browser;
         self.phase = AutoClipPhase::Running;
         self.stage = stage_label("download");
         self.fraction = 0.0;
@@ -379,10 +381,10 @@ impl AutoClipPane {
                     channel_name,
                     concat_clip::download::DownloadOptions {
                         max_height: RESOLUTION_HEIGHTS
-                            .get(self.resolution_index.max(0) as usize)
+                            .get(resolution_index.max(0) as usize)
                             .copied()
                             .flatten(),
-                        cookies_from_browser: self.cookies_from_browser,
+                        cookies_from_browser,
                     },
                 )
             },
