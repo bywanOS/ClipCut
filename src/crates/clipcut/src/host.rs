@@ -27,7 +27,10 @@ use clipcut_host::preview::Monitor;
 use clipcut_host::{AppDirs, media};
 use clipcut_speech::{Speech, Transcriber};
 
+use slint::ComponentHandle;
+
 use crate::gpu::Gpu;
+use crate::panes::Msg;
 use crate::studio::{Models, Studio};
 use crate::ui::{App, AutoClipWindow, I18n, SettingsWindow, Theme};
 
@@ -151,8 +154,16 @@ pub fn secondary_windows() -> (Option<SettingsWindow>, Option<AutoClipWindow>) {
     let mut windows = (None, None);
     Shell::with(|shell, _app| {
         windows = (
-            shell.settings_window.borrow().clone(),
-            shell.auto_clip_window.borrow().clone(),
+            shell
+                .settings_window
+                .borrow()
+                .as_ref()
+                .map(|window| window.clone_strong()),
+            shell
+                .auto_clip_window
+                .borrow()
+                .as_ref()
+                .map(|window| window.clone_strong()),
         );
     });
     windows
@@ -205,6 +216,18 @@ impl Shell {
         {
             body(&shell, app);
         }
+    }
+
+    /// Routes a pane message through the studio and republishes, the
+    /// same path the callback handler macro takes for Slint callbacks.
+    /// The secondary windows' close-requested handlers are not Slint
+    /// callbacks, so they dispatch their `Close` message through here.
+    pub fn dispatch(&self, app: &App, msg: Msg) {
+        let mut state = self.studio.borrow_mut();
+        state.handle(msg);
+        state.refresh_art();
+        drop(state);
+        self.studio.borrow().publish(app, &self.models);
     }
 }
 

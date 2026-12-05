@@ -712,8 +712,8 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         app: app.as_weak(),
         studio: RefCell::new(studio),
         models: Models::new(),
-        settings_window: RefCell::new(Some(settings_window.clone())),
-        auto_clip_window: RefCell::new(Some(auto_clip_window.clone())),
+        settings_window: RefCell::new(Some(settings_window.clone_strong())),
+        auto_clip_window: RefCell::new(Some(auto_clip_window.clone_strong())),
     });
     Shell::install(shell.clone());
 
@@ -2381,7 +2381,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 app.global::<Theme>().set_ui_scale(index);
                 platform::set_ui_scale(percent);
                 platform::apply_ui_scale(app.window());
-                crate::host::sync_window_globals(app);
+                crate::host::sync_window_globals(&app);
                 if let (Some(settings), Some(auto_clip)) = crate::host::secondary_windows() {
                     platform::apply_ui_scale(settings.window());
                     platform::apply_ui_scale(auto_clip.window());
@@ -2656,7 +2656,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             SettingsMsg::AutoClipTranscriptionEngineChanged(index),
         ));
     }));
-    app.on_update_tools(on_window!(|state| {
+    settings_window.on_update_tools(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::AutoClipUpdateTools));
     }));
 
@@ -3267,13 +3267,13 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
 
     settings_window.window().on_close_requested(|| {
         Shell::with(|shell, app| {
-            shell.dispatch(app, Msg::Settings(SettingsMsg::Close));
+            shell.dispatch(&app, Msg::Settings(SettingsMsg::Close));
         });
         slint::CloseRequestResponse::KeepWindowShown
     });
     auto_clip_window.window().on_close_requested(|| {
         Shell::with(|shell, app| {
-            shell.dispatch(app, Msg::AutoClip(AutoClipMsg::Close));
+            shell.dispatch(&app, Msg::AutoClip(AutoClipMsg::Close));
         });
         slint::CloseRequestResponse::KeepWindowShown
     });
