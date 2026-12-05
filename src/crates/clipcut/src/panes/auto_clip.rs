@@ -478,8 +478,6 @@ impl AutoClipPane {
         } else {
             std::path::PathBuf::from(self.save_dir.trim()).join("segment.mp4")
         };
-        let srt_path = output.with_extension("srt");
-        let moments_path = output.with_extension("moments.json");
         let is_pov = self.is_pov;
         let alpha = self.alpha;
         let start = self.start.trim().to_owned();
@@ -511,8 +509,6 @@ impl AutoClipPane {
                     start,
                     end,
                     output,
-                    srt_path,
-                    moments_path,
                     dirs,
                     transcriber,
                     is_pov,
@@ -607,8 +603,6 @@ fn run_clip(
     start: String,
     end: String,
     output: PathBuf,
-    srt_path: PathBuf,
-    moments_path: PathBuf,
     dirs: clipcut_host::AppDirs,
     transcriber: std::sync::Arc<clipcut_speech::Transcriber>,
     is_pov: bool,
