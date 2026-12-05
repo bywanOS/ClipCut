@@ -10,7 +10,7 @@
 //! yang tersedia.
 
 use std::io::{BufRead, BufReader, Read};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 /// Filter format yt-dlp untuk klien web: video+audio terbaik, mp4 diutamakan.
@@ -311,6 +311,139 @@ fn download_with_client(
     }
 
     Err("yt-dlp gagal mengunduh.".to_string())
+}
+
+/// Hasil pembaruan yt-dlp: versi sebelum dan sesudah.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct YtDlpUpdate {
+    pub before: String,
+    pub after: String,
+}
+
+/// Versi yt-dlp yang terpasang (`yt-dlp --version`).
+pub fn yt_dlp_version() -> Result<String, String> {
+    let output = std::process::Command::new("yt-dlp")
+        .arg("--version")
+        .output()
+        .map_err(|e| format!("yt-dlp tidak bisa dijalankan: {e}"))?;
+    if !output.status.success() {
+        return Err("yt-dlp --version gagal".to_string());
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+/// Perbarui yt-dlp ke rilis terbaru. Aplikasi menyelesaikan yt-dlp dari
+/// PATH (tidak ada folder tools sendiri), jadi pembaruan memakai
+/// self-update bawaan yt-dlp (`yt-dlp -U`), cara yang sama dengan
+/// unduhan rilis resmi. Instalasi dari package manager akan menolak
+/// dengan pesan yt-dlp sendiri, yang diteruskan apa adanya.
+pub fn update_yt_dlp() -> Result<YtDlpUpdate, String> {
+    let before = yt_dlp_version()?;
+    let output = std::process::Command::new("yt-dlp")
+        .arg("-U")
+        .output()
+        .map_err(|e| format!("yt-dlp tidak bisa dijalankan: {e}"))?;
+    if !output.status.success() {
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let detail = stderr
+            .lines()
+            .chain(stdout.lines())
+            .map(str::trim)
+            .find(|line| !line.is_empty())
+            .unwrap_or("yt-dlp -U gagal")
+            .to_string();
+        return Err(detail);
+    }
+    let after = yt_dlp_version().unwrap_or_else(|_| before.clone());
+    Ok(YtDlpUpdate { before, after })
+}
+
+/// Siapkan segmen dari berkas video lokal: salin ke folder simpan, atau
+/// potong bagian start..end dengan ffmpeg bila rentang diisi. Hasilnya
+/// segmen yang sama seperti hasil unduhan, jadi tahap berikutnya
+/// (transkripsi, momen, face tracking, project) tidak berubah.
+pub fn prepare_local_segment(
+    input: &Path,
+    save_dir: &Path,
+    start: Option<f64>,
+    end: Option<f64>,
+) -> Result<PathBuf, String> {
+    if !input.is_file() {
+        return Err(format!("berkas video tidak ditemukan: {}", input.display()));
+    }
+    std::fs::create_dir_all(save_dir)
+        .map_err(|e| format!("folder simpan tidak bisa dibuat: {e}"))?;
+    let stem = input
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("video");
+    let extension = input
+        .extension()
+        .and_then(|s| s.to_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("mp4");
+    let out = save_dir.join(format!("{stem}-segment.{extension}"));
+    if out == input {
+        return Ok(out);
+    }
+    match (start, end) {
+        (None, None) => {
+            std::fs::copy(input, &out)
+                .map_err(|e| format!("berkas video tidak bisa disalin: {e}"))?;
+        }
+        (start, end) => {
+            trim_local_segment(input, &out, start, end)?;
+        }
+    }
+    Ok(out)
+}
+
+/// Potong berkas lokal dengan ffmpeg. Coba stream-copy dulu (cepat,
+/// tanpa kehilangan kualitas); bila container/codec menolak, encode
+/// ulang H.264/AAC.
+fn trim_local_segment(
+    input: &Path,
+    out: &Path,
+    start: Option<f64>,
+    end: Option<f64>,
+) -> Result<(), String> {
+    let run = |codec: &[&str]| -> Result<std::process::Output, String> {
+        let mut command = std::process::Command::new("ffmpeg");
+        command.args(["-y", "-v", "error"]);
+        if let Some(start) = start {
+            command.arg("-ss").arg(format!("{:.3}", start.max(0.0)));
+        }
+        command.arg("-i").arg(input);
+        if let Some(end) = end {
+            let duration = match start {
+                Some(start) => (end - start).max(0.1),
+                None => end.max(0.1),
+            };
+            command.arg("-t").arg(format!("{duration:.3}"));
+        }
+        command.args(codec).arg(out);
+        command
+            .output()
+            .map_err(|e| format!("ffmpeg tidak bisa dijalankan: {e}"))
+    };
+    let copied = run(&["-c", "copy"])?;
+    if copied.status.success() && out.is_file() {
+        return Ok(());
+    }
+    let encoded = run(&[
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-c:a", "aac",
+    ])?;
+    if encoded.status.success() && out.is_file() {
+        return Ok(());
+    }
+    let stderr = String::from_utf8_lossy(&encoded.stderr);
+    let detail = stderr
+        .lines()
+        .last()
+        .unwrap_or("ffmpeg gagal memotong video");
+    Err(format!("video lokal gagal dipotong: {detail}"))
 }
 
 #[cfg(test)]

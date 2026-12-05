@@ -360,6 +360,9 @@ pub struct Preferences {
     /// absent is no key in Settings, and the environment variable is tried
     /// then. The key is never logged.
     pub gemini_api_key: Option<String>,
+    /// Mesin transkripsi Auto Clip bawaan: "whisper" atau "gemini".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_clip_transcription_engine: Option<String>,
     /// The Groq API key, for a cloud transcriber that may come later;
     /// nothing reads it yet.
     pub groq_api_key: Option<String>,

@@ -160,6 +160,9 @@ export struct SettingsData {
     auto-clip-ffprobe-present: bool,
     /// Whether yt-dlp is on the search path.
     auto-clip-ytdlp-present: bool,
+    auto-clip-transcription-engine: int,
+    auto-clip-tools-updating: bool,
+    auto-clip-tools-message: string,
     /// Install is live: a release is listed and this build came from a
     /// package that can be put in place; and why not, when not
     can-install: bool,
@@ -764,6 +767,8 @@ export component SettingsDialog inherits Sheet {
     callback yunet-model-choose-file();
     /// The speech engine, by index: 0 is Kokoro, 1 is Gemini.
     callback tts-engine-changed(index: int);
+    callback transcription-engine-changed(index: int);
+    callback update-tools();
 
     /// `Theme.accent-names`, each in the chosen language, in the same order.
     /// A second list rather than a lookup on the first because the string
@@ -1965,6 +1970,20 @@ export component SettingsDialog inherits Sheet {
                     }
                 }
 
+            DialogSection {
+                title: I18n.t("settings.transcriptionEngine");
+                SegmentedControl {
+                    options: [I18n.t("settings.transcriptionWhisper"), I18n.t("settings.transcriptionGemini")];
+                    current: root.data.auto-clip-transcription-engine;
+                    changed(index) => { root.transcription-engine-changed(index); }
+                }
+                Text {
+                    text: I18n.t("settings.transcriptionEngineHint");
+                    color: Theme.fg-dim;
+                    font-size: Theme.fs;
+                    wrap: word-wrap;
+                }
+            }
                 DialogSection {
                     ruled: false;
                     title: I18n.t("settings.toolStatus");
@@ -1986,7 +2005,18 @@ export component SettingsDialog inherits Sheet {
                             text: "YuNet: " + (root.data.auto-clip-yunet-present ? I18n.t("settings.present") : I18n.t("settings.absent"));
                         }
                         Text {
-                            text: "Whisper: " + (root.data.auto-clip-whisper-present ? I18n.t("settings.present") : I18n.t("settings.absent"));
+                            text: root.data.auto-clip-tools-message;
+                    color: Theme.fg-dim;
+                    font-size: Theme.fs;
+                    wrap: word-wrap;
+                }
+                Button {
+                    label: I18n.t("settings.autoClipUpdateTools");
+                    enabled: !root.data.auto-clip-tools-updating;
+                    clicked => { root.update-tools(); }
+                }
+                Text {
+                    text: "Whisper: " + (root.data.auto-clip-whisper-present ? I18n.t("settings.present") : I18n.t("settings.absent"));
                         }
                     }
                 }

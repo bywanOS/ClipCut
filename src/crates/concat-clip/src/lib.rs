@@ -13,6 +13,7 @@
 pub mod download;
 pub mod face;
 pub mod moments;
+pub mod preview;
 pub mod project;
 pub mod transcribe;
 

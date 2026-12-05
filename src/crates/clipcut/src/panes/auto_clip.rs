@@ -22,7 +22,7 @@ use clipcut_doc::model::Color;
 use clipcut_speech::JobStage;
 use concat_clip::face::{DEFAULT_POV_ALPHA, TrackOptions};
 
-use crate::host::{on_ui, spawn_clip};
+use crate::host::{on_ui, spawn_clip, spawn_long};
 use crate::i18n::t;
 use crate::studio::Studio;
 use crate::ui::{AutoClipData, AutoClipPhase};
@@ -69,6 +69,19 @@ pub enum AutoClipMsg {
     PickSaveDir,
     ResolutionChanged(i32),
     CookiesChanged(bool),
+    /// Sumber: 0 URL YouTube, 1 berkas video lokal.
+    SourceChanged(i32),
+    LocalPathChanged(String),
+    PickLocalFile,
+    /// Mesin transkripsi: 0 Whisper lokal, 1 Gemini.
+    TranscriptionEngineChanged(i32),
+    /// Pilih klip hasil untuk pratinjau.
+    SelectClip(i32),
+    /// Frame pratinjau selesai diambil (None bila gagal: placeholder).
+    PreviewReady {
+        index: i32,
+        path: Option<PathBuf>,
+    },
     /// Start the job with the dialog's current fields.
     Start,
     /// Ask the running job to stop.
@@ -97,6 +110,20 @@ pub struct ClipDone {
     pub keyframes: usize,
     /// How many caption segments the transcription produced.
     pub captions: usize,
+    pub source_kind: i32,
+    pub local_path: String,
+    pub transcription_engine: i32,
+    pub result_clips: Vec<concat_clip::moments::Moment>,
+    pub segment_path: String,
+    pub crop_keyframes: Vec<concat_clip::face::CropKeyframe>,
+    pub selected_clip: i32,
+    pub preview_path: String,
+    /// Video segmen yang diproses (untuk pratinjau).
+    pub segment: PathBuf,
+    /// Momen/klip yang dibuat.
+    pub clips: Vec<concat_clip::moments::Moment>,
+    /// Keyframe crop face tracking untuk pratinjau 9:16.
+    pub crop_keyframes: Vec<concat_clip::face::CropKeyframe>,
 }
 
 /// The Auto Clip pane: the dialog's fields and the job's state.
@@ -181,6 +208,12 @@ impl AutoClipPane {
         match msg {
             AutoClipMsg::Open => {
                 self.open = true;
+                self.transcription_engine =
+                    if studio.prefs.auto_clip_transcription_engine.as_deref() == Some("gemini") {
+                        1
+                    } else {
+                        0
+                    };
                 self.phase = AutoClipPhase::Idle;
                 self.stage = String::new();
                 self.fraction = 0.0;
@@ -213,6 +246,37 @@ impl AutoClipPane {
             }
             AutoClipMsg::ResolutionChanged(index) => self.resolution_index = index,
             AutoClipMsg::CookiesChanged(enabled) => self.cookies_from_browser = enabled,
+            AutoClipMsg::SourceChanged(kind) => self.source_kind = kind.clamp(0, 1),
+            AutoClipMsg::LocalPathChanged(path) => self.local_path = path,
+            AutoClipMsg::PickLocalFile => {
+                let title = t("autoClip.pickLocalFile");
+                crate::host::after_dialog(
+                    move || {
+                        crate::platform::pick_files(
+                            &title,
+                            Some(("Video", &["mp4", "mov", "mkv", "webm", "avi", "m4v"])),
+                        )
+                        .and_then(|paths| paths.into_iter().next())
+                    },
+                    |studio, _, _, path| {
+                        studio.handle(crate::panes::Msg::AutoClip(AutoClipMsg::LocalPathChanged(
+                            path.to_string_lossy().into_owned(),
+                        )));
+                        studio.handle(crate::panes::Msg::AutoClip(AutoClipMsg::SourceChanged(1)));
+                    },
+                );
+            }
+            AutoClipMsg::TranscriptionEngineChanged(engine) => {
+                self.transcription_engine = engine.clamp(0, 1);
+            }
+            AutoClipMsg::SelectClip(index) => self.select_clip(index),
+            AutoClipMsg::PreviewReady { index, path } => {
+                if index == self.selected_clip {
+                    self.preview_path = path
+                        .map(|p| p.to_string_lossy().into_owned())
+                        .unwrap_or_default();
+                }
+            }
             AutoClipMsg::Start => self.begin(studio),
             AutoClipMsg::Cancel => {
                 studio.host.clipper.cancel();
@@ -234,6 +298,11 @@ impl AutoClipPane {
                 self.moments = done.moments;
                 self.keyframes = done.keyframes;
                 self.captions = done.captions;
+                self.result_clips = done.clips;
+                self.segment_path = done.segment.to_string_lossy().into_owned();
+                self.crop_keyframes = done.crop_keyframes;
+                self.preview_path.clear();
+                self.select_clip(0);
             }
             AutoClipMsg::Finished(Err(error)) => {
                 self.phase = AutoClipPhase::Failed;
@@ -268,6 +337,31 @@ impl AutoClipPane {
             moments: self.moments as i32,
             keyframes: self.keyframes as i32,
             captions: self.captions as i32,
+            source_kind: self.source_kind,
+            local_path: self.local_path.clone().into(),
+            transcription_engine: self.transcription_engine,
+            result_clips: slint::ModelRc::new(slint::VecModel::from(
+                self.result_clips
+                    .iter()
+                    .map(|clip| {
+                        slint::SharedString::from(format!(
+                            "{} \u{b7} {}-{} \u{b7} {:.0}",
+                            clip.title,
+                            format_time(clip.start),
+                            format_time(clip.end),
+                            clip.score
+                        ))
+                    })
+                    .collect::<Vec<_>>(),
+            )),
+            selected_clip: self.selected_clip,
+            has_preview: !self.preview_path.is_empty(),
+            preview_image: if self.preview_path.is_empty() {
+                slint::Image::default()
+            } else {
+                slint::Image::load_from_path(std::path::Path::new(&self.preview_path))
+                    .unwrap_or_default()
+            },
         }
     }
 
@@ -277,8 +371,9 @@ impl AutoClipPane {
             return;
         }
         let url = self.url.trim().to_owned();
-        if !(url.starts_with("http://") || url.starts_with("https://"))
-            || !(url.contains("youtube.com") || url.contains("youtu.be"))
+        if self.source_kind == 0
+            && (!(url.starts_with("http://") || url.starts_with("https://"))
+                || !(url.contains("youtube.com") || url.contains("youtu.be")))
         {
             self.phase = AutoClipPhase::Failed;
             self.message = t("autoClip.urlNeedsToBeYoutube");
@@ -311,6 +406,24 @@ impl AutoClipPane {
         {
             self.phase = AutoClipPhase::Failed;
             self.message = t("autoClip.endMustBeAfterStart");
+            return;
+        }
+        if self.source_kind == 1 && self.local_path.trim().is_empty() {
+            self.phase = AutoClipPhase::Failed;
+            self.message = t("autoClip.localFileRequired");
+            return;
+        }
+        if self.transcription_engine == 1
+            && studio
+                .prefs
+                .gemini_api_key
+                .as_deref()
+                .map(str::trim)
+                .filter(|key| !key.is_empty())
+                .is_none()
+        {
+            self.phase = AutoClipPhase::Failed;
+            self.message = t("autoClip.geminiKeyRequired");
             return;
         }
         if !(0.0..=1.0).contains(&self.alpha) {
@@ -355,12 +468,19 @@ impl AutoClipPane {
         let alpha = self.alpha;
         let start = self.start.trim().to_owned();
         let end = self.end.trim().to_owned();
+        let source_kind = self.source_kind;
+        let local_path = self.local_path.clone();
+        let transcription_engine = self.transcription_engine;
         let channel_name =
             (!self.channel_name.trim().is_empty()).then(|| self.channel_name.trim().to_owned());
         let resolution_index = self.resolution_index;
         let cookies_from_browser = self.cookies_from_browser;
         self.phase = AutoClipPhase::Running;
-        self.stage = stage_label("download");
+        self.stage = stage_label(if self.source_kind == 1 {
+            "prepare-local"
+        } else {
+            "download"
+        });
         self.fraction = 0.0;
         self.message = String::new();
         spawn_clip(
@@ -369,6 +489,9 @@ impl AutoClipPane {
                     job,
                     cancel,
                     url,
+                    source_kind,
+                    local_path,
+                    transcription_engine,
                     start,
                     end,
                     output,
@@ -462,6 +585,9 @@ fn run_clip(
     _job: clipcut_host::jobs::Job,
     cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
     url: String,
+    source_kind: i32,
+    local_path: String,
+    transcription_engine: i32,
     start: String,
     end: String,
     output: PathBuf,
@@ -479,45 +605,69 @@ fn run_clip(
     if let Some(parent) = output.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    report_progress("download", 0.0);
-    concat_clip::download::download_youtube_segment(
-        &url,
-        if start.trim().is_empty() {
-            None
-        } else {
-            Some(start.as_str())
-        },
-        if end.trim().is_empty() {
-            None
-        } else {
-            Some(end.as_str())
-        },
-        &output,
-        Path::new("yt-dlp"),
-        Path::new("ffmpeg"),
-        download_options,
-        |progress| {
-            if let concat_clip::download::DownloadProgress::Percent(percent) = progress {
-                report_progress("download", percent / 100.0);
-            }
-        },
-    )?;
+    let segment = if source_kind == 1 {
+        report_progress("prepare-local", 0.0);
+        let save_dir = output.parent().map(|p| p.to_path_buf()).unwrap_or_default();
+        concat_clip::download::prepare_local_segment(
+            std::path::Path::new(&local_path),
+            &save_dir,
+            parse_time(&start),
+            parse_time(&end),
+        )?
+    } else {
+        report_progress("download", 0.0);
+        concat_clip::download::download_youtube_segment(
+            &url,
+            if start.trim().is_empty() {
+                None
+            } else {
+                Some(start.as_str())
+            },
+            if end.trim().is_empty() {
+                None
+            } else {
+                Some(end.as_str())
+            },
+            &output,
+            Path::new("yt-dlp"),
+            Path::new("ffmpeg"),
+            download_options,
+            |progress| {
+                if let concat_clip::download::DownloadProgress::Percent(percent) = progress {
+                    report_progress("download", percent / 100.0);
+                }
+            },
+        )?;
+        output.clone()
+    };
+    let srt_path = segment.with_extension("srt");
+    let moments_path = segment.with_extension("moments.json");
     if cancelled() {
         return Err(t("autoClip.cancelled"));
     }
-    report_progress("transcribe", 0.0);
-    let model_id = clip_auto_model(&dirs)?;
-    let transcription = concat_clip::transcribe::transcribe_segment(
-        &output,
-        &srt_path,
-        &dirs,
-        &transcriber,
-        &model_id,
-        |stage| match stage {
-            JobStage::Reading | JobStage::Loading => report_progress("transcribe", 0.0),
-            JobStage::Working { done, .. } => report_progress("transcribe", done),
-        },
-    )?;
+    let transcription = if transcription_engine == 1 {
+        report_progress("transcribe-gemini", 0.0);
+        let (gemini_key, _) = clip_auto_settings(&dirs);
+        let gemini_key = gemini_key
+            .map(|k| k.trim().to_string())
+            .filter(|k| !k.is_empty())
+            .ok_or_else(|| t("autoClip.geminiKeyRequired"))?;
+        concat_clip::transcribe::transcribe_segment_gemini(&segment, &srt_path, &gemini_key)?
+    } else {
+        report_progress("transcribe", 0.0);
+        let model_id = clip_auto_model(&dirs).map_err(|_| t("autoClip.whisperModelMissing"))?;
+        concat_clip::transcribe::transcribe_segment(
+            &segment,
+            &srt_path,
+            &dirs,
+            &transcriber,
+            &model_id,
+            |stage| match stage {
+                JobStage::Reading | JobStage::Loading => report_progress("transcribe", 0.0),
+                JobStage::Working { done, .. } => report_progress("transcribe", done),
+            },
+        )?
+    };
     if cancelled() {
         return Err(t("autoClip.cancelled"));
     }
@@ -542,7 +692,7 @@ fn run_clip(
     });
     report_progress("track", 0.0);
     let tracked = concat_clip::face::track_video(
-        &output,
+        &segment,
         &TrackOptions { pov: is_pov, alpha },
         yunet_model.as_deref(),
     )?;
@@ -551,7 +701,7 @@ fn run_clip(
     }
     report_progress("project", 0.0);
     let project = concat_clip::project::build_project(concat_clip::project::BuildProjectParams {
-        segment: &output,
+        segment: &segment,
         segments: &transcription.segments,
         moments: &moments,
         keyframes: &tracked.keyframes,
@@ -565,6 +715,9 @@ fn run_clip(
         moments: moments.len(),
         keyframes: tracked.keyframes.len(),
         captions: transcription.caption_count,
+        segment,
+        clips: moments,
+        crop_keyframes: tracked.keyframes,
     })
 }
 
@@ -580,10 +733,50 @@ fn report_progress(stage: &'static str, fraction: f32) {
 }
 
 /// The readable label for a pipeline stage.
+impl AutoClipPane {
+    /// Pilih klip hasil dan ambil frame pratinjaunya di latar belakang.
+    /// Kegagalan pratinjau hanya menampilkan placeholder.
+    fn select_clip(&mut self, index: i32) {
+        if self.result_clips.is_empty() {
+            self.selected_clip = 0;
+            return;
+        }
+        let index = index.clamp(0, self.result_clips.len() as i32 - 1);
+        self.selected_clip = index;
+        self.preview_path.clear();
+        let clip = &self.result_clips[index as usize];
+        let at = (clip.start + clip.end) / 2.0;
+        let segment = PathBuf::from(&self.segment_path);
+        let keyframes = self.crop_keyframes.clone();
+        let out = segment.with_extension(format!("preview-{index}.png"));
+        spawn_long(
+            move || {
+                let path =
+                    concat_clip::preview::extract_preview_frame(&segment, at, &keyframes, &out)
+                        .ok();
+                (index, path)
+            },
+            |studio, _, _, (index, path)| {
+                studio.handle(crate::panes::Msg::AutoClip(AutoClipMsg::PreviewReady {
+                    index,
+                    path,
+                }))
+            },
+        );
+    }
+}
+
+fn format_time(seconds: f64) -> String {
+    let total = seconds.max(0.0).round() as i64;
+    format!("{}:{:02}", total / 60, total % 60)
+}
+
 fn stage_label(stage: &str) -> String {
     match stage {
         "download" => t("autoClip.downloading"),
-        "transcribe" => t("autoClip.transcribing"),
+        "transcribe" => t("autoClip.transcribingWhisper"),
+        "transcribe-gemini" => t("autoClip.transcribingGemini"),
+        "prepare-local" => t("autoClip.preparingLocal"),
         "moments" => t("autoClip.pickingMoments"),
         "track" => t("autoClip.trackingFaces"),
         "project" => t("autoClip.buildingProject"),

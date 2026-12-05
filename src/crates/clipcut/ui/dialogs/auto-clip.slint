@@ -7,6 +7,7 @@ import { Select } from "../primitives/select.slint";
 import { Theme } from "../theme/theme.slint";
 import { Glyph, Icon } from "../icons.slint";
 import { Button, DialogRow, DialogSection, Field, Progress } from "../primitives/modal.slint";
+import { SegmentedControl } from "../primitives/segmented-control.slint";
 import { NumberField } from "../primitives/number-field.slint";
 import { Switch } from "../inspector/controls.slint";
 import { Slider } from "std-widgets.slint";
@@ -43,11 +44,22 @@ export struct AutoClipData {
     moments: int,
     keyframes: int,
     captions: int,
+    source-kind: int,
+    local-path: string,
+    transcription-engine: int,
+    result-clips: [string],
+    selected-clip: int,
+    has-preview: bool,
+    preview-image: image,
 }
 
 component SourceSection inherits DialogSection {
     in property <AutoClipData> data;
     callback url-changed(url: string);
+    callback source-changed(kind: int);
+    callback local-path-changed(text: string);
+    callback pick-local-file();
+    callback transcription-engine-changed(engine: int);
     callback start-changed(start: string);
     callback end-changed(end: string);
     callback channel-changed(channel: string);
@@ -57,6 +69,19 @@ component SourceSection inherits DialogSection {
     callback cookies-changed(on: bool);
     title: I18n.t("autoClip.source");
     DialogRow {
+        Text { text: I18n.t("autoClip.sourceKind"); color: Theme.fg; font-size: Theme.fs-prose; vertical-alignment: center; }
+        SegmentedControl {
+            options: [I18n.t("autoClip.sourceUrl"), I18n.t("autoClip.sourceLocal")];
+            current: root.data.source-kind;
+            changed(kind) => { root.source-changed(kind); }
+        }
+    }
+    if root.data.source-kind == 1: DialogRow {
+        Text { text: I18n.t("autoClip.localFile"); color: Theme.fg; font-size: Theme.fs-prose; vertical-alignment: center; }
+        Field { value: root.data.local-path; placeholder: I18n.t("autoClip.localFilePlaceholder"); edited(text) => { root.local-path-changed(text); } }
+        Button { label: I18n.t("autoClip.pickLocalFile"); clicked => { root.pick-local-file(); } }
+    }
+    if root.data.source-kind == 0:     DialogRow {
         Field {
             value: root.data.url;
             placeholder: "https://www.youtube.com/watch?v=…";
@@ -203,6 +228,7 @@ component SubtitlesSection inherits DialogSection {
     callback color-changed(color: string);
     callback outline-color-changed(color: string);
     callback margin-v-changed(value: float);
+    callback transcription-engine-changed(engine: int);
     title: I18n.t("autoClip.subtitles");
     DialogRow {
         Text {
@@ -243,6 +269,14 @@ component SubtitlesSection inherits DialogSection {
             edited(text) => { root.color-changed(text); }
         }
             }
+    DialogRow {
+        Text { text: I18n.t("autoClip.transcriptionEngine"); color: Theme.fg; font-size: Theme.fs-prose; vertical-alignment: center; }
+        SegmentedControl {
+            options: [I18n.t("settings.transcriptionWhisper"), I18n.t("settings.transcriptionGemini")];
+            current: root.data.transcription-engine;
+            changed(engine) => { root.transcription-engine-changed(engine); }
+        }
+    }
         DialogRow {
             Text {
                 text: I18n.t("autoClip.outlineColor");
@@ -281,6 +315,10 @@ export component AutoClipDialog inherits Rectangle {
 
     callback closed();
     callback url-changed(url: string);
+    callback source-changed(kind: int);
+    callback local-path-changed(text: string);
+    callback pick-local-file();
+    callback transcription-engine-changed(engine: int);
     callback start-changed(start: string);
     callback end-changed(end: string);
     callback channel-changed(channel: string);
@@ -296,6 +334,7 @@ export component AutoClipDialog inherits Rectangle {
     callback outline-color-changed(color: string);
     callback margin-v-changed(value: float);
     callback begin();
+    callback select-clip(index: int);
     callback cancel();
     callback open-project();
 
@@ -341,6 +380,9 @@ export component AutoClipDialog inherits Rectangle {
         pick-save-dir => { root.pick-save-dir(); }
         resolution-changed(index) => { root.resolution-changed(index); }
         cookies-changed(on) => { root.cookies-changed(on); }
+                        source-changed(kind) => { root.source-changed(kind); }
+                        local-path-changed(text) => { root.local-path-changed(text); }
+                        pick-local-file => { root.pick-local-file(); }
         }
         FaceSection {
             data: root.data;
@@ -354,6 +396,7 @@ export component AutoClipDialog inherits Rectangle {
             color-changed(color) => { root.color-changed(color); }
         outline-color-changed(color) => { root.outline-color-changed(color); }
         margin-v-changed(value) => { root.margin-v-changed(value); }
+                        transcription-engine-changed(engine) => { root.transcription-engine-changed(engine); }
         }
 
         if root.running || root.done || root.failed: VerticalLayout {
@@ -388,6 +431,19 @@ export component AutoClipDialog inherits Rectangle {
                     font-size: Theme.fs-sm;
                     wrap: TextWrap.word-wrap;
                 }
+            HorizontalLayout {
+                spacing: 12px;
+                Rectangle {
+                    width: 135px; height: 240px; background: Theme.panel; border-radius: 8px;
+                    if root.data.has-preview: Image { source: root.data.preview-image; width: 135px; height: 240px; image-fit: cover; }
+                    if !root.data.has-preview: Text { text: I18n.t("autoClip.previewPlaceholder"); color: Theme.fg-dim; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; wrap: TextWrap.word-wrap; }
+                }
+                VerticalLayout {
+                    spacing: 4px; horizontal-stretch: 1;
+                    Text { text: I18n.t("autoClip.resultClips"); color: Theme.fg; font-size: Theme.fs-prose; font-weight: 700; }
+                    for clip[index] in root.data.result-clips: Button { label: clip; clicked => { root.select-clip(index); } }
+                }
+            }
                 Text {
                     text: I18n.t("autoClip.moments") + ": " + root.data.moments + " · " + I18n.t("autoClip.keyframes") + ": " + root.data.keyframes + " · " + I18n.t("autoClip.captions") + ": " + root.data.captions;
                     color: Theme.fg-dim;

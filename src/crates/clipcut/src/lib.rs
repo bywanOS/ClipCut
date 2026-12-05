@@ -2420,6 +2420,25 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_auto_clip_margin_v_changed(on_window!(|state, value: f32| {
         state.handle(Msg::AutoClip(AutoClipMsg::MarginVChanged(value as f64)));
     }));
+    app.on_auto_clip_source_changed(on_window!(|state, kind: i32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::SourceChanged(kind)));
+    }));
+    app.on_auto_clip_local_path_changed(on_window!(|state, text: SharedString| {
+        state.handle(Msg::AutoClip(AutoClipMsg::LocalPathChanged(
+            text.to_string(),
+        )));
+    }));
+    app.on_auto_clip_pick_local_file(on_window!(|state| {
+        state.handle(Msg::AutoClip(AutoClipMsg::PickLocalFile));
+    }));
+    app.on_auto_clip_transcription_engine_changed(on_window!(|state, engine: i32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::TranscriptionEngineChanged(
+            engine,
+        )));
+    }));
+    app.on_auto_clip_select_clip(on_window!(|state, index: i32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::SelectClip(index)));
+    }));
     app.on_auto_clip_start(on_window!(|state| {
         state.handle(Msg::AutoClip(AutoClipMsg::Start));
     }));
@@ -2564,6 +2583,14 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     }));
     app.on_tts_engine_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Settings(SettingsMsg::AutoClipTtsEngineChanged(index)));
+    }));
+    app.on_transcription_engine_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::Settings(
+            SettingsMsg::AutoClipTranscriptionEngineChanged(index),
+        ));
+    }));
+    app.on_update_tools(on_window!(|state| {
+        state.handle(Msg::Settings(SettingsMsg::AutoClipUpdateTools));
     }));
 
     // ── the tray's sound and word tools ──

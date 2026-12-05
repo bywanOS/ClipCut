@@ -1016,11 +1016,7 @@ same_with_models! {
     same_relink: crate::ui::RelinkData => items;
     same_start: crate::ui::StartData => rate_options;
     same_captions: crate::ui::CaptionsSheetData => sources;
-}
-
-/// `AutoClipData` carries no models, so plain equality is its `same` check.
-pub fn same_auto_clip(a: &crate::ui::AutoClipData, b: &crate::ui::AutoClipData) -> bool {
-    a == b
+    same_auto_clip: crate::ui::AutoClipData => result_clips;
 }
 
 /// Writes `next` through `set` unless it is `same` as what `held` shows: a

@@ -112,6 +112,12 @@ pub enum SettingsMsg {
     },
     /// The TTS engine's row: 0 is Kokoro, 1 is Gemini.
     AutoClipTtsEngineChanged(i32),
+    /// Mesin transkripsi Auto Clip bawaan: 0 Whisper lokal, 1 Gemini.
+    AutoClipTranscriptionEngineChanged(i32),
+    /// Tombol perbarui tools: perbarui yt-dlp di latar belakang.
+    AutoClipUpdateTools,
+    /// Pekerja pembaruan tools selesai.
+    AutoClipToolsUpdated(Result<concat_clip::download::YtDlpUpdate, String>),
     ModelRemove(String),
     /// A failed download's way round: open the model's first source in
     /// the browser, which the network may let through where it did not
@@ -333,6 +339,8 @@ pub struct SettingsPane {
     install: Option<(f32, f32)>,
     /// The running switch's stop flag.
     install_cancel: Arc<AtomicBool>,
+    pub auto_clip_tools_updating: bool,
+    pub auto_clip_tools_message: String,
 }
 
 impl SettingsPane {
@@ -646,6 +654,37 @@ impl SettingsPane {
                 }
                 studio.prefs.save(&studio.host.dirs);
                 self.refresh(studio);
+            }
+            SettingsMsg::AutoClipTranscriptionEngineChanged(index) => {
+                let engine = if index == 1 { "gemini" } else { "whisper" };
+                studio.prefs.auto_clip_transcription_engine = Some(engine.to_string());
+                studio.prefs.save(&studio.host.dirs);
+                self.refresh(studio);
+            }
+            SettingsMsg::AutoClipUpdateTools => {
+                if !self.auto_clip_tools_updating {
+                    self.auto_clip_tools_updating = true;
+                    self.auto_clip_tools_message = crate::i18n::t("settings.autoClipToolsUpdating");
+                    spawn_long(
+                        concat_clip::download::update_yt_dlp,
+                        |studio, _, _, result| {
+                            studio.handle(Msg::Settings(SettingsMsg::AutoClipToolsUpdated(result)))
+                        },
+                    );
+                }
+            }
+            SettingsMsg::AutoClipToolsUpdated(result) => {
+                self.auto_clip_tools_updating = false;
+                self.auto_clip_tools_message = match result {
+                    Ok(update) if update.before == update.after => {
+                        crate::i18n::tf("settings.autoClipToolsUpToDate", &[&update.after])
+                    }
+                    Ok(update) => crate::i18n::tf(
+                        "settings.autoClipToolsUpdated",
+                        &[&update.before, &update.after],
+                    ),
+                    Err(error) => crate::i18n::tf("settings.autoClipToolsUpdateFailed", &[&error]),
+                };
             }
             SettingsMsg::ModelCancel(id) => {
                 if self.is_transcriber(&id) {
@@ -1430,6 +1469,15 @@ impl SettingsPane {
             auto_clip_ffmpeg_present: on_path("ffmpeg"),
             auto_clip_ffprobe_present: on_path("ffprobe"),
             auto_clip_ytdlp_present: on_path("yt-dlp"),
+            auto_clip_transcription_engine: if prefs.auto_clip_transcription_engine.as_deref()
+                == Some("gemini")
+            {
+                1
+            } else {
+                0
+            },
+            auto_clip_tools_updating: self.auto_clip_tools_updating,
+            auto_clip_tools_message: self.auto_clip_tools_message.clone().into(),
         }
     }
 }
