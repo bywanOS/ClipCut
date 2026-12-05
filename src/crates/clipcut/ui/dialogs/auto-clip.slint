@@ -1,3 +1,4 @@
+import { TooltipLayer } from "../primitives/tooltip.slint";
 // Auto Clip: run clip.auto from the editor window, like the Export sheet.
 // The dialog collects the YouTube link, the segment, the face-tracking
 // choice and the subtitle style, shows the pipeline's progress, and on
@@ -473,4 +474,74 @@ export component AutoClipDialog inherits Rectangle {
             }
         }
     }
+}
+
+export component AutoClipWindow inherits Window {
+    title: I18n.t("autoClip.title");
+    preferred-width: 860px;
+    preferred-height: 680px;
+    min-width: 640px;
+    min-height: 520px;
+    background: Theme.panel;
+    in-out property <AutoClipData> data;
+    callback auto-clip-closed();
+    callback auto-clip-url-changed(url: string);
+    callback auto-clip-start-changed(start: string);
+    callback auto-clip-end-changed(end: string);
+    callback auto-clip-channel-changed(channel: string);
+    callback auto-clip-pov-changed(on: bool);
+    callback auto-clip-alpha-changed(alpha: float);
+    callback auto-clip-font-changed(font: string);
+    callback auto-clip-size-changed(size: float);
+    callback auto-clip-color-changed(color: string);
+    callback auto-clip-save-dir-changed(dir: string);
+    callback auto-clip-pick-save-dir();
+    callback auto-clip-resolution-changed(index: int);
+    callback auto-clip-cookies-changed(on: bool);
+    callback auto-clip-outline-color-changed(color: string);
+    callback auto-clip-margin-v-changed(value: float);
+    callback auto-clip-source-changed(kind: int);
+    callback auto-clip-local-path-changed(text: string);
+    callback auto-clip-pick-local-file();
+    callback auto-clip-transcription-engine-changed(engine: int);
+    callback auto-clip-select-clip(index: int);
+    callback auto-clip-start();
+    callback auto-clip-cancel();
+    callback auto-clip-open-project();
+    keys := FocusScope {
+        AutoClipDialog {
+            inset-top: root.safe-area-insets.top;
+            inset-bottom: root.safe-area-insets.bottom;
+            inset-left: root.safe-area-insets.left;
+            inset-right: root.safe-area-insets.right;
+            data: root.data;
+            closed => { root.auto-clip-closed(); }
+            url-changed(url) => { root.auto-clip-url-changed(url); }
+            start-changed(start) => { root.auto-clip-start-changed(start); }
+            end-changed(end) => { root.auto-clip-end-changed(end); }
+            channel-changed(channel) => { root.auto-clip-channel-changed(channel); }
+            pov-changed(on) => { root.auto-clip-pov-changed(on); }
+            alpha-changed(alpha) => { root.auto-clip-alpha-changed(alpha); }
+            font-changed(font) => { root.auto-clip-font-changed(font); }
+            size-changed(size) => { root.auto-clip-size-changed(size); }
+            color-changed(color) => { root.auto-clip-color-changed(color); }
+            save-dir-changed(dir) => { root.auto-clip-save-dir-changed(dir); }
+            pick-save-dir => { root.auto-clip-pick-save-dir(); }
+            resolution-changed(index) => { root.auto-clip-resolution-changed(index); }
+            cookies-changed(on) => { root.auto-clip-cookies-changed(on); }
+            outline-color-changed(color) => { root.auto-clip-outline-color-changed(color); }
+            margin-v-changed(value) => { root.auto-clip-margin-v-changed(value); }
+            source-changed(kind) => { root.auto-clip-source-changed(kind); }
+            local-path-changed(text) => { root.auto-clip-local-path-changed(text); }
+            pick-local-file => { root.auto-clip-pick-local-file(); }
+            transcription-engine-changed(engine) => { root.auto-clip-transcription-engine-changed(engine); }
+            select-clip(index) => { root.auto-clip-select-clip(index); }
+            begin => { root.auto-clip-start(); }
+            cancel => { root.auto-clip-cancel(); }
+            open-project => { root.auto-clip-open-project(); }
+        }
+    }
+    TooltipLayer { }
+    public function blur() { keys.focus(); }
+    init => { keys.focus(); }
 }

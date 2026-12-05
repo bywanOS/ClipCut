@@ -1,3 +1,4 @@
+import { TooltipLayer } from "../primitives/tooltip.slint";
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
@@ -2093,4 +2094,143 @@ export component SettingsDialog inherits Sheet {
             return handled ? accept : reject;
         }
     }
+}
+
+export component SettingsWindow inherits Window {
+    title: I18n.t("common.settings");
+    preferred-width: 1020px;
+    preferred-height: 720px;
+    min-width: 820px;
+    min-height: 560px;
+    background: Theme.panel;
+    in-out property <SettingsData> data;
+    in property <[ModelData]> transcribers;
+    in property <[ModelData]> voices;
+    in property <[string]> versions;
+    in property <[string]> version-details;
+    in property <[string]> languages;
+    in property <[SystemFactData]> system-facts;
+    in property <string> system-report;
+    in property <bool> on-start;
+    callback settings-closed();
+    callback settings-page-changed(index: int);
+    callback settings-shortcut-capture(id: string);
+    callback settings-shortcut-reset(id: string);
+    callback settings-shortcut-reset-all();
+    callback settings-show-log();
+    callback settings-language-changed(index: int);
+    callback settings-log-level-changed(index: int);
+    callback settings-theme-changed(dark: bool);
+    callback settings-accent-changed(index: int);
+    callback settings-accent-custom-changed(colour: color);
+    callback settings-playhead-changed(colour: color);
+    callback settings-playhead-chosen(index: int);
+    callback settings-scale-changed(index: int);
+    callback settings-playhead-stops-changed(on: bool);
+    callback settings-click-moves-playhead-changed(on: bool);
+    callback settings-playhead-step-changed(index: int);
+    callback settings-proxies-changed(on: bool);
+    callback settings-remember-layout-changed(on: bool);
+    callback settings-gpu-changed(on: bool);
+    callback settings-magnetic-changed(on: bool);
+    callback settings-download-source-changed(index: int);
+    callback settings-download-base-edited(text: string);
+    callback settings-server-enabled-changed(on: bool);
+    callback settings-server-host-edited(text: string);
+    callback settings-server-port-edited(port: int);
+    callback settings-server-token-edited(text: string);
+    callback settings-server-token-generated();
+    callback settings-server-apply();
+    callback settings-server-revert();
+    callback settings-check-updates();
+    callback settings-version-chosen(index: int);
+    callback settings-install-version();
+    callback settings-install-cancel();
+    callback model-activated(id: string);
+    callback model-download(id: string);
+    callback model-cancel(id: string);
+    callback model-remove(id: string);
+    callback model-open-link(id: string);
+    callback model-choose-file(id: string);
+    callback gemini-key-edited(text: string);
+    callback groq-key-edited(text: string);
+    callback yunet-model-edited(text: string);
+    callback yunet-model-choose-file();
+    callback tts-engine-changed(index: int);
+    callback transcription-engine-changed(index: int);
+    callback update-tools();
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape && root.data.capturing == "") {
+                root.settings-closed();
+                return accept;
+            }
+            return reject;
+        }
+        SettingsDialog {
+            inset-top: root.safe-area-insets.top;
+            inset-bottom: root.safe-area-insets.bottom;
+            inset-left: root.safe-area-insets.left;
+            inset-right: root.safe-area-insets.right;
+            data: root.data;
+            transcribers: root.transcribers;
+            voices: root.voices;
+            versions: root.versions;
+            version-details: root.version-details;
+            languages: root.languages;
+            system-facts: root.system-facts;
+            system-report: root.system-report;
+            on-start: root.on-start;
+            closed => { root.settings-closed(); }
+            page-changed(index) => { root.settings-page-changed(index); }
+            shortcut-capture(id) => { root.settings-shortcut-capture(id); }
+            shortcut-reset(id) => { root.settings-shortcut-reset(id); }
+            shortcut-reset-all => { root.settings-shortcut-reset-all(); }
+            show-log => { root.settings-show-log(); }
+            language-changed(index) => { root.settings-language-changed(index); }
+            log-level-changed(index) => { root.settings-log-level-changed(index); }
+            theme-changed(dark) => { root.settings-theme-changed(dark); }
+            accent-changed(index) => { root.settings-accent-changed(index); }
+            accent-custom-changed(colour) => { root.settings-accent-custom-changed(colour); }
+            playhead-changed(colour) => { root.settings-playhead-changed(colour); }
+            playhead-chosen(index) => { root.settings-playhead-chosen(index); }
+            scale-changed(index) => { root.settings-scale-changed(index); }
+            playhead-stops-changed(on) => { root.settings-playhead-stops-changed(on); }
+            click-moves-playhead-changed(on) => { root.settings-click-moves-playhead-changed(on); }
+            playhead-step-changed(index) => { root.settings-playhead-step-changed(index); }
+            proxies-changed(on) => { root.settings-proxies-changed(on); }
+            remember-layout-changed(on) => { root.settings-remember-layout-changed(on); }
+            gpu-changed(on) => { root.settings-gpu-changed(on); }
+            magnetic-changed(on) => { root.settings-magnetic-changed(on); }
+            download-source-changed(index) => { root.settings-download-source-changed(index); }
+            download-base-edited(text) => { root.settings-download-base-edited(text); }
+            server-enabled-changed(on) => { root.settings-server-enabled-changed(on); }
+            server-host-edited(text) => { root.settings-server-host-edited(text); }
+            server-port-edited(port) => { root.settings-server-port-edited(port); }
+            server-token-edited(text) => { root.settings-server-token-edited(text); }
+            server-token-generated => { root.settings-server-token-generated(); }
+            server-apply => { root.settings-server-apply(); }
+            server-revert => { root.settings-server-revert(); }
+            check-updates => { root.settings-check-updates(); }
+            version-chosen(index) => { root.settings-version-chosen(index); }
+            install-version => { root.settings-install-version(); }
+            install-cancel => { root.settings-install-cancel(); }
+            model-activated(id) => { root.model-activated(id); }
+            model-download(id) => { root.model-download(id); }
+            model-cancel(id) => { root.model-cancel(id); }
+            model-remove(id) => { root.model-remove(id); }
+            model-open-link(id) => { root.model-open-link(id); }
+            model-choose-file(id) => { root.model-choose-file(id); }
+            gemini-key-edited(text) => { root.gemini-key-edited(text); }
+            groq-key-edited(text) => { root.groq-key-edited(text); }
+            yunet-model-edited(text) => { root.yunet-model-edited(text); }
+            yunet-model-choose-file() => { root.yunet-model-choose-file(); }
+            tts-engine-changed(index) => { root.tts-engine-changed(index); }
+            transcription-engine-changed(index) => { root.transcription-engine-changed(index); }
+            update-tools => { root.update-tools(); }
+        }
+    }
+    TooltipLayer { }
+    public function blur() { keys.focus(); }
+    init => { keys.focus(); }
 }

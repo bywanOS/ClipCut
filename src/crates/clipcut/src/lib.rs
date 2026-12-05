@@ -106,6 +106,160 @@ use panes::voiceover::VoiceoverMsg;
 use studio::{ASPECTS, Models, OUTPUTS, RATES, SIZES, Studio};
 use ui::*;
 
+/// The Editor key-chord handler, shared by the main window and the
+/// Settings window (each window has its own Editor global).
+fn key_chord(
+    text: SharedString,
+    shift: bool,
+    alt: bool,
+    control: bool,
+    meta: bool,
+    on_start: bool,
+) -> bool {
+    let chord = keymap::chord(text.as_str(), shift, alt, control, meta);
+    let mut handled = false;
+    Shell::with(|shell, app| {
+        // ── the capture field ──
+        if shell.studio.borrow().settings.capturing.is_some() {
+            // Every key while a row listens goes to the row. A
+            // modifier on its own is not a chord: it waits for the
+            // key it is holding out for, which is swallowed here.
+            handled = true;
+            let Some(chord) = chord else {
+                return;
+            };
+            // Escape declines; the row goes back to its chord.
+            if chord == "escape" {
+                let mut state = shell.studio.borrow_mut();
+                state.settings.capturing = None;
+                state.publish(&app, &shell.models);
+                return;
+            }
+            // The menu bar's and the window's own chords stay
+            // bindings in app.slint and would fire before this
+            // callback ever ran in the editor; a row that claimed
+            // one would be a row telling a lie.
+            if keymap::reserved(&chord) {
+                let mut state = shell.studio.borrow_mut();
+                state.notify(&i18n::t("shortcuts.reserved"), true);
+                state.publish(&app, &shell.models);
+                return;
+            }
+            let mut state = shell.studio.borrow_mut();
+            let Some(id) = state.settings.capturing.clone() else {
+                return;
+            };
+            state.settings.capturing = None;
+            // The chord is one action's: whoever held it loses it,
+            // and the toast says which row is now unbound.
+            let lost = keymap::bind(&mut state.prefs, &id, &chord);
+            match lost {
+                Some(lost) => {
+                    log::info!("settings: Shortcuts {id} {chord} · taken from {lost}")
+                }
+                None => log::info!("settings: Shortcuts {id} {chord}"),
+            }
+            state.prefs.save(&state.host.dirs);
+            if let Some(lost) = lost {
+                state.notify(
+                    &i18n::tf("shortcuts.unboundNow", &[&keymap::name(lost)]),
+                    false,
+                );
+            }
+            state.publish(&app, &shell.models);
+            return;
+        }
+
+        // ── dispatch ──
+        let Some(chord) = chord else {
+            return;
+        };
+        // Escape puts an armed eyedropper down before it means anything
+        // else.
+        if chord == "escape" && shell.studio.borrow_mut().cancel_colour_pick() {
+            handled = true;
+            shell.studio.borrow().publish(&app, &shell.models);
+            return;
+        }
+        if on_start {
+            // The launch screen has no project to act on. Capture
+            // is handled above, so its keys work there too.
+            return;
+        }
+        let action = {
+            let state = shell.studio.borrow();
+            keymap::resolve(&state.prefs, &chord)
+        };
+        let Some(action) = action else {
+            return;
+        };
+        // Save is the one chord that means the same in a field, under a
+        // sheet and on the timeline. Every other chord is the editor's,
+        // and a key that came out of a text field or past a sheet was
+        // never meant for it: Slint's TextInput turns away the Ctrl
+        // chords it has no use for, and a read-only one every key, so
+        // Ctrl+B in a title split the clip and Backspace in a path field
+        // deleted it; and Delete or Q with Export or Settings open cut
+        // the timeline nobody could see.
+        //
+        // Copy / paste / select-all are the exception while typing: the
+        // same chords mean clip ops on the timeline, so when they bubble
+        // out of a TextInput the window would otherwise swallow them
+        // (#799). Forward them to the focused field instead.
+        if action != "save" && (typing(&app) || shell.studio.borrow().sheet_open()) {
+            if typing(&app) && text_edit_shortcut(&app, action) {
+                handled = true;
+            }
+            return;
+        }
+        handled = true;
+        match action {
+            // The playhead, straight: these were never menu rows and
+            // their handlers are a seek apiece.
+            "play" => {
+                shell.studio.borrow_mut().play_toggle();
+                shell.studio.borrow_mut().refresh_art();
+                shell.studio.borrow().publish(&app, &shell.models);
+            }
+            step @ ("step-back" | "step-back-10" | "step-forward" | "step-forward-10") => {
+                let frames: f32 = match step {
+                    "step-back" => -1.0,
+                    "step-back-10" => -10.0,
+                    "step-forward" => 1.0,
+                    _ => 10.0,
+                };
+                {
+                    let mut state = shell.studio.borrow_mut();
+                    state.pause();
+                    let fps = state.frame_rate().round().max(1.0);
+                    let at = (state.playhead * fps).round() + frames;
+                    state.seek(at / fps);
+                }
+                shell.studio.borrow_mut().refresh_art();
+                shell.studio.borrow().publish_lanes(&app, &shell.models);
+            }
+            // The chords that are also menu rows go through the
+            // menu's own handler, so the key and the row cannot come
+            // apart — the same door on_shortcut keeps open.
+            "save" | "undo" | "redo" | "import" | "export" | "settings" | "zoom-in"
+            | "zoom-out" | "start" | "end" | "prev-edit" | "next-edit" | "snap" | "pan"
+            | "preview-axis" | "preview-full" | "delete" => {
+                let _asked = studio::Asked::by("shortcut");
+                app.invoke_app_menu_selected(SharedString::from(action));
+            }
+            // The rest: the editor's own table, the way the phone's
+            // buttons and the tray reach it.
+            _ => {
+                let _asked = studio::Asked::by("shortcut");
+                shell.studio.borrow_mut().shortcut(action);
+                shell.studio.borrow_mut().refresh_art();
+                shell.studio.borrow().publish(&app, &shell.models);
+            }
+        }
+    });
+    handled
+}
+
 /// The media files offered by the Import dialog.
 const IMPORT_MEDIA_EXTENSIONS: &[&str] = &[
     "mp4", "mov", "mkv", "webm", "avi", "m4v", "mts", "m2ts", "mp3", "wav", "aac", "m4a", "flac",
@@ -448,6 +602,11 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     // The base fonts, so the preset cards can be drawn in them.
     fonts::register();
     let app = App::new()?;
+    // Settings and Auto Clip live in their own OS windows, created once
+    // and shown/hidden; their state stays in the panes, so closing a
+    // window never loses a running Auto Clip job or its result.
+    let settings_window = crate::ui::SettingsWindow::new()?;
+    let auto_clip_window = crate::ui::AutoClipWindow::new()?;
     app.set_macos(platform::MACOS);
     // The launch screen's version line.
     app.set_app_version(env!("CARGO_PKG_VERSION").into());
@@ -553,6 +712,8 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         app: app.as_weak(),
         studio: RefCell::new(studio),
         models: Models::new(),
+        settings_window: RefCell::new(Some(settings_window.clone())),
+        auto_clip_window: RefCell::new(Some(auto_clip_window.clone())),
     });
     Shell::install(shell.clone());
 
@@ -672,10 +833,10 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             .set_styles(ModelRc::from(models.voice_styles.clone()));
         app.set_voiceover_devices(ModelRc::from(models.voiceover_devices.clone()));
         app.set_app_menu_items(ModelRc::from(models.bar.clone()));
-        app.set_transcribers(ModelRc::from(models.transcribers.clone()));
-        app.set_voices(ModelRc::from(models.voices.clone()));
-        app.set_versions(ModelRc::from(models.versions.clone()));
-        app.set_version_details(ModelRc::from(models.version_details.clone()));
+        settings_window.set_transcribers(ModelRc::from(models.transcribers.clone()));
+        settings_window.set_voices(ModelRc::from(models.voices.clone()));
+        settings_window.set_versions(ModelRc::from(models.versions.clone()));
+        settings_window.set_version_details(ModelRc::from(models.version_details.clone()));
         editor.set_seats(ModelRc::from(models.seats.clone()));
         editor.set_dividers(ModelRc::from(models.dividers.clone()));
         app.set_recents(ModelRc::from(models.recents.clone()));
@@ -691,7 +852,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     // Settings > About's block, gathered once: nothing in it changes while
     // the process runs.
     let facts = sysinfo::system_facts();
-    app.set_system_report(
+    settings_window.set_system_report(
         facts
             .iter()
             .map(|(label, value)| format!("{label}: {value}"))
@@ -699,7 +860,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             .join("\n")
             .into(),
     );
-    app.set_system_facts(ModelRc::from(Rc::new(VecModel::from(
+    settings_window.set_system_facts(ModelRc::from(Rc::new(VecModel::from(
         facts
             .into_iter()
             .map(|(label, value)| SystemFactData {
@@ -742,7 +903,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             })
             .collect::<Vec<_>>(),
     ))));
-    app.set_languages(ModelRc::from(Rc::new(VecModel::from(
+    settings_window.set_languages(ModelRc::from(Rc::new(VecModel::from(
         shell
             .studio
             .borrow()
@@ -763,6 +924,16 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         // Uppercased here rather than in the tree: Slint has no text
         // transform, and casing is the language's rule and not the
         // interface's to guess at.
+        words.on_lookup_upper(|_, key| i18n::t(&key).to_uppercase().into());
+        words.set_lang(i18n::current().into());
+    }
+    for words in [
+        settings_window.global::<I18n>(),
+        auto_clip_window.global::<I18n>(),
+    ] {
+        words.on_lookup(|_, key| i18n::t(&key).into());
+        words.on_lookup1(|_, key, a| i18n::tf(&key, &[&a]).into());
+        words.on_lookup2(|_, key, a, b| i18n::tf(&key, &[&a, &b]).into());
         words.on_lookup_upper(|_, key| i18n::t(&key).to_uppercase().into());
         words.set_lang(i18n::current().into());
     }
@@ -1992,149 +2163,21 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     // dispatching while a row holds the next key. True means the key
     // was used and the scope keeps it; false lets it go on up, to a
     // popup's Escape or to nothing at all.
-    editor.on_key_chord(move |text, shift, alt, control, meta, on_start| {
-        let chord = keymap::chord(text.as_str(), shift, alt, control, meta);
-        let mut handled = false;
-        Shell::with(|shell, app| {
-            // ── the capture field ──
-            if shell.studio.borrow().settings.capturing.is_some() {
-                // Every key while a row listens goes to the row. A
-                // modifier on its own is not a chord: it waits for the
-                // key it is holding out for, which is swallowed here.
-                handled = true;
-                let Some(chord) = chord else {
-                    return;
-                };
-                // Escape declines; the row goes back to its chord.
-                if chord == "escape" {
-                    let mut state = shell.studio.borrow_mut();
-                    state.settings.capturing = None;
-                    state.publish(&app, &shell.models);
-                    return;
-                }
-                // The menu bar's and the window's own chords stay
-                // bindings in app.slint and would fire before this
-                // callback ever ran in the editor; a row that claimed
-                // one would be a row telling a lie.
-                if keymap::reserved(&chord) {
-                    let mut state = shell.studio.borrow_mut();
-                    state.notify(&i18n::t("shortcuts.reserved"), true);
-                    state.publish(&app, &shell.models);
-                    return;
-                }
-                let mut state = shell.studio.borrow_mut();
-                let Some(id) = state.settings.capturing.clone() else {
-                    return;
-                };
-                state.settings.capturing = None;
-                // The chord is one action's: whoever held it loses it,
-                // and the toast says which row is now unbound.
-                let lost = keymap::bind(&mut state.prefs, &id, &chord);
-                match lost {
-                    Some(lost) => {
-                        log::info!("settings: Shortcuts {id} {chord} · taken from {lost}")
-                    }
-                    None => log::info!("settings: Shortcuts {id} {chord}"),
-                }
-                state.prefs.save(&state.host.dirs);
-                if let Some(lost) = lost {
-                    state.notify(
-                        &i18n::tf("shortcuts.unboundNow", &[&keymap::name(lost)]),
-                        false,
-                    );
-                }
-                state.publish(&app, &shell.models);
-                return;
-            }
-
-            // ── dispatch ──
-            let Some(chord) = chord else {
-                return;
-            };
-            // Escape puts an armed eyedropper down before it means anything
-            // else.
-            if chord == "escape" && shell.studio.borrow_mut().cancel_colour_pick() {
-                handled = true;
-                shell.studio.borrow().publish(&app, &shell.models);
-                return;
-            }
-            if on_start {
-                // The launch screen has no project to act on. Capture
-                // is handled above, so its keys work there too.
-                return;
-            }
-            let action = {
-                let state = shell.studio.borrow();
-                keymap::resolve(&state.prefs, &chord)
-            };
-            let Some(action) = action else {
-                return;
-            };
-            // Save is the one chord that means the same in a field, under a
-            // sheet and on the timeline. Every other chord is the editor's,
-            // and a key that came out of a text field or past a sheet was
-            // never meant for it: Slint's TextInput turns away the Ctrl
-            // chords it has no use for, and a read-only one every key, so
-            // Ctrl+B in a title split the clip and Backspace in a path field
-            // deleted it; and Delete or Q with Export or Settings open cut
-            // the timeline nobody could see.
-            //
-            // Copy / paste / select-all are the exception while typing: the
-            // same chords mean clip ops on the timeline, so when they bubble
-            // out of a TextInput the window would otherwise swallow them
-            // (#799). Forward them to the focused field instead.
-            if action != "save" && (typing(&app) || shell.studio.borrow().sheet_open()) {
-                if typing(&app) && text_edit_shortcut(&app, action) {
-                    handled = true;
-                }
-                return;
-            }
-            handled = true;
-            match action {
-                // The playhead, straight: these were never menu rows and
-                // their handlers are a seek apiece.
-                "play" => {
-                    shell.studio.borrow_mut().play_toggle();
-                    shell.studio.borrow_mut().refresh_art();
-                    shell.studio.borrow().publish(&app, &shell.models);
-                }
-                step @ ("step-back" | "step-back-10" | "step-forward" | "step-forward-10") => {
-                    let frames: f32 = match step {
-                        "step-back" => -1.0,
-                        "step-back-10" => -10.0,
-                        "step-forward" => 1.0,
-                        _ => 10.0,
-                    };
-                    {
-                        let mut state = shell.studio.borrow_mut();
-                        state.pause();
-                        let fps = state.frame_rate().round().max(1.0);
-                        let at = (state.playhead * fps).round() + frames;
-                        state.seek(at / fps);
-                    }
-                    shell.studio.borrow_mut().refresh_art();
-                    shell.studio.borrow().publish_lanes(&app, &shell.models);
-                }
-                // The chords that are also menu rows go through the
-                // menu's own handler, so the key and the row cannot come
-                // apart — the same door on_shortcut keeps open.
-                "save" | "undo" | "redo" | "import" | "export" | "settings" | "zoom-in"
-                | "zoom-out" | "start" | "end" | "prev-edit" | "next-edit" | "snap" | "pan"
-                | "preview-axis" | "preview-full" | "delete" => {
-                    let _asked = studio::Asked::by("shortcut");
-                    app.invoke_app_menu_selected(SharedString::from(action));
-                }
-                // The rest: the editor's own table, the way the phone's
-                // buttons and the tray reach it.
-                _ => {
-                    let _asked = studio::Asked::by("shortcut");
-                    shell.studio.borrow_mut().shortcut(action);
-                    shell.studio.borrow_mut().refresh_art();
-                    shell.studio.borrow().publish(&app, &shell.models);
-                }
-            }
-        });
-        handled
+    editor.on_key_chord(key_chord);
+    settings_window.global::<Editor>().on_key_chord(key_chord);
+    // Focus.release inside a secondary window blurs that window,
+    // mirroring the main window handler above.
+    let weak = settings_window.as_weak();
+    settings_window.global::<Focus>().on_release(move || {
+        if let Some(window) = weak.upgrade() {
+            window.invoke_blur();
+        }
+    });
+    let weak = auto_clip_window.as_weak();
+    auto_clip_window.global::<Focus>().on_release(move || {
+        if let Some(window) = weak.upgrade() {
+            window.invoke_blur();
+        }
     });
 
     // ── the project sheet ──
@@ -2203,13 +2246,27 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     }));
     app.on_auto_clip_clicked(on_window!(|state| {
         state.handle(Msg::AutoClip(AutoClipMsg::Open));
+        if let Some(window) = crate::host::secondary_windows()
+            .1
+            .filter(|w| w.window().is_visible())
+        {
+            let _ = window.show();
+            window.window().set_minimized(false);
+        }
     }));
     app.on_open_settings(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::Open));
+        if let Some(window) = crate::host::secondary_windows()
+            .0
+            .filter(|w| w.window().is_visible())
+        {
+            let _ = window.show();
+            window.window().set_minimized(false);
+        }
     }));
     // The theme is one bool on the Theme global, and every colour in the
     // tree is a binding away from it; it is also remembered.
-    app.on_settings_theme_changed({
+    settings_window.on_settings_theme_changed({
         move |dark| {
             log::info!("settings: Theme {}", if dark { "Dark" } else { "Light" });
             Shell::with(|shell, app| {
@@ -2222,7 +2279,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     });
     // The accent is the same shape of thing: one int on the Theme global,
     // remembered under the name the global lists it by.
-    app.on_settings_accent_changed({
+    settings_window.on_settings_accent_changed({
         move |index| {
             Shell::with(|shell, app| {
                 let theme = app.global::<Theme>();
@@ -2244,7 +2301,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     // A picked colour is remembered as its hex, which is what tells it from
     // a name when the file is read back. Every drag on the picker's square
     // lands here, so the file is written often for a moment; it is small.
-    app.on_settings_accent_custom_changed({
+    settings_window.on_settings_accent_custom_changed({
         move |colour| {
             Shell::with(|shell, app| {
                 let theme = app.global::<Theme>();
@@ -2263,7 +2320,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     // int on the Theme global, remembered as the accent's name it points
     // at, or as the hex of a colour picked by hand. Lime is the palette's
     // own, and the file then names none.
-    app.on_settings_playhead_chosen({
+    settings_window.on_settings_playhead_chosen({
         move |index| {
             Shell::with(|shell, app| {
                 let theme = app.global::<Theme>();
@@ -2286,7 +2343,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             });
         }
     });
-    app.on_settings_playhead_changed({
+    settings_window.on_settings_playhead_changed({
         move |colour| {
             Shell::with(|shell, app| {
                 let theme = app.global::<Theme>();
@@ -2308,7 +2365,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     // Nothing is rebuilt; the window keeps its size on screen. The row
     // reads its value off the Theme global, so that is set here too.
     // https://github.com/jub0t/Concat/issues/320
-    app.on_settings_scale_changed({
+    settings_window.on_settings_scale_changed({
         move |index| {
             Shell::with(|shell, app| {
                 let percent = prefs::Preferences::scale_at(usize::try_from(index).unwrap_or(0));
@@ -2324,13 +2381,18 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 app.global::<Theme>().set_ui_scale(index);
                 platform::set_ui_scale(percent);
                 platform::apply_ui_scale(app.window());
+                crate::host::sync_window_globals(app);
+                if let (Some(settings), Some(auto_clip)) = crate::host::secondary_windows() {
+                    platform::apply_ui_scale(settings.window());
+                    platform::apply_ui_scale(auto_clip.window());
+                }
             });
         }
     });
     app.on_export_closed(on_window!(|state| {
         state.handle(Msg::Export(ExportMsg::Close));
     }));
-    app.on_settings_closed(on_window!(|state| {
+    settings_window.on_settings_closed(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::Close));
     }));
     app.on_export_name_edited(on_window!(|state, name: SharedString| {
@@ -2368,100 +2430,102 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     }));
 
     // — auto clip —
-    app.on_auto_clip_closed(on_window!(|state| {
+    auto_clip_window.on_auto_clip_closed(on_window!(|state| {
         state.handle(Msg::AutoClip(AutoClipMsg::Close));
     }));
-    app.on_auto_clip_url_changed(on_window!(|state, url: SharedString| {
+    auto_clip_window.on_auto_clip_url_changed(on_window!(|state, url: SharedString| {
         state.handle(Msg::AutoClip(AutoClipMsg::UrlChanged(url.to_string())));
     }));
-    app.on_auto_clip_start_changed(on_window!(|state, start: SharedString| {
+    auto_clip_window.on_auto_clip_start_changed(on_window!(|state, start: SharedString| {
         state.handle(Msg::AutoClip(AutoClipMsg::StartChanged(start.to_string())));
     }));
-    app.on_auto_clip_end_changed(on_window!(|state, end: SharedString| {
+    auto_clip_window.on_auto_clip_end_changed(on_window!(|state, end: SharedString| {
         state.handle(Msg::AutoClip(AutoClipMsg::EndChanged(end.to_string())));
     }));
-    app.on_auto_clip_channel_changed(on_window!(|state, channel: SharedString| {
+    auto_clip_window.on_auto_clip_channel_changed(on_window!(|state, channel: SharedString| {
         state.handle(Msg::AutoClip(AutoClipMsg::ChannelChanged(
             channel.to_string(),
         )));
     }));
-    app.on_auto_clip_pov_changed(on_window!(|state, on: bool| {
+    auto_clip_window.on_auto_clip_pov_changed(on_window!(|state, on: bool| {
         state.handle(Msg::AutoClip(AutoClipMsg::PovChanged(on)));
     }));
-    app.on_auto_clip_alpha_changed(on_window!(|state, alpha: f32| {
+    auto_clip_window.on_auto_clip_alpha_changed(on_window!(|state, alpha: f32| {
         state.handle(Msg::AutoClip(AutoClipMsg::AlphaChanged(alpha)));
     }));
-    app.on_auto_clip_font_changed(on_window!(|state, font: SharedString| {
+    auto_clip_window.on_auto_clip_font_changed(on_window!(|state, font: SharedString| {
         state.handle(Msg::AutoClip(AutoClipMsg::FontChanged(font.to_string())));
     }));
-    app.on_auto_clip_size_changed(on_window!(|state, size: f32| {
+    auto_clip_window.on_auto_clip_size_changed(on_window!(|state, size: f32| {
         state.handle(Msg::AutoClip(AutoClipMsg::SizeChanged(size)));
     }));
-    app.on_auto_clip_color_changed(on_window!(|state, color: SharedString| {
+    auto_clip_window.on_auto_clip_color_changed(on_window!(|state, color: SharedString| {
         state.handle(Msg::AutoClip(AutoClipMsg::ColorChanged(color.to_string())));
     }));
-    app.on_auto_clip_save_dir_changed(on_window!(|state, dir: SharedString| {
+    auto_clip_window.on_auto_clip_save_dir_changed(on_window!(|state, dir: SharedString| {
         state.handle(Msg::AutoClip(AutoClipMsg::SaveDirChanged(dir.to_string())));
     }));
-    app.on_auto_clip_pick_save_dir(on_window!(|state| {
+    auto_clip_window.on_auto_clip_pick_save_dir(on_window!(|state| {
         state.handle(Msg::AutoClip(AutoClipMsg::PickSaveDir));
     }));
-    app.on_auto_clip_resolution_changed(on_window!(|state, index: i32| {
+    auto_clip_window.on_auto_clip_resolution_changed(on_window!(|state, index: i32| {
         state.handle(Msg::AutoClip(AutoClipMsg::ResolutionChanged(index)));
     }));
-    app.on_auto_clip_cookies_changed(on_window!(|state, on: bool| {
+    auto_clip_window.on_auto_clip_cookies_changed(on_window!(|state, on: bool| {
         state.handle(Msg::AutoClip(AutoClipMsg::CookiesChanged(on)));
     }));
-    app.on_auto_clip_outline_color_changed(on_window!(|state, color: SharedString| {
-        state.handle(Msg::AutoClip(AutoClipMsg::OutlineColorChanged(
-            color.to_string(),
-        )));
-    }));
-    app.on_auto_clip_margin_v_changed(on_window!(|state, value: f32| {
+    auto_clip_window.on_auto_clip_outline_color_changed(on_window!(
+        |state, color: SharedString| {
+            state.handle(Msg::AutoClip(AutoClipMsg::OutlineColorChanged(
+                color.to_string(),
+            )));
+        }
+    ));
+    auto_clip_window.on_auto_clip_margin_v_changed(on_window!(|state, value: f32| {
         state.handle(Msg::AutoClip(AutoClipMsg::MarginVChanged(value as f64)));
     }));
-    app.on_auto_clip_source_changed(on_window!(|state, kind: i32| {
+    auto_clip_window.on_auto_clip_source_changed(on_window!(|state, kind: i32| {
         state.handle(Msg::AutoClip(AutoClipMsg::SourceChanged(kind)));
     }));
-    app.on_auto_clip_local_path_changed(on_window!(|state, text: SharedString| {
+    auto_clip_window.on_auto_clip_local_path_changed(on_window!(|state, text: SharedString| {
         state.handle(Msg::AutoClip(AutoClipMsg::LocalPathChanged(
             text.to_string(),
         )));
     }));
-    app.on_auto_clip_pick_local_file(on_window!(|state| {
+    auto_clip_window.on_auto_clip_pick_local_file(on_window!(|state| {
         state.handle(Msg::AutoClip(AutoClipMsg::PickLocalFile));
     }));
-    app.on_auto_clip_transcription_engine_changed(on_window!(|state, engine: i32| {
+    auto_clip_window.on_auto_clip_transcription_engine_changed(on_window!(|state, engine: i32| {
         state.handle(Msg::AutoClip(AutoClipMsg::TranscriptionEngineChanged(
             engine,
         )));
     }));
-    app.on_auto_clip_select_clip(on_window!(|state, index: i32| {
+    auto_clip_window.on_auto_clip_select_clip(on_window!(|state, index: i32| {
         state.handle(Msg::AutoClip(AutoClipMsg::SelectClip(index)));
     }));
-    app.on_auto_clip_start(on_window!(|state| {
+    auto_clip_window.on_auto_clip_start(on_window!(|state| {
         state.handle(Msg::AutoClip(AutoClipMsg::Start));
     }));
-    app.on_auto_clip_cancel(on_window!(|state| {
+    auto_clip_window.on_auto_clip_cancel(on_window!(|state| {
         state.handle(Msg::AutoClip(AutoClipMsg::Cancel));
     }));
-    app.on_auto_clip_open_project(on_window!(|state| {
+    auto_clip_window.on_auto_clip_open_project(on_window!(|state| {
         state.handle(Msg::AutoClip(AutoClipMsg::OpenProject));
     }));
 
     // ── settings ──
-    app.on_settings_page_changed(on_window!(|state, index: i32| {
+    settings_window.on_settings_page_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Settings(SettingsMsg::PageChanged(index)));
     }));
     // The Shortcuts page: a row asked for the next keys, and the two
     // ways back — one row as it ships, or all of them.
-    app.on_settings_shortcut_capture(on_window!(|state, id: SharedString| {
+    settings_window.on_settings_shortcut_capture(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ShortcutCapture(id.to_string())));
     }));
-    app.on_settings_shortcut_reset(on_window!(|state, id: SharedString| {
+    settings_window.on_settings_shortcut_reset(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ShortcutReset(id.to_string())));
     }));
-    app.on_settings_shortcut_reset_all(on_window!(|state| {
+    settings_window.on_settings_shortcut_reset_all(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::ShortcutResetAll));
     }));
     // The notice says when it has gone, which is what lets a failure stand
@@ -2473,118 +2537,121 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_settings_show_log(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::ShowLog));
     }));
-    app.on_settings_language_changed(on_window!(|state, index: i32| {
+    settings_window.on_settings_show_log(on_window!(|state| {
+        state.handle(Msg::Settings(SettingsMsg::ShowLog));
+    }));
+    settings_window.on_settings_language_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Settings(SettingsMsg::LanguageChanged(index)));
     }));
-    app.on_settings_log_level_changed(on_window!(|state, index: i32| {
+    settings_window.on_settings_log_level_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Settings(SettingsMsg::LogLevelChanged(index)));
     }));
-    app.on_settings_playhead_stops_changed(on_window!(|state, on: bool| {
+    settings_window.on_settings_playhead_stops_changed(on_window!(|state, on: bool| {
         state.handle(Msg::Settings(SettingsMsg::PlayheadStopsChanged(on)));
     }));
-    app.on_settings_click_moves_playhead_changed(on_window!(|state, on: bool| {
+    settings_window.on_settings_click_moves_playhead_changed(on_window!(|state, on: bool| {
         state.handle(Msg::Settings(SettingsMsg::ClickMovesPlayheadChanged(on)));
     }));
-    app.on_settings_playhead_step_changed(on_window!(|state, index: i32| {
+    settings_window.on_settings_playhead_step_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Settings(SettingsMsg::PlayheadStepChanged(index)));
     }));
-    app.on_settings_proxies_changed(on_window!(|state, on: bool| {
+    settings_window.on_settings_proxies_changed(on_window!(|state, on: bool| {
         state.handle(Msg::Settings(SettingsMsg::ProxiesChanged(on)));
     }));
-    app.on_settings_remember_layout_changed(on_window!(|state, on: bool| {
+    settings_window.on_settings_remember_layout_changed(on_window!(|state, on: bool| {
         state.handle(Msg::Settings(SettingsMsg::RememberLayoutChanged(on)));
     }));
-    app.on_settings_gpu_changed(on_window!(|state, on: bool| {
+    settings_window.on_settings_gpu_changed(on_window!(|state, on: bool| {
         state.handle(Msg::Settings(SettingsMsg::GpuChanged(on)));
     }));
-    app.on_settings_magnetic_changed(on_window!(|state, on: bool| {
+    settings_window.on_settings_magnetic_changed(on_window!(|state, on: bool| {
         state.handle(Msg::Settings(SettingsMsg::MagneticChanged(on)));
     }));
-    app.on_settings_download_source_changed(on_window!(|state, index: i32| {
+    settings_window.on_settings_download_source_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Settings(SettingsMsg::DownloadSourceChanged(index)));
     }));
-    app.on_settings_download_base_edited(on_window!(|state, text: SharedString| {
+    settings_window.on_settings_download_base_edited(on_window!(|state, text: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::DownloadBaseEdited(
             text.to_string(),
         )));
     }));
-    app.on_settings_server_enabled_changed(on_window!(|state, on: bool| {
+    settings_window.on_settings_server_enabled_changed(on_window!(|state, on: bool| {
         state.handle(Msg::Settings(SettingsMsg::ServerEnabledChanged(on)));
     }));
-    app.on_settings_server_host_edited(on_window!(|state, text: SharedString| {
+    settings_window.on_settings_server_host_edited(on_window!(|state, text: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ServerHostEdited(
             text.to_string(),
         )));
     }));
-    app.on_settings_server_port_edited(on_window!(|state, port: i32| {
+    settings_window.on_settings_server_port_edited(on_window!(|state, port: i32| {
         state.handle(Msg::Settings(SettingsMsg::ServerPortEdited(port)));
     }));
-    app.on_settings_server_token_edited(on_window!(|state, text: SharedString| {
+    settings_window.on_settings_server_token_edited(on_window!(|state, text: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ServerTokenEdited(
             text.to_string(),
         )));
     }));
-    app.on_settings_server_token_generated(on_window!(|state| {
+    settings_window.on_settings_server_token_generated(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::ServerTokenGenerated));
     }));
-    app.on_settings_server_apply(on_window!(|state| {
+    settings_window.on_settings_server_apply(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::ServerApply { stop_jobs: false }));
     }));
-    app.on_settings_server_revert(on_window!(|state| {
+    settings_window.on_settings_server_revert(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::ServerRevert));
     }));
-    app.on_settings_check_updates(on_window!(|state| {
+    settings_window.on_settings_check_updates(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::CheckUpdates));
     }));
-    app.on_settings_version_chosen(on_window!(|state, index: i32| {
+    settings_window.on_settings_version_chosen(on_window!(|state, index: i32| {
         state.handle(Msg::Settings(SettingsMsg::VersionChosen(index)));
     }));
-    app.on_settings_install_version(on_window!(|state| {
+    settings_window.on_settings_install_version(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::InstallVersion));
     }));
-    app.on_settings_install_cancel(on_window!(|state| {
+    settings_window.on_settings_install_cancel(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::InstallCancel));
     }));
-    app.on_model_activated(on_window!(|state, id: SharedString| {
+    settings_window.on_model_activated(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ModelActivated(id.to_string())));
     }));
-    app.on_model_download(on_window!(|state, id: SharedString| {
+    settings_window.on_model_download(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ModelDownload(id.to_string())));
     }));
-    app.on_model_cancel(on_window!(|state, id: SharedString| {
+    settings_window.on_model_cancel(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ModelCancel(id.to_string())));
     }));
-    app.on_model_remove(on_window!(|state, id: SharedString| {
+    settings_window.on_model_remove(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ModelRemove(id.to_string())));
     }));
-    app.on_model_open_link(on_window!(|state, id: SharedString| {
+    settings_window.on_model_open_link(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ModelOpenLink(id.to_string())));
     }));
-    app.on_model_choose_file(on_window!(|state, id: SharedString| {
+    settings_window.on_model_choose_file(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ModelChooseFile(id.to_string())));
     }));
-    app.on_gemini_key_edited(on_window!(|state, text: SharedString| {
+    settings_window.on_gemini_key_edited(on_window!(|state, text: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::AutoClipGeminiKeyEdited(
             text.to_string(),
         )));
     }));
-    app.on_groq_key_edited(on_window!(|state, text: SharedString| {
+    settings_window.on_groq_key_edited(on_window!(|state, text: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::AutoClipGroqKeyEdited(
             text.to_string(),
         )));
     }));
-    app.on_yunet_model_edited(on_window!(|state, text: SharedString| {
+    settings_window.on_yunet_model_edited(on_window!(|state, text: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::AutoClipYunetModelEdited(
             text.to_string(),
         )));
     }));
-    app.on_yunet_model_choose_file(on_window!(|state| {
+    settings_window.on_yunet_model_choose_file(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::AutoClipYunetModelChooseFile));
     }));
-    app.on_tts_engine_changed(on_window!(|state, index: i32| {
+    settings_window.on_tts_engine_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Settings(SettingsMsg::AutoClipTtsEngineChanged(index)));
     }));
-    app.on_transcription_engine_changed(on_window!(|state, index: i32| {
+    settings_window.on_transcription_engine_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Settings(
             SettingsMsg::AutoClipTranscriptionEngineChanged(index),
         ));
@@ -3198,6 +3265,18 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         start_watch::install(watch);
     }
 
+    settings_window.window().on_close_requested(|| {
+        Shell::with(|shell, app| {
+            shell.dispatch(app, Msg::Settings(SettingsMsg::Close));
+        });
+        slint::CloseRequestResponse::KeepWindowShown
+    });
+    auto_clip_window.window().on_close_requested(|| {
+        Shell::with(|shell, app| {
+            shell.dispatch(app, Msg::AutoClip(AutoClipMsg::Close));
+        });
+        slint::CloseRequestResponse::KeepWindowShown
+    });
     // The chosen interface scale, as soon as the window is up.
     slint::Timer::single_shot(std::time::Duration::ZERO, || {
         Shell::with(|_, app| platform::apply_ui_scale(app.window()));

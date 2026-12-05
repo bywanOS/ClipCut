@@ -29,7 +29,7 @@ use clipcut_speech::{Speech, Transcriber};
 
 use crate::gpu::Gpu;
 use crate::studio::{Models, Studio};
-use crate::ui::App;
+use crate::ui::{App, AutoClipWindow, I18n, SettingsWindow, Theme};
 
 /// The engine's long-lived services.
 pub struct Host {
@@ -132,10 +132,61 @@ pub struct Shell {
     pub studio: RefCell<Studio>,
     /// The live models, handed to Slint once and never replaced.
     pub models: Models,
+    // The Settings window, created once and shown/hidden; its state
+    // lives in the settings pane, not in the window.
+    pub settings_window: RefCell<Option<SettingsWindow>>,
+    // The Auto Clip window, likewise: closing it only hides it, so a
+    // running job and its result survive in the auto-clip pane.
+    pub auto_clip_window: RefCell<Option<AutoClipWindow>>,
 }
 
 thread_local! {
     static SHELL: RefCell<Option<Rc<Shell>>> = const { RefCell::new(None) };
+}
+
+/// The secondary windows, cloned out of the shell. Each Slint window
+/// holds its own instance of every global, so the publish path mirrors
+/// the main window's Theme/I18n and the pane data into these.
+pub fn secondary_windows() -> (Option<SettingsWindow>, Option<AutoClipWindow>) {
+    let mut windows = (None, None);
+    Shell::with(|shell, _app| {
+        windows = (
+            shell.settings_window.borrow().clone(),
+            shell.auto_clip_window.borrow().clone(),
+        );
+    });
+    windows
+}
+
+/// Copy the main window's Theme and language into both secondary
+/// windows. Their I18n lookup callbacks are registered once, when the
+/// windows are created; only the language tag changes here.
+pub fn sync_window_globals(app: &App) {
+    let (settings, auto_clip) = secondary_windows();
+    let theme = app.global::<Theme>();
+    let lang = app.global::<I18n>().get_lang();
+    if let Some(window) = &settings {
+        let target = window.global::<Theme>();
+        target.set_dark(theme.get_dark());
+        target.set_ok_first(theme.get_ok_first());
+        target.set_accent_choice(theme.get_accent_choice());
+        target.set_accent_custom(theme.get_accent_custom());
+        target.set_playhead_choice(theme.get_playhead_choice());
+        target.set_playhead_custom(theme.get_playhead_custom());
+        target.set_ui_scale(theme.get_ui_scale());
+        window.global::<I18n>().set_lang(lang.clone());
+    }
+    if let Some(window) = &auto_clip {
+        let target = window.global::<Theme>();
+        target.set_dark(theme.get_dark());
+        target.set_ok_first(theme.get_ok_first());
+        target.set_accent_choice(theme.get_accent_choice());
+        target.set_accent_custom(theme.get_accent_custom());
+        target.set_playhead_choice(theme.get_playhead_choice());
+        target.set_playhead_custom(theme.get_playhead_custom());
+        target.set_ui_scale(theme.get_ui_scale());
+        window.global::<I18n>().set_lang(lang);
+    }
 }
 
 impl Shell {

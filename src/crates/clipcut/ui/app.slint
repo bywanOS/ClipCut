@@ -37,11 +37,11 @@ import {
     MenuRow,
 } from "primitives/context-menu.slint";
 import { ExportData, ExportDialog, ExportPhase } from "dialogs/export.slint";
-import { AutoClipData, AutoClipDialog, AutoClipPhase } from "dialogs/auto-clip.slint";
+import { AutoClipData, AutoClipWindow, AutoClipPhase } from "dialogs/auto-clip.slint";
 import {
     ModelData,
     SettingsData,
-    SettingsDialog,
+    SettingsWindow,
     SystemFactData,
 } from "dialogs/settings.slint";
 import { ProjectDialog, ProjectSheetData } from "dialogs/project.slint";
@@ -171,11 +171,13 @@ export {
     MenuItemData,
     MenuRow,
     AutoClipData,
+    AutoClipWindow,
     AutoClipPhase,
     ExportData,
     ExportPhase,
     ModelData,
     SettingsData,
+    SettingsWindow,
     ChipOption,
     RecentProjectData,
     StartData,
@@ -235,7 +237,7 @@ export component App inherits Window {
             keys.focus();
         }
     }
-    property <bool> sheet-open: root.export.open || root.auto-clip.open || root.settings.open
+    property <bool> sheet-open: root.export.open
         || root.project-sheet.open || root.captions.open || Speech.data.open
         || root.start.composing || root.new-voice.open;
     changed sheet-open => {
@@ -263,6 +265,8 @@ export component App inherits Window {
     // the workspace, when it does arrive, arrives with every callback already
     // bound rather than during the window's own construction.
     in property <bool> on-start: true;
+    // True while an Auto Clip job runs; blocks closing the main window.
+    in property <bool> auto-clip-running;
     in property <StartData> start;
     in property <[ChipOption]> start-aspects;
     in property <[ChipOption]> start-sizes;
@@ -321,7 +325,7 @@ export component App inherits Window {
     property <length> sheets-top: root.own-window-buttons ? 32px : 0px;
     /// A sheet is up. The strip keeps the window's buttons and its drag
     /// then, and nothing that acts on what the sheet covers.
-    property <bool> sheet-up: root.start.composing || root.export.open || root.auto-clip.open || root.settings.open
+    property <bool> sheet-up: root.start.composing || root.export.open
         || root.project-sheet.open || root.new-voice.open || root.relink.open
         || root.confirm.open;
     /// Which floating tool card is in front: "captions" or "speech". The
@@ -363,18 +367,9 @@ export component App inherits Window {
     // modal has to be declared where it is drawn, and it is drawn over
     // everything.
     in property <ExportData> export;
-    in property <AutoClipData> auto-clip;
-    in property <SettingsData> settings;
-    in property <[ModelData]> transcribers;
-    in property <[ModelData]> voices;
-    in property <[string]> versions;
-    in property <[string]> version-details;
-    in property <[string]> languages;
     /// Settings > About's copyable block. Gathered once in main.rs and
     /// never republished — every line of it is fixed for the life of the
     /// process.
-    in property <[SystemFactData]> system-facts;
-    in property <string> system-report;
 
     callback export-closed();
     callback export-name-edited(name: string);
@@ -389,82 +384,12 @@ export component App inherits Window {
     callback export-reveal();
     callback export-again();
     callback auto-clip-clicked();
-    callback auto-clip-closed();
-    callback auto-clip-url-changed(url: string);
-    callback auto-clip-start-changed(start: string);
-    callback auto-clip-end-changed(end: string);
-    callback auto-clip-channel-changed(channel: string);
-    callback auto-clip-pov-changed(on: bool);
-    callback auto-clip-alpha-changed(alpha: float);
-    callback auto-clip-font-changed(font: string);
-    callback auto-clip-size-changed(size: float);
-    callback auto-clip-color-changed(color: string);
-    callback auto-clip-save-dir-changed(dir: string);
-    callback auto-clip-pick-save-dir();
-    callback auto-clip-resolution-changed(index: int);
-    callback auto-clip-cookies-changed(on: bool);
-    callback auto-clip-outline-color-changed(color: string);
-    callback auto-clip-margin-v-changed(value: float);
-    callback auto-clip-source-changed(kind: int);
-    callback auto-clip-local-path-changed(text: string);
-    callback auto-clip-pick-local-file();
-    callback auto-clip-transcription-engine-changed(engine: int);
-    callback auto-clip-select-clip(index: int);
-    callback auto-clip-start();
-    callback auto-clip-cancel();
-    callback auto-clip-open-project();
 
-    callback settings-closed();
-    callback settings-page-changed(index: int);
-    callback settings-show-log();
-    callback settings-language-changed(index: int);
-    callback settings-log-level-changed(index: int);
-    callback settings-theme-changed(dark: bool);
-    callback settings-accent-changed(index: int);
-    callback settings-accent-custom-changed(colour: color);
-    callback settings-playhead-changed(colour: color);
-    callback settings-playhead-chosen(index: int);
-    callback settings-scale-changed(index: int);
-    callback settings-playhead-stops-changed(on: bool);
-    callback settings-click-moves-playhead-changed(on: bool);
-    callback settings-playhead-step-changed(index: int);
-    callback settings-proxies-changed(on: bool);
-    callback settings-remember-layout-changed(on: bool);
-    callback settings-gpu-changed(on: bool);
-    callback settings-magnetic-changed(on: bool);
-    callback settings-download-source-changed(index: int);
-    callback settings-download-base-edited(text: string);
-    callback settings-server-enabled-changed(on: bool);
-    callback settings-server-host-edited(text: string);
-    callback settings-server-port-edited(port: int);
-    callback settings-server-token-edited(text: string);
-    callback settings-server-token-generated();
-    callback settings-server-apply();
-    callback settings-server-revert();
-    callback settings-check-updates();
-    callback settings-version-chosen(index: int);
-    callback settings-install-version();
-    callback settings-install-cancel();
     /// The Shortcuts page: a row asked to capture the next keys, and the
     /// two ways out of a change — put one row back, or put them all back.
-    callback settings-shortcut-capture(id: string);
-    callback settings-shortcut-reset(id: string);
-    callback settings-shortcut-reset-all();
-    callback model-activated(id: string);
-    callback model-download(id: string);
-    callback model-cancel(id: string);
-    callback model-remove(id: string);
-    callback model-open-link(id: string);
-    callback model-choose-file(id: string);
-    callback gemini-key-edited(text: string);
-    callback groq-key-edited(text: string);
-    callback yunet-model-edited(text: string);
-    callback yunet-model-choose-file();
-    callback tts-engine-changed(index: int);
-    callback transcription-engine-changed(index: int);
-    callback update-tools();
 
     callback open-settings();
+    callback settings-show-log();
     callback export-clicked();
 
     /// The project sheet, opened from the Details panel.
@@ -678,7 +603,6 @@ export component App inherits Window {
                     return accept;
                 }
                 if (root.project-sheet.open) { root.project-closed(); return accept; }
-                if (root.settings.open) { root.settings-closed(); return accept; }
                 if (root.export.open) {
                     if (root.export.phase != ExportPhase.running) { root.export-closed(); }
                     return accept;
@@ -771,7 +695,7 @@ export component App inherits Window {
                 // saved and a running export is cancelled. One click on the
                 // corner is not a way to lose a long export, so Close
                 // waits for it, as the sheet's own × does.
-                can-close: root.export.phase != ExportPhase.running && root.auto-clip.phase != AutoClipPhase.running;
+                can-close: root.export.phase != ExportPhase.running && !root.auto-clip-running;
                 maximized: root.window-maximized;
                 begin-drag => { root.titlebar-begin-drag(); }
                 toggle-maximize => { root.titlebar-toggle-maximize(); }
@@ -978,113 +902,7 @@ export component App inherits Window {
         reveal => { root.export-reveal(); }
         again => { root.export-again(); }
     }
-    AutoClipDialog {
-        inset-top: root.safe-area-insets.top;
-        inset-bottom: root.safe-area-insets.bottom;
-        inset-left: root.safe-area-insets.left;
-        inset-right: root.safe-area-insets.right;
-        x: 0;
-        y: root.sheets-top;
-        width: root.width;
-        height: root.height - root.sheets-top;
-        data: root.auto-clip;
 
-        closed => { root.auto-clip-closed(); }
-        url-changed(url) => { root.auto-clip-url-changed(url); }
-        start-changed(start) => { root.auto-clip-start-changed(start); }
-        end-changed(end) => { root.auto-clip-end-changed(end); }
-        channel-changed(channel) => { root.auto-clip-channel-changed(channel); }
-        pov-changed(on) => { root.auto-clip-pov-changed(on); }
-        alpha-changed(alpha) => { root.auto-clip-alpha-changed(alpha); }
-        font-changed(font) => { root.auto-clip-font-changed(font); }
-        size-changed(size) => { root.auto-clip-size-changed(size); }
-        color-changed(color) => { root.auto-clip-color-changed(color); }
-        save-dir-changed(dir) => { root.auto-clip-save-dir-changed(dir); }
-        pick-save-dir => { root.auto-clip-pick-save-dir(); }
-        resolution-changed(index) => { root.auto-clip-resolution-changed(index); }
-        cookies-changed(on) => { root.auto-clip-cookies-changed(on); }
-        outline-color-changed(color) => { root.auto-clip-outline-color-changed(color); }
-        margin-v-changed(value) => { root.auto-clip-margin-v-changed(value); }
-        source-changed(kind) => { root.auto-clip-source-changed(kind); }
-            local-path-changed(text) => { root.auto-clip-local-path-changed(text); }
-            pick-local-file => { root.auto-clip-pick-local-file(); }
-            transcription-engine-changed(engine) => { root.auto-clip-transcription-engine-changed(engine); }
-            select-clip(index) => { root.auto-clip-select-clip(index); }
-            begin => { root.auto-clip-start(); }
-        cancel => { root.auto-clip-cancel(); }
-        open-project => { root.auto-clip-open-project(); }
-    }
-
-    SettingsDialog {
-        inset-top: root.safe-area-insets.top;
-        inset-bottom: root.safe-area-insets.bottom;
-        inset-left: root.safe-area-insets.left;
-        inset-right: root.safe-area-insets.right;
-        x: 0;
-        y: root.sheets-top;
-        width: root.width;
-        height: root.height - root.sheets-top;
-        data: root.settings;
-        transcribers: root.transcribers;
-        voices: root.voices;
-        versions: root.versions;
-        version-details: root.version-details;
-        languages: root.languages;
-        system-facts: root.system-facts;
-        system-report: root.system-report;
-        on-start: root.on-start;
-
-        // Focus hands itself back to the window's own scope, which is
-        // where the keymap listens and what the bindings above live on.
-        focus-keys => { keys.focus(); }
-        closed => { root.settings-closed(); }
-        page-changed(index) => { root.settings-page-changed(index); }
-        shortcut-capture(id) => { root.settings-shortcut-capture(id); }
-        shortcut-reset(id) => { root.settings-shortcut-reset(id); }
-        shortcut-reset-all => { root.settings-shortcut-reset-all(); }
-        show-log => { root.settings-show-log(); }
-        language-changed(index) => { root.settings-language-changed(index); }
-        log-level-changed(index) => { root.settings-log-level-changed(index); }
-        theme-changed(dark) => { root.settings-theme-changed(dark); }
-        accent-changed(index) => { root.settings-accent-changed(index); }
-        accent-custom-changed(colour) => { root.settings-accent-custom-changed(colour); }
-        playhead-changed(colour) => { root.settings-playhead-changed(colour); }
-        playhead-chosen(index) => { root.settings-playhead-chosen(index); }
-        scale-changed(index) => { root.settings-scale-changed(index); }
-        playhead-stops-changed(on) => { root.settings-playhead-stops-changed(on); }
-        click-moves-playhead-changed(on) => { root.settings-click-moves-playhead-changed(on); }
-        playhead-step-changed(index) => { root.settings-playhead-step-changed(index); }
-        proxies-changed(on) => { root.settings-proxies-changed(on); }
-        remember-layout-changed(on) => { root.settings-remember-layout-changed(on); }
-        gpu-changed(on) => { root.settings-gpu-changed(on); }
-        magnetic-changed(on) => { root.settings-magnetic-changed(on); }
-        download-source-changed(index) => { root.settings-download-source-changed(index); }
-        download-base-edited(text) => { root.settings-download-base-edited(text); }
-        server-enabled-changed(on) => { root.settings-server-enabled-changed(on); }
-        server-host-edited(text) => { root.settings-server-host-edited(text); }
-        server-port-edited(port) => { root.settings-server-port-edited(port); }
-        server-token-edited(text) => { root.settings-server-token-edited(text); }
-        server-token-generated => { root.settings-server-token-generated(); }
-        server-apply => { root.settings-server-apply(); }
-        server-revert => { root.settings-server-revert(); }
-        check-updates => { root.settings-check-updates(); }
-        version-chosen(index) => { root.settings-version-chosen(index); }
-        install-version => { root.settings-install-version(); }
-        install-cancel => { root.settings-install-cancel(); }
-        model-activated(id) => { root.model-activated(id); }
-        model-download(id) => { root.model-download(id); }
-        model-cancel(id) => { root.model-cancel(id); }
-        model-remove(id) => { root.model-remove(id); }
-        model-open-link(id) => { root.model-open-link(id); }
-        model-choose-file(id) => { root.model-choose-file(id); }
-        gemini-key-edited(text) => { root.gemini-key-edited(text); }
-        groq-key-edited(text) => { root.groq-key-edited(text); }
-        yunet-model-edited(text) => { root.yunet-model-edited(text); }
-        yunet-model-choose-file() => { root.yunet-model-choose-file(); }
-        tts-engine-changed(index) => { root.tts-engine-changed(index); }
-        transcription-engine-changed(index) => { root.transcription-engine-changed(index); }
-        update-tools => { root.update-tools(); }
-    }
 
     in property <RelinkData> relink;
     callback relink-all();

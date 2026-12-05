@@ -250,13 +250,13 @@ impl Studio {
         );
     }
 
-    /// Whether a sheet covers the editor - Export, Settings, the project
-    /// sheet, a relink, a question or the Voices shelf's New voice - so
-    /// the editor's keys are not its own. The tool cards are not sheets:
-    /// the timeline is worked beside them.
+    /// Whether a sheet covers the editor - Export, the project sheet,
+    /// a relink, a question or the Voices shelf's New voice - so the
+    /// editor's keys are not its own. The tool cards are not sheets:
+    /// the timeline is worked beside them. Settings and Auto Clip are
+    /// separate windows, so they never cover the editor.
     pub fn sheet_open(&self) -> bool {
         self.export.open
-            || self.settings.open
             || self.project_sheet.open
             || self.relink.open
             || self.confirm.is_some()

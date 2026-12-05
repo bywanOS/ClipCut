@@ -1962,18 +1962,39 @@ impl Studio {
             same_export,
             |data| app.set_export(data),
         );
-        set_changed(
-            app.get_auto_clip(),
-            self.auto_clip.data(),
-            same_auto_clip,
-            |data| app.set_auto_clip(data),
-        );
-        set_changed(
-            app.get_settings(),
-            self.settings.data(self),
-            same_settings,
-            |data| app.set_settings(data),
-        );
+        // Settings and Auto Clip live in their own windows: mirror the
+        // pane data and the Theme/I18n globals into them, and show or
+        // hide each window with its pane's open flag. The windows are
+        // created once, so closing one only hides it and never loses
+        // pane state (a running Auto Clip job keeps going).
+        let (settings_window, auto_clip_window) = crate::host::secondary_windows();
+        crate::host::sync_window_globals(app);
+        if let Some(window) = &auto_clip_window {
+            let data = self.auto_clip.data();
+            app.set_auto_clip_running(data.phase == AutoClipPhase::Running);
+            set_changed(window.get_data(), data.clone(), same_auto_clip, |data| {
+                window.set_data(data)
+            });
+            if data.open && !window.window().is_visible() {
+                let _ = window.show();
+                crate::platform::apply_ui_scale(window.window());
+            } else if !data.open && window.window().is_visible() {
+                let _ = window.hide();
+            }
+        }
+        if let Some(window) = &settings_window {
+            let data = self.settings.data(self);
+            window.set_on_start(self.on_start);
+            set_changed(window.get_data(), data.clone(), same_settings, |data| {
+                window.set_data(data)
+            });
+            if data.open && !window.window().is_visible() {
+                let _ = window.show();
+                crate::platform::apply_ui_scale(window.window());
+            } else if !data.open && window.window().is_visible() {
+                let _ = window.hide();
+            }
+        }
         sync(&models.transcribers, self.settings.transcriber_rows());
         sync(&models.voices, self.settings.voice_rows());
         sync(&models.versions, self.settings.version_rows());
