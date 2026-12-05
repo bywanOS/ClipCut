@@ -287,10 +287,11 @@ impl AutoClipPane {
         // Start/end are optional: empty start means 0:00, empty end means
         // the whole video from the start point.
         let start_seconds = if self.start.trim().is_empty() {
-            0
+            0.0
         } else {
             let Some(start_seconds) = parse_time(&self.start) else {
-                self.fail(t("autoClip.timeNeedsToBeMmSs"));
+                self.phase = AutoClipPhase::Failed;
+                self.message = t("autoClip.timeNeedsToBeMmSs");
                 return;
             };
             start_seconds
@@ -299,14 +300,16 @@ impl AutoClipPane {
             None
         } else {
             let Some(end_seconds) = parse_time(&self.end) else {
-                self.fail(t("autoClip.timeNeedsToBeMmSs"));
+                self.phase = AutoClipPhase::Failed;
+                self.message = t("autoClip.timeNeedsToBeMmSs");
                 return;
             };
             Some(end_seconds)
         };
         if let Some(end_seconds) = end_seconds {
             if end_seconds <= start_seconds {
-                self.fail(t("autoClip.endMustBeAfterStart"));
+                self.phase = AutoClipPhase::Failed;
+                self.message = t("autoClip.endMustBeAfterStart");
                 return;
             }
         }
