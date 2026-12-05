@@ -3,6 +3,7 @@
 // choice and the subtitle style, shows the pipeline's progress, and on
 // ClipDone offers to open the built project in the editor.
 import { I18n } from "../i18n.slint";
+import { Select } from "../primitives/select.slint";
 import { Theme } from "../theme/theme.slint";
 import { Glyph, Icon } from "../icons.slint";
 import { Button, DialogRow, DialogSection, Field, Progress } from "../primitives/modal.slint";
@@ -29,6 +30,11 @@ export struct AutoClipData {
     caption-font: string,
     caption-size: float,
     caption-color: string,
+    caption-outline-color: string,
+    caption-margin-v: float,
+    save-dir: string,
+    resolution-index: int,
+    cookies-from-browser: bool,
     phase: AutoClipPhase,
     stage: string,
     progress: float,
@@ -45,6 +51,10 @@ component SourceSection inherits DialogSection {
     callback start-changed(start: string);
     callback end-changed(end: string);
     callback channel-changed(channel: string);
+    callback save-dir-changed(dir: string);
+    callback pick-save-dir();
+    callback resolution-changed(index: int);
+    callback cookies-changed(on: bool);
     title: I18n.t("autoClip.source");
     DialogRow {
         Field {
@@ -88,7 +98,55 @@ component SourceSection inherits DialogSection {
             value: root.data.channel-name;
             edited(text) => { root.channel-changed(text); }
         }
-    }
+            }
+        DialogRow {
+            Text {
+                text: I18n.t("autoClip.saveFolder");
+                color: Theme.fg;
+                font-size: Theme.fs-prose;
+                vertical-alignment: center;
+            }
+            Field {
+                value: root.data.save-dir;
+                placeholder: I18n.t("autoClip.saveFolderDefault");
+                edited(text) => { root.save-dir-changed(text); }
+            }
+            Button {
+                label: I18n.t("autoClip.browse");
+                clicked => { root.pick-save-dir(); }
+            }
+        }
+        DialogRow {
+            Text {
+                text: I18n.t("autoClip.resolution");
+                color: Theme.fg;
+                font-size: Theme.fs-prose;
+                vertical-alignment: center;
+            }
+            Select {
+                options: [I18n.t("autoClip.resolutionBest"), "1080p", "720p", "480p", "360p"];
+                current: root.data.resolution-index;
+                changed(index) => { root.resolution-changed(index); }
+            }
+        }
+        DialogRow {
+            Text {
+                text: I18n.t("autoClip.cookies");
+                color: Theme.fg;
+                font-size: Theme.fs-prose;
+                vertical-alignment: center;
+            }
+            Switch {
+                checked: root.data.cookies-from-browser;
+                toggled(checked) => { root.cookies-changed(checked); }
+            }
+            Text {
+                text: I18n.t("autoClip.cookiesHint");
+                color: Theme.fg-dim;
+                font-size: Theme.fs-prose;
+                vertical-alignment: center;
+            }
+}
 }
 
 component FaceSection inherits DialogSection {
@@ -143,6 +201,8 @@ component SubtitlesSection inherits DialogSection {
     callback font-changed(font: string);
     callback size-changed(size: float);
     callback color-changed(color: string);
+    callback outline-color-changed(color: string);
+    callback margin-v-changed(value: float);
     title: I18n.t("autoClip.subtitles");
     DialogRow {
         Text {
@@ -182,7 +242,34 @@ component SubtitlesSection inherits DialogSection {
             placeholder: "#ffffff";
             edited(text) => { root.color-changed(text); }
         }
-    }
+            }
+        DialogRow {
+            Text {
+                text: I18n.t("autoClip.outlineColor");
+                color: Theme.fg;
+                font-size: Theme.fs-prose;
+                vertical-alignment: center;
+            }
+            Field {
+                value: root.data.caption-outline-color;
+                placeholder: "#000000";
+                edited(text) => { root.outline-color-changed(text); }
+            }
+            Text {
+                text: I18n.t("autoClip.marginV");
+                color: Theme.fg;
+                font-size: Theme.fs-prose;
+                vertical-alignment: center;
+            }
+            NumberField {
+                value: root.data.caption-margin-v;
+                minimum: 0;
+                maximum: 960;
+                step: 10;
+                precision: 0;
+                changed(value) => { root.margin-v-changed(value); }
+            }
+}
 }
 
 export component AutoClipDialog inherits Rectangle {
@@ -197,11 +284,17 @@ export component AutoClipDialog inherits Rectangle {
     callback start-changed(start: string);
     callback end-changed(end: string);
     callback channel-changed(channel: string);
+    callback save-dir-changed(dir: string);
+    callback pick-save-dir();
+    callback resolution-changed(index: int);
+    callback cookies-changed(on: bool);
     callback pov-changed(on: bool);
     callback alpha-changed(alpha: float);
     callback font-changed(font: string);
     callback size-changed(size: float);
     callback color-changed(color: string);
+    callback outline-color-changed(color: string);
+    callback margin-v-changed(value: float);
     callback begin();
     callback cancel();
     callback open-project();
@@ -244,6 +337,10 @@ export component AutoClipDialog inherits Rectangle {
             start-changed(start) => { root.start-changed(start); }
             end-changed(end) => { root.end-changed(end); }
             channel-changed(channel) => { root.channel-changed(channel); }
+        save-dir-changed(dir) => { root.save-dir-changed(dir); }
+        pick-save-dir => { root.pick-save-dir(); }
+        resolution-changed(index) => { root.resolution-changed(index); }
+        cookies-changed(on) => { root.cookies-changed(on); }
         }
         FaceSection {
             data: root.data;
@@ -255,6 +352,8 @@ export component AutoClipDialog inherits Rectangle {
             font-changed(font) => { root.font-changed(font); }
             size-changed(size) => { root.size-changed(size); }
             color-changed(color) => { root.color-changed(color); }
+        outline-color-changed(color) => { root.outline-color-changed(color); }
+        margin-v-changed(value) => { root.margin-v-changed(value); }
         }
 
         if root.running || root.done || root.failed: VerticalLayout {

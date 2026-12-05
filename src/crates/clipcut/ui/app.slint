@@ -399,6 +399,12 @@ export component App inherits Window {
     callback auto-clip-font-changed(font: string);
     callback auto-clip-size-changed(size: float);
     callback auto-clip-color-changed(color: string);
+    callback auto-clip-save-dir-changed(dir: string);
+    callback auto-clip-pick-save-dir();
+    callback auto-clip-resolution-changed(index: int);
+    callback auto-clip-cookies-changed(on: bool);
+    callback auto-clip-outline-color-changed(color: string);
+    callback auto-clip-margin-v-changed(value: float);
     callback auto-clip-start();
     callback auto-clip-cancel();
     callback auto-clip-open-project();
@@ -986,6 +992,12 @@ export component App inherits Window {
         font-changed(font) => { root.auto-clip-font-changed(font); }
         size-changed(size) => { root.auto-clip-size-changed(size); }
         color-changed(color) => { root.auto-clip-color-changed(color); }
+        save-dir-changed(dir) => { root.auto-clip-save-dir-changed(dir); }
+        pick-save-dir => { root.auto-clip-pick-save-dir(); }
+        resolution-changed(index) => { root.auto-clip-resolution-changed(index); }
+        cookies-changed(on) => { root.auto-clip-cookies-changed(on); }
+        outline-color-changed(color) => { root.auto-clip-outline-color-changed(color); }
+        margin-v-changed(value) => { root.auto-clip-margin-v-changed(value); }
         begin => { root.auto-clip-start(); }
         cancel => { root.auto-clip-cancel(); }
         open-project => { root.auto-clip-open-project(); }

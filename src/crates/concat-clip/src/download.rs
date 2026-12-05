@@ -9,6 +9,7 @@
 //! supaya format 18 (360p) diterima, karena lewat klien Android cuma format rendah
 //! yang tersedia.
 
+use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -26,7 +27,7 @@ const ANDROID_PLAYER_CLIENT: &str = "android";
 
 /// Klien YouTube yang dipakai yt-dlp untuk mengunduh segmen.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum YoutubeClient {
+pub enum YoutubeClient {
     /// Klien web bawaan yt-dlp.
     Web,
     /// Klien Android (`youtube:player_client=android`); dipakai sebagai
@@ -57,26 +58,129 @@ fn is_bot_block_error(error: &str) -> bool {
 
 /// Download hanya segmen START-END dari URL, bukan video full.
 /// `start_time` / `end_time` format "mm:ss", contoh "01:30".
+/// Opsi unduhan dari dialog Auto Clip: batas resolusi klien web dan
+/// cookies browser untuk melewati gerbang bot YouTube.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct DownloadOptions {
+    /// Batas tinggi video (mis. 720 untuk 720p); `None` = kualitas terbaik.
+    pub max_height: Option<u32>,
+    /// Tambahkan `--cookies-from-browser chrome` ke argumen yt-dlp.
+    pub cookies_from_browser: bool,
+}
+
+/// Kemajuan unduhan yang diteruskan ke pemanggil: pesan tahap (klien web /
+/// fallback android) atau persen unduhan langsung dari stdout yt-dlp.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DownloadProgress {
+    Message(String),
+    Percent(f32),
+}
+
+/// Argumen `--download-sections` untuk rentang opsional: kosong di kedua
+/// sisi berarti seluruh video (tanpa section), akhir kosong berarti
+/// terbuka sampai akhir video, awal kosong berarti mulai dari 0:00.
+pub fn download_section(start_time: Option<&str>, end_time: Option<&str>) -> Option<String> {
+    let start = start_time.map(str::trim).filter(|t| !t.is_empty());
+    let end = end_time.map(str::trim).filter(|t| !t.is_empty());
+    match (start, end) {
+        (None, None) => None,
+        (Some(start), None) => Some(format!("*{start}-inf")),
+        (None, Some(end)) => Some(format!("*00:00-{end}")),
+        (Some(start), Some(end)) => Some(format!("*{start}-{end}")),
+    }
+}
+
+/// Selektor format yt-dlp: klien web menghormati batas resolusi pilihan
+/// pengguna, fallback android tetap format progresif 18 (maks 360p).
+pub fn format_selector(client: YoutubeClient, max_height: Option<u32>) -> String {
+    match client {
+        YoutubeClient::Android => ANDROID_FORMAT_FILTER.to_string(),
+        YoutubeClient::Web => match max_height {
+            None => WEB_FORMAT_FILTER.to_string(),
+            Some(height) => format!(
+                "bv[ext=mp4][height<={height}]+ba[ext=m4a]/b[ext=mp4][height<={height}]/bv[height<={height}]+ba/b[height<={height}]"
+            ),
+        },
+    }
+}
+
+/// Persen dari baris progres yt-dlp, mis.
+/// `[download]  45.2% of 9.74MiB at 1.23MiB/s ETA 00:04` -> `Some(45.2)`.
+pub fn parse_download_percent(line: &str) -> Option<f32> {
+    let rest = line.trim().strip_prefix("[download]")?.trim_start();
+    let percent = rest.split('%').next()?.trim();
+    if percent.is_empty() || !percent.chars().all(|c| c.is_ascii_digit() || c == '.') {
+        return None;
+    }
+    percent.parse::<f32>().ok().map(|p| p.clamp(0.0, 100.0))
+}
+
+struct YtDlpOutput {
+    status: std::process::ExitStatus,
+    stderr: Vec<u8>,
+}
+
+/// Jalankan yt-dlp sambil membaca stdout baris demi baris: persen unduhan
+/// diteruskan langsung ke callback, stderr dikumpulkan di thread terpisah
+/// agar pipe tidak deadlock. Di Windows jendela konsol disembunyikan
+/// (CREATE_NO_WINDOW) supaya tidak muncul terminal hitam.
+fn run_yt_dlp(
+    cmd: &mut Command,
+    progress_callback: &mut impl FnMut(DownloadProgress),
+) -> std::io::Result<YtDlpOutput> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    let mut child = cmd.spawn()?;
+    let stderr_thread = child.stderr.take().map(|mut stderr| {
+        std::thread::spawn(move || {
+            let mut buf = Vec::new();
+            let _ = stderr.read_to_end(&mut buf);
+            buf
+        })
+    });
+    if let Some(stdout) = child.stdout.take() {
+        for line in BufReader::new(stdout).lines() {
+            let Ok(line) = line else { break };
+            if let Some(percent) = parse_download_percent(&line) {
+                progress_callback(DownloadProgress::Percent(percent));
+            }
+        }
+    }
+    let status = child.wait()?;
+    let stderr = stderr_thread
+        .and_then(|thread| thread.join().ok())
+        .unwrap_or_default();
+    Ok(YtDlpOutput { status, stderr })
+}
+
+#[allow(clippy::too_many_arguments)]
 pub fn download_youtube_segment(
     url: &str,
-    start_time: &str,
-    end_time: &str,
+    start_time: Option<&str>,
+    end_time: Option<&str>,
     output_path: &Path,
     yt_dlp_path: &Path,
     ffmpeg_path: &Path,
-    mut progress_callback: impl FnMut(String),
+    options: DownloadOptions,
+    mut progress_callback: impl FnMut(DownloadProgress),
 ) -> Result<(), String> {
-    let section_arg = format!("*{}-{}", start_time, end_time);
+    let section_arg = download_section(start_time, end_time);
 
     // 1) Klien web dulu, persis seperti sebelumnya: retry 3x.
-    progress_callback("Mengunduh segmen YouTube (klien web)...".to_string());
+    progress_callback(DownloadProgress::Message(
+        "Mengunduh segmen YouTube (klien web)...".to_string(),
+    ));
     match download_with_client(
         url,
-        &section_arg,
+        section_arg.as_deref(),
         output_path,
         yt_dlp_path,
         ffmpeg_path,
         YoutubeClient::Web,
+        options,
         &mut progress_callback,
     ) {
         Ok(()) => Ok(()),
@@ -89,17 +193,18 @@ pub fn download_youtube_segment(
             // Lewat API player Android, format yang tersedia cuma yang
             // rendah (mis. format 18, 360p), jadi filter formatnya
             // dilonggarkan supaya format 18 diterima.
-            progress_callback(
+            progress_callback(DownloadProgress::Message(
                 "YouTube memblokir klien web (HTTP 429). Mencoba lagi dengan klien android..."
                     .to_string(),
-            );
+            ));
             download_with_client(
                 url,
-                &section_arg,
+                section_arg.as_deref(),
                 output_path,
                 yt_dlp_path,
                 ffmpeg_path,
                 YoutubeClient::Android,
+                options,
                 &mut progress_callback,
             )
         }
@@ -108,29 +213,37 @@ pub fn download_youtube_segment(
 
 /// Satu fase unduhan dengan satu klien YouTube: jalankan yt-dlp dengan
 /// retry seperti semula, lalu kembalikan error terakhir kalau gagal.
+#[allow(clippy::too_many_arguments)]
 fn download_with_client(
     url: &str,
-    section_arg: &str,
+    section_arg: Option<&str>,
     output_path: &Path,
     yt_dlp_path: &Path,
     ffmpeg_path: &Path,
     client: YoutubeClient,
-    progress_callback: &mut impl FnMut(String),
+    options: DownloadOptions,
+    progress_callback: &mut impl FnMut(DownloadProgress),
 ) -> Result<(), String> {
-    let (format_filter, max_retries) = match client {
-        YoutubeClient::Web => (WEB_FORMAT_FILTER, WEB_MAX_RETRIES),
-        YoutubeClient::Android => (ANDROID_FORMAT_FILTER, ANDROID_MAX_RETRIES),
+    let format_filter = format_selector(client, options.max_height);
+    let max_retries = match client {
+        YoutubeClient::Web => WEB_MAX_RETRIES,
+        YoutubeClient::Android => ANDROID_MAX_RETRIES,
     };
     let client_name = client.name();
 
     for attempt in 1..=max_retries {
         let mut cmd = Command::new(yt_dlp_path);
+        if let Some(section_arg) = section_arg {
+            cmd.args(["--download-sections", section_arg]);
+        }
+        if options.cookies_from_browser {
+            cmd.args(["--cookies-from-browser", "chrome"]);
+        }
         cmd.args([
-            "--download-sections",
-            section_arg,
             "--force-keyframes-at-cuts",
+            "--newline",
             "-f",
-            format_filter,
+            format_filter.as_str(),
             "--js-runtimes",
             "node",
             "--concurrent-fragments",
@@ -159,7 +272,7 @@ fn download_with_client(
         cmd.stdout(Stdio::piped());
         cmd.stderr(Stdio::piped());
 
-        let output = match cmd.output() {
+        let output = match run_yt_dlp(&mut cmd, progress_callback) {
             Ok(o) => o,
             Err(e) => {
                 if attempt >= max_retries {
@@ -168,10 +281,10 @@ fn download_with_client(
                         max_retries, e
                     ));
                 }
-                progress_callback(format!(
+                progress_callback(DownloadProgress::Message(format!(
                     "[Peringatan] Gagal spawn yt-dlp (klien {client_name}, Percobaan {}/{}). Mencoba lagi...",
                     attempt, max_retries
-                ));
+                )));
                 std::thread::sleep(std::time::Duration::from_secs(2));
                 continue;
             }
@@ -190,10 +303,10 @@ fn download_with_client(
                 max_retries, stderr
             ));
         }
-        progress_callback(format!(
+        progress_callback(DownloadProgress::Message(format!(
             "[Peringatan] Download gagal (klien {client_name}, Percobaan {}/{}). Mengulang dalam 3 detik...",
             attempt, max_retries
-        ));
+        )));
         std::thread::sleep(std::time::Duration::from_secs(3));
     }
 
@@ -260,17 +373,18 @@ mod tests {
     fn run_with_fake(
         dir: &tempfile::TempDir,
         behaviour: &str,
-    ) -> (Result<(), String>, Vec<String>, Vec<String>) {
+    ) -> (Result<(), String>, Vec<String>, Vec<DownloadProgress>) {
         let yt_dlp = fake_yt_dlp(dir, behaviour);
         let output = dir.path().join("out.mp4");
         let mut messages = Vec::new();
         let result = download_youtube_segment(
             "https://www.youtube.com/watch?v=gfGSGjh77tw",
-            "00:00",
-            "02:00",
+            Some("00:00"),
+            Some("02:00"),
             &output,
             &yt_dlp,
             std::path::Path::new("ffmpeg"),
+            DownloadOptions::default(),
             |message| messages.push(message),
         );
         (result, calls(dir), messages)
@@ -301,7 +415,9 @@ mod tests {
         assert_eq!(call_list.len(), 1);
         assert!(!call_list[0].contains("player_client=android"));
         assert!(call_list[0].contains("bv[ext=mp4]+ba[ext=m4a]/b[ext=mp4]"));
-        assert!(messages.iter().any(|m| m.contains("klien web")));
+        assert!(messages
+            .iter()
+            .any(|m| matches!(m, DownloadProgress::Message(t) if t.contains("klien web"))));
     }
 
     #[test]
@@ -318,8 +434,12 @@ mod tests {
         assert!(call_list[3].contains("player_client=android"));
         // Filter format Android menerima format 18 (360p).
         assert!(call_list[3].contains("18/b[ext=mp4]/b"));
-        assert!(messages.iter().any(|m| m.contains("klien web")));
-        assert!(messages.iter().any(|m| m.contains("klien android")));
+        assert!(messages
+            .iter()
+            .any(|m| matches!(m, DownloadProgress::Message(t) if t.contains("klien web"))));
+        assert!(messages.iter().any(
+            |m| matches!(m, DownloadProgress::Message(text) if text.contains("klien android"))
+        ));
     }
 
     #[test]
@@ -345,5 +465,66 @@ mod tests {
         // 3 percobaan web + 2 percobaan android.
         assert_eq!(call_list.len(), 5);
         assert!(call_list[4].contains("player_client=android"));
+    }
+    #[test]
+    fn download_percent_parsing() {
+        assert_eq!(
+            parse_download_percent("[download]  45.2% of 9.74MiB at 1.23MiB/s ETA 00:04"),
+            Some(45.2)
+        );
+        assert_eq!(
+            parse_download_percent("[download] 100% of 9.74MiB in 00:00:03"),
+            Some(100.0)
+        );
+        assert_eq!(
+            parse_download_percent("[download]   0.0% of ~9.74MiB"),
+            Some(0.0)
+        );
+        assert_eq!(
+            parse_download_percent("[download] Destination: out.mp4"),
+            None
+        );
+        assert_eq!(
+            parse_download_percent("[Merger] Merging formats into out.mp4"),
+            None
+        );
+        assert_eq!(parse_download_percent(""), None);
+    }
+
+    #[test]
+    fn optional_time_section_building() {
+        assert_eq!(download_section(None, None), None);
+        assert_eq!(download_section(Some(""), Some("  ")), None);
+        assert_eq!(
+            download_section(Some("01:30"), None).as_deref(),
+            Some("*01:30-inf")
+        );
+        assert_eq!(
+            download_section(None, Some("02:00")).as_deref(),
+            Some("*00:00-02:00")
+        );
+        assert_eq!(
+            download_section(Some("00:30"), Some("02:00")).as_deref(),
+            Some("*00:30-02:00")
+        );
+    }
+
+    #[test]
+    fn format_selector_mapping() {
+        assert_eq!(format_selector(YoutubeClient::Web, None), WEB_FORMAT_FILTER);
+        assert_eq!(
+            format_selector(YoutubeClient::Web, Some(720)),
+            "bv[ext=mp4][height<=720]+ba[ext=m4a]/b[ext=mp4][height<=720]/bv[height<=720]+ba/b[height<=720]"
+        );
+        assert!(format_selector(YoutubeClient::Web, Some(1080)).contains("height<=1080"));
+        // Fallback android tetap format 18 apa pun pilihan resolusi.
+        assert_eq!(
+            format_selector(YoutubeClient::Android, Some(1080)),
+            ANDROID_FORMAT_FILTER
+        );
+        assert_eq!(
+            format_selector(YoutubeClient::Android, None),
+            ANDROID_FORMAT_FILTER
+        );
     }
 }

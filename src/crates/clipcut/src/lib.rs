@@ -2400,6 +2400,26 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_auto_clip_color_changed(on_window!(|state, color: SharedString| {
         state.handle(Msg::AutoClip(AutoClipMsg::ColorChanged(color.to_string())));
     }));
+    app.on_auto_clip_save_dir_changed(on_window!(|state, dir: SharedString| {
+        state.handle(Msg::AutoClip(AutoClipMsg::SaveDirChanged(dir.to_string())));
+    }));
+    app.on_auto_clip_pick_save_dir(on_window!(|state| {
+        state.handle(Msg::AutoClip(AutoClipMsg::PickSaveDir));
+    }));
+    app.on_auto_clip_resolution_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::ResolutionChanged(index)));
+    }));
+    app.on_auto_clip_cookies_changed(on_window!(|state, on: bool| {
+        state.handle(Msg::AutoClip(AutoClipMsg::CookiesChanged(on)));
+    }));
+    app.on_auto_clip_outline_color_changed(on_window!(|state, color: SharedString| {
+        state.handle(Msg::AutoClip(AutoClipMsg::OutlineColorChanged(
+            color.to_string(),
+        )));
+    }));
+    app.on_auto_clip_margin_v_changed(on_window!(|state, value: f32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::MarginVChanged(value as f64)));
+    }));
     app.on_auto_clip_start(on_window!(|state| {
         state.handle(Msg::AutoClip(AutoClipMsg::Start));
     }));

@@ -33,6 +33,12 @@ const DEFAULT_CAPTION_FONT: &str = "Hanken Grotesk";
 const DEFAULT_CAPTION_SIZE: f32 = 0.05;
 /// The default subtitle colour, white.
 const DEFAULT_CAPTION_COLOR: &str = "#ffffff";
+const DEFAULT_CAPTION_OUTLINE_COLOR: &str = "#000000";
+/// Vertical subtitle margin in pixels from the bottom of the frame,
+/// like ASS `margin_v` in Klipku.
+const DEFAULT_CAPTION_MARGIN_V: f64 = 40.0;
+/// Resolution choices in dialog order; index 0 is Best (no height cap).
+const RESOLUTION_HEIGHTS: [Option<u32>; 5] = [None, Some(1080), Some(720), Some(480), Some(360)];
 
 /// What the Auto Clip pane tells the studio.
 #[derive(Debug, Clone)]
@@ -57,6 +63,12 @@ pub enum AutoClipMsg {
     SizeChanged(f32),
     /// The subtitle colour field changed.
     ColorChanged(String),
+    OutlineColorChanged(String),
+    MarginVChanged(f64),
+    SaveDirChanged(String),
+    PickSaveDir,
+    ResolutionChanged(i32),
+    CookiesChanged(bool),
     /// Start the job with the dialog's current fields.
     Start,
     /// Ask the running job to stop.
@@ -66,7 +78,10 @@ pub enum AutoClipMsg {
     /// Open the finished project in the editor, with the dialog's subtitle style.
     OpenProject,
     /// One pipeline stage reported its progress, `0.0..=1.0` within the stage.
-    Progress { stage: String, fraction: f32 },
+    Progress {
+        stage: String,
+        fraction: f32,
+    },
     /// The job finished, carrying the built project or the error that stopped it.
     Finished(Result<ClipDone, String>),
 }
@@ -107,6 +122,11 @@ pub struct AutoClipPane {
     pub caption_size: f32,
     /// The subtitle colour, `"#rrggbb"`.
     pub caption_color: String,
+    pub caption_outline_color: String,
+    pub caption_margin_v: f64,
+    pub save_dir: String,
+    pub resolution_index: i32,
+    pub cookies_from_browser: bool,
     /// Where the job is: idle, running, done or failed.
     pub phase: AutoClipPhase,
     /// The stage currently running, as a readable label.
@@ -130,7 +150,7 @@ impl Default for AutoClipPane {
         Self {
             open: false,
             url: String::new(),
-            start: "00:00".to_owned(),
+            start: String::new(),
             end: String::new(),
             channel_name: String::new(),
             is_pov: false,
@@ -138,6 +158,11 @@ impl Default for AutoClipPane {
             caption_font: DEFAULT_CAPTION_FONT.to_owned(),
             caption_size: DEFAULT_CAPTION_SIZE,
             caption_color: DEFAULT_CAPTION_COLOR.to_owned(),
+            caption_outline_color: DEFAULT_CAPTION_OUTLINE_COLOR.to_owned(),
+            caption_margin_v: DEFAULT_CAPTION_MARGIN_V,
+            save_dir: String::new(),
+            resolution_index: 0,
+            cookies_from_browser: false,
             phase: AutoClipPhase::Idle,
             stage: String::new(),
             fraction: 0.0,
@@ -171,6 +196,23 @@ impl AutoClipPane {
             AutoClipMsg::FontChanged(font) => self.caption_font = font,
             AutoClipMsg::SizeChanged(size) => self.caption_size = size,
             AutoClipMsg::ColorChanged(color) => self.caption_color = color,
+            AutoClipMsg::OutlineColorChanged(color) => self.caption_outline_color = color,
+            AutoClipMsg::MarginVChanged(margin_v) => self.caption_margin_v = margin_v,
+            AutoClipMsg::SaveDirChanged(dir) => self.save_dir = dir,
+            AutoClipMsg::PickSaveDir => {
+                let title = t("autoClip.saveFolder");
+                let current = self.save_dir.clone();
+                crate::host::after_dialog(
+                    move || crate::platform::pick_folder(&title, &current),
+                    |studio, _, _, folder| {
+                        studio.handle(crate::panes::Msg::AutoClip(AutoClipMsg::SaveDirChanged(
+                            folder.to_string_lossy().into_owned(),
+                        )));
+                    },
+                );
+            }
+            AutoClipMsg::ResolutionChanged(index) => self.resolution_index = index,
+            AutoClipMsg::CookiesChanged(enabled) => self.cookies_from_browser = enabled,
             AutoClipMsg::Start => self.begin(studio),
             AutoClipMsg::Cancel => {
                 studio.host.clipper.cancel();
@@ -213,6 +255,11 @@ impl AutoClipPane {
             caption_font: self.caption_font.clone().into(),
             caption_size: self.caption_size,
             caption_color: self.caption_color.clone().into(),
+            caption_outline_color: self.caption_outline_color.clone().into(),
+            caption_margin_v: self.caption_margin_v as f32,
+            save_dir: self.save_dir.clone().into(),
+            resolution_index: self.resolution_index,
+            cookies_from_browser: self.cookies_from_browser,
             phase: self.phase,
             stage: self.stage.clone().into(),
             progress: self.fraction,
@@ -237,20 +284,31 @@ impl AutoClipPane {
             self.message = t("autoClip.urlNeedsToBeYoutube");
             return;
         }
-        let Some(start_seconds) = parse_time(&self.start) else {
-            self.phase = AutoClipPhase::Failed;
-            self.message = t("autoClip.timeNeedsToBeMmSs");
-            return;
+        // Start/end are optional: empty start means 0:00, empty end means
+        // the whole video from the start point.
+        let start_seconds = if self.start.trim().is_empty() {
+            0
+        } else {
+            let Some(start_seconds) = parse_time(&self.start) else {
+                self.fail(t("autoClip.timeNeedsToBeMmSs"));
+                return;
+            };
+            start_seconds
         };
-        let Some(end_seconds) = parse_time(&self.end) else {
-            self.phase = AutoClipPhase::Failed;
-            self.message = t("autoClip.timeNeedsToBeMmSs");
-            return;
+        let end_seconds = if self.end.trim().is_empty() {
+            None
+        } else {
+            let Some(end_seconds) = parse_time(&self.end) else {
+                self.fail(t("autoClip.timeNeedsToBeMmSs"));
+                return;
+            };
+            Some(end_seconds)
         };
-        if end_seconds <= start_seconds {
-            self.phase = AutoClipPhase::Failed;
-            self.message = t("autoClip.endMustBeAfterStart");
-            return;
+        if let Some(end_seconds) = end_seconds {
+            if end_seconds <= start_seconds {
+                self.fail(t("autoClip.endMustBeAfterStart"));
+                return;
+            }
         }
         if !(0.0..=1.0).contains(&self.alpha) {
             self.phase = AutoClipPhase::Failed;
@@ -283,7 +341,11 @@ impl AutoClipPane {
         let cancel = job.cancel_handle();
         let dirs = studio.host.dirs.clone();
         let transcriber = std::sync::Arc::clone(&studio.host.transcriber);
-        let output = dirs.data.join("auto-clip").join("segment.mp4");
+        let output = if self.save_dir.trim().is_empty() {
+            dirs.data.join("auto-clip").join("segment.mp4")
+        } else {
+            std::path::PathBuf::from(self.save_dir.trim()).join("segment.mp4")
+        };
         let srt_path = output.with_extension("srt");
         let moments_path = output.with_extension("moments.json");
         let is_pov = self.is_pov;
@@ -312,6 +374,13 @@ impl AutoClipPane {
                     is_pov,
                     alpha,
                     channel_name,
+                    concat_clip::download::DownloadOptions {
+                        max_height: RESOLUTION_HEIGHTS
+                            .get(self.resolution_index.max(0) as usize)
+                            .copied()
+                            .flatten(),
+                        cookies_from_browser: self.cookies_from_browser,
+                    },
                 )
             },
             |studio, _, _, result| {
@@ -362,6 +431,15 @@ impl AutoClipPane {
         if let Some(color) = parse_color(&self.caption_color) {
             look.title.color = color;
         }
+        if let Some(color) = parse_color(&self.caption_outline_color) {
+            look.title.stroke_color = color;
+        }
+        if look.title.stroke_width <= 0.0 {
+            look.title.stroke_width = 3.0;
+        }
+        // margin_v is pixels from the bottom of the 1080x1920 frame;
+        // offset_y is the caption centre as a share of frame height.
+        look.offset_y = (0.5 - self.caption_margin_v / 1920.0).clamp(-0.5, 0.5);
         studio.apply(Command::SetCaptionLook {
             lane,
             look: Some(look),
@@ -389,6 +467,7 @@ fn run_clip(
     is_pov: bool,
     alpha: f32,
     channel_name: Option<String>,
+    download_options: concat_clip::download::DownloadOptions,
 ) -> Result<ClipDone, String> {
     use std::sync::atomic::Ordering;
     let cancelled = || cancel.load(Ordering::Relaxed);
@@ -398,12 +477,25 @@ fn run_clip(
     report_progress("download", 0.0);
     concat_clip::download::download_youtube_segment(
         &url,
-        &start,
-        &end,
+        if start.trim().is_empty() {
+            None
+        } else {
+            Some(start.as_str())
+        },
+        if end.trim().is_empty() {
+            None
+        } else {
+            Some(end.as_str())
+        },
         &output,
         Path::new("yt-dlp"),
         Path::new("ffmpeg"),
-        |_| {},
+        download_options,
+        |progress| {
+            if let concat_clip::download::DownloadProgress::Percent(percent) = progress {
+                report_progress("download", percent / 100.0);
+            }
+        },
     )?;
     if cancelled() {
         return Err(t("autoClip.cancelled"));

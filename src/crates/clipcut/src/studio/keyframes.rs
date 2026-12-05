@@ -2538,6 +2538,7 @@ impl Studio {
                     &keymap::label(&self.prefs, "import"),
                     true,
                 ),
+                row("auto-clip", t("autoClip.title"), Glyph::Sparkle, "", true),
                 row(
                     "save",
                     t("studio.save"),

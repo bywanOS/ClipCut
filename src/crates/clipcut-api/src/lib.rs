@@ -1309,12 +1309,30 @@ impl Api {
             });
             let outcome = concat_clip::download::download_youtube_segment(
                 &url,
-                &start,
-                &end,
+                if start.trim().is_empty() {
+                    None
+                } else {
+                    Some(start.as_str())
+                },
+                if end.trim().is_empty() {
+                    None
+                } else {
+                    Some(end.as_str())
+                },
                 &output_path,
                 std::path::Path::new("yt-dlp"),
                 std::path::Path::new("ffmpeg"),
-                |_| {},
+                concat_clip::download::DownloadOptions::default(),
+                |progress| {
+                    if let concat_clip::download::DownloadProgress::Percent(percent) = progress {
+                        events(Event::ClipProgress {
+                            job: job.clone(),
+                            path: path.clone(),
+                            stage: "download".to_owned(),
+                            fraction: percent / 100.0,
+                        });
+                    }
+                },
             );
             if let Err(message) = outcome {
                 return Event::ClipFailed {
