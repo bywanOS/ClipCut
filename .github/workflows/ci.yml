@@ -185,7 +185,7 @@ jobs:
         run: |
           set -o pipefail
           cargo nextest run --workspace --no-run --build-jobs 1 2>&1 | tee build-tests.log
-      # CONCAT_REQUIRE_GPU: the GPU tests fail rather than skip when no
+      # CLIPCUT_REQUIRE_GPU: the GPU tests fail rather than skip when no
       # adapter is usable, so the parity suite is known to have run. The
       # report and the log are kept when it fails (the last step). The
       # corpus is left to the step after this one.
@@ -195,7 +195,7 @@ jobs:
         working-directory: src
         env:
           CARGO_PROFILE_DEV_DEBUG: "0"
-          CONCAT_REQUIRE_GPU: "1"
+          CLIPCUT_REQUIRE_GPU: "1"
         run: |
           set -o pipefail
           status=0
@@ -266,7 +266,7 @@ jobs:
   # not tested, and is tested where it is developed. Neither runner has a
   # GPU. Windows has WARP, a software adapter, which the parity suite runs
   # on and the cards test does not: a hundred cards on WARP ran past the
-  # ninety minutes every time (see cards.rs), so without CONCAT_REQUIRE_GPU
+  # ninety minutes every time (see cards.rs), so without CLIPCUT_REQUIRE_GPU
   # it skips there and runs on Linux's lavapipe above.
   desktop:
     name: ${{ matrix.verb }} on ${{ matrix.os }}

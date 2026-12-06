@@ -31,8 +31,8 @@ name: Build app
 #   set on the repository, and ad-hoc signed when they are not, so a build
 #   from a fork still opens (with Gatekeeper's warning).
 #
-# - Every bundle is launched before it is uploaded: `concat --version` and
-#   `concat --smoke` from the staged folder, on a machine with nothing else
+# - Every bundle is launched before it is uploaded: `clipcut --version` and
+#   `clipcut --smoke` from the staged folder, on a machine with nothing else
 #   on the path (scripts/ci/smoke-*). On x86_64 the bundle is also started
 #   under Intel's emulator posing as an Ivy Bridge, and its binaries are
 #   scanned for instructions newer than AVX (scripts/ci/isa-scan.sh): the
