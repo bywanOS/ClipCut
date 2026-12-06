@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
-# concat-clip is wired in now (clip.auto, download step). The exclusion is
+# clipcut-clip is wired in now (clip.auto, download step). The exclusion is
 # gone; bindgen 0.73.2 is vendor-patched below (patches/bindgen) so its syn
 # and prettyplease cannot split across syn 2 and syn 3 again (E0277, Build
 # app #1, #8 and #9).
@@ -32,8 +32,8 @@ clipcut-sched = { path = "crates/clipcut-sched" }
 clipcut-worker = { path = "crates/clipcut-worker" }
 clipcut-doc = { path = "crates/clipcut-doc" }
 clipcut-import = { path = "crates/clipcut-import" }
-clipcut = { path = "crates/concat" }
-concat-clip = { path = "crates/concat-clip" }
+clipcut = { path = "crates/clipcut" }
+clipcut-clip = { path = "crates/clipcut-clip" }
 
 # float_roundtrip: every number a save writes is read back as the same
 # number. Without it the parser is faster and a last digit off for about
@@ -89,7 +89,7 @@ codegen-units = 1
 codegen-units = 16
 
 # For trying a change in the window: `cargo dev` (an alias for
-# `cargo run --bin concat --profile quick`, see .cargo/config.toml).
+# `cargo run --bin clipcut --profile quick`, see .cargo/config.toml).
 # A test build, not a shipping one: every crate at level 1, which is what
 # makes a full rebuild (a new toolchain, a fresh checkout, a bumped
 # dependency) take half the time it took at release's level 3, while
@@ -121,7 +121,7 @@ incremental = true
 opt-level = 0
 codegen-units = 256
 
-# The shipping build of the editor window: `cargo build --profile app -p concat`.
+# The shipping build of the editor window: `cargo build --profile app -p clipcut`.
 #
 # Every knob here is set for the fastest possible binary, and each one costs
 # build time. It is a separate profile rather than settings on `release`

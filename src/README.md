@@ -46,9 +46,9 @@ cargo run -p clipcut-cli -- render some-video.mp4 out.mp4 --frames 120
 cargo run -p clipcut-cli -- api '{"method":"catalogue.list","kind":"filter"}'
 cargo run -p clipcut-cli -- api < edits.jsonl   # one JSON-RPC call per line; see below
 cargo run -p clipcut-cli -- serve               # the same API on 127.0.0.1:7420
-cargo run -p concat                    # the editor window, debug
-cargo run --profile quick -p concat    # optimised, rebuilds in seconds: for trying changes
-cargo build --profile app -p concat    # the shipping binary: fat LTO, panic=abort, stripped
+cargo run -p clipcut                    # the editor window, debug
+cargo run --profile quick -p clipcut    # optimised, rebuilds in seconds: for trying changes
+cargo build --profile app -p clipcut    # the shipping binary: fat LTO, panic=abort, stripped
 ```
 
 Nothing is spawned at run time: FFmpeg is linked, whisper.cpp and sherpa-onnx
@@ -128,7 +128,7 @@ events follow, to every connected caller, each naming its job and project.
 `clipcut-cli serve` puts the same lines on a socket. It binds loopback unless
 told otherwise, and every connection, loopback included, presents a token
 as its first line, `{"jsonrpc":"2.0","id":0,"method":"auth","params":{"token":"..."}}`:
-the one given with `--token` (or `CONCAT_API_TOKEN`), or else one minted
+the one given with `--token` (or `CLIPCUT_API_TOKEN`), or else one minted
 at start and printed under the addresses, so only whoever started the
 server can hand it out. There is no encryption; a bind off loopback belongs
 behind something that has it. `version` is the call to make first: its
