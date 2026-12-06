@@ -22,9 +22,11 @@
 //! the result ([`PackageSource`]), so the page can say exactly what
 //! happened and never claim a check that did not run.
 //!
-//! Only releases from [`FIRST_SWITCHABLE`] on are offered. A release before
-//! it has no page to come back up by, so a person who went there would be
-//! stranded.
+//! Only offerable releases are offered (see [`Version::offerable`]).
+//! Versioning restarted at 0.011 - the first build that can update
+//! itself from inside the app - so the legacy Concat-era 0.2.x releases
+//! (up to 0.2.13) are never offered, even though their numbers sort
+//! above 0.011.
 //!
 //! How a package goes in place is the platform's affair. Windows runs the
 //! installer, which replaces the files once the app has closed. macOS
@@ -48,9 +50,16 @@ use crate::models;
 /// The repository the releases are read from.
 pub const REPO: &str = "bywanOS/ClipCut";
 
-/// The first release with a Version page: the earliest one a person can
-/// come back from, so the earliest one offered.
-pub const FIRST_SWITCHABLE: Version = Version::new(0, 2, 5);
+/// The first release of the restarted versioning: 0.011 - one dot,
+/// as Bywan writes it (11 is his special number, chosen 2026-12-07);
+/// internally 0.11.0, the first build with in-app update. The
+/// earliest release ever offered.
+pub const FIRST_OFFERABLE: Version = Version::new(0, 11, 0);
+
+/// The last legacy Concat-era release. Everything 0.2.x up to this is
+/// from before the restart and is never offered as an update, however
+/// its number compares to the running build.
+pub const LAST_LEGACY: Version = Version::new(0, 2, 13);
 
 /// GitHub's list of the repository's releases, newest first. A hundred
 /// covers years of releases at this pace.
@@ -77,16 +86,20 @@ impl Version {
         }
     }
 
-    /// `0.2.5` or `v0.2.5`. Anything else - a pre-release such as
-    /// `v0.3.0-beta.1`, the `nightly` tag, two numbers - is `None`: not a
-    /// release a person is offered.
+    /// `0.011`, `v0.011` (one dot, the restarted scheme: minor 11,
+    /// patch 0), or the three-part `0.2.5` / `v0.2.5`. Anything else -
+    /// a pre-release such as `v0.3.0-beta.1`, the `nightly` tag, one
+    /// number - is `None`: not a release a person is offered.
     pub fn parse(text: &str) -> Option<Version> {
         let text = text.trim();
         let text = text.strip_prefix('v').unwrap_or(text);
         let mut parts = text.split('.');
         let major = parts.next()?.parse().ok()?;
         let minor = parts.next()?.parse().ok()?;
-        let patch = parts.next()?.parse().ok()?;
+        let patch = match parts.next() {
+            Some(part) => part.parse().ok()?,
+            None => 0,
+        };
         if parts.next().is_some() {
             return None;
         }
@@ -98,15 +111,31 @@ impl Version {
         Version::parse(env!("CARGO_PKG_VERSION")).unwrap_or(Version::new(0, 0, 0))
     }
 
-    /// The release's tag: `v0.2.5`.
+    /// The release's tag: `v0.011`.
     pub fn tag(self) -> String {
         format!("v{self}")
+    }
+
+    /// Whether a release with this version may be offered as an update.
+    /// New-scheme releases from [`FIRST_OFFERABLE`] on are; legacy
+    /// Concat-era releases (0.2.x up to [`LAST_LEGACY`]) never are -
+    /// offering one would send a person backwards to a build with no
+    /// in-app update.
+    pub fn offerable(self) -> bool {
+        let legacy = self.major == 0 && self.minor == 2 && self.patch <= LAST_LEGACY.patch;
+        self >= FIRST_OFFERABLE && !legacy
     }
 }
 
 impl fmt::Display for Version {
+    /// One dot when the patch is zero - `0.011`, as Bywan writes the
+    /// restarted scheme - and three parts otherwise (`0.2.13`).
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}.{}.{}", self.major, self.minor, self.patch)
+        if self.patch == 0 {
+            write!(f, "{}.{:03}", self.major, self.minor)
+        } else {
+            write!(f, "{}.{}.{}", self.major, self.minor, self.patch)
+        }
     }
 }
 
@@ -114,7 +143,7 @@ impl fmt::Display for Version {
 /// road to a package when the release carries no manifest.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Asset {
-    /// Its file name, `ClipCut-0.2.14-windows-x86_64-setup.exe`.
+    /// Its file name, `ClipCut-0.011-windows-x86_64-setup.exe`.
     pub name: String,
     /// Where to fetch it (the asset's `browser_download_url`).
     pub url: String,
@@ -140,9 +169,10 @@ pub struct Release {
     pub assets: Vec<Asset>,
 }
 
-/// Reads GitHub's answer to the releases request: the stable releases from
-/// [`FIRST_SWITCHABLE`] on, newest first. Drafts and pre-releases are left
-/// out, as is anything whose tag is not a plain version.
+/// Reads GitHub's answer to the releases request: the stable, offerable
+/// releases (see [`Version::offerable`]), newest first. Drafts and
+/// pre-releases are left out, as is anything whose tag is not a plain
+/// version.
 pub fn releases_from_json(json: &str) -> Result<Vec<Release>, String> {
     let value: serde_json::Value = serde_json::from_str(json)
         .map_err(|error| format!("the release list does not read as JSON: {error}"))?;
@@ -165,7 +195,7 @@ pub fn releases_from_json(json: &str) -> Result<Vec<Release>, String> {
             }
             let tag = entry.get("tag_name")?.as_str()?;
             let version = Version::parse(tag)?;
-            if version < FIRST_SWITCHABLE {
+            if !version.offerable() {
                 return None;
             }
             let published = entry
@@ -252,7 +282,7 @@ pub enum Standing {
     Behind(Version),
     /// This build is newer than any release: a build from the tree.
     Ahead,
-    /// No release from [`FIRST_SWITCHABLE`] on is out.
+    /// No offerable release is out.
     NoReleases,
 }
 
@@ -1045,7 +1075,7 @@ mod tests {
         assert_eq!(Version::parse("v0.2.5"), Some(Version::new(0, 2, 5)));
         assert_eq!(Version::parse("0.2.5"), Some(Version::new(0, 2, 5)));
         assert_eq!(Version::parse(" v1.0.0 "), Some(Version::new(1, 0, 0)));
-        for not_a_release in ["v0.3.0-beta.1", "nightly", "0.2", "0.2.5.1", "", "v"] {
+        for not_a_release in ["v0.3.0-beta.1", "nightly", "0", "0.2.5.1", "", "v"] {
             assert_eq!(Version::parse(not_a_release), None, "{not_a_release:?}");
         }
         // By number, not by text: ten comes after nine.
@@ -1054,28 +1084,48 @@ mod tests {
         assert!(Version::new(1, 0, 0) > Version::new(0, 9, 9));
         assert_eq!(Version::new(0, 2, 5).to_string(), "0.2.5");
         assert_eq!(Version::new(0, 2, 5).tag(), "v0.2.5");
-        assert!(Version::current() >= Version::new(0, 2, 4));
+        // Versioning restarted at 0.011, the first in-app-update build.
+        assert_eq!(Version::current(), Version::new(0, 11, 0));
+    }
+
+    #[test]
+    fn legacy_releases_are_never_offered_after_the_restart() {
+        // The legacy public release sorts above 0.011 but must not be
+        // offered as an update to it.
+        assert!(!Version::new(0, 2, 13).offerable());
+        assert!(!Version::new(0, 2, 5).offerable());
+        assert!(!Version::new(0, 10, 0).offerable());
+        // New-scheme releases from 0.011 on are offerable, and the
+        // next one is newer than the running build; itself is not.
+        assert!(Version::new(0, 11, 0).offerable());
+        assert!(Version::new(0, 12, 0).offerable());
+        assert!(Version::new(0, 12, 0) > Version::new(0, 11, 0));
+        assert_eq!(
+            Version::new(0, 11, 0).cmp(&Version::new(0, 11, 0)),
+            std::cmp::Ordering::Equal
+        );
     }
 
     const RELEASES: &str = r#"[
         {"tag_name": "nightly", "draft": false, "prerelease": true, "published_at": "2026-10-03T01:00:00Z"},
-        {"tag_name": "v0.2.7", "draft": true, "prerelease": false, "published_at": null},
+        {"tag_name": "v0.013", "draft": true, "prerelease": false, "published_at": null},
         {"tag_name": "v0.3.0-beta.1", "draft": false, "prerelease": true, "published_at": "2026-10-02T12:00:00Z"},
-        {"tag_name": "v0.2.5", "draft": false, "prerelease": false, "published_at": "2026-09-28T09:30:00Z"},
-        {"tag_name": "v0.2.6", "draft": false, "prerelease": false, "published_at": "2026-10-01T17:34:02Z"},
-        {"tag_name": "v0.2.4", "draft": false, "prerelease": false, "published_at": "2026-09-24T17:34:02Z"},
-        {"tag_name": "v0.2.6", "draft": false, "prerelease": false, "published_at": "2026-10-01T17:34:02Z"}
+        {"tag_name": "v0.011", "draft": false, "prerelease": false, "published_at": "2026-09-28T09:30:00Z"},
+        {"tag_name": "v0.012", "draft": false, "prerelease": false, "published_at": "2026-10-01T17:34:02Z"},
+        {"tag_name": "v0.2.13", "draft": false, "prerelease": false, "published_at": "2026-09-24T17:34:02Z"},
+        {"tag_name": "v0.012", "draft": false, "prerelease": false, "published_at": "2026-10-01T17:34:02Z"}
     ]"#;
 
     #[test]
-    fn the_list_keeps_stable_releases_from_the_first_switchable_newest_first() {
+    fn the_list_keeps_stable_offerable_releases_newest_first() {
         let releases = releases_from_json(RELEASES).expect("reads");
         let versions: Vec<String> = releases
             .iter()
             .map(|release| release.version.to_string())
             .collect();
-        assert_eq!(versions, ["0.2.6", "0.2.5"]);
-        assert_eq!(releases[0].tag, "v0.2.6");
+        // Legacy v0.2.13 is left out despite sorting highest.
+        assert_eq!(versions, ["0.012", "0.011"]);
+        assert_eq!(releases[0].tag, "v0.012");
         assert_eq!(releases[0].published, "2026-10-01");
         assert_eq!(releases[1].published, "2026-09-28");
         assert!(releases_from_json("[]").expect("reads").is_empty());
@@ -1093,11 +1143,14 @@ mod tests {
     fn standing_says_where_this_build_sits() {
         let releases = releases_from_json(RELEASES).expect("reads");
         assert_eq!(
-            standing(Version::new(0, 2, 5), &releases),
-            Standing::Behind(Version::new(0, 2, 6))
+            standing(Version::new(0, 11, 0), &releases),
+            Standing::Behind(Version::new(0, 12, 0))
         );
-        assert_eq!(standing(Version::new(0, 2, 6), &releases), Standing::Latest);
-        assert_eq!(standing(Version::new(0, 2, 7), &releases), Standing::Ahead);
+        assert_eq!(
+            standing(Version::new(0, 12, 0), &releases),
+            Standing::Latest
+        );
+        assert_eq!(standing(Version::new(0, 13, 0), &releases), Standing::Ahead);
         assert_eq!(standing(Version::new(0, 2, 6), &[]), Standing::NoReleases);
     }
 
@@ -1201,14 +1254,14 @@ mod tests {
     #[test]
     fn assets_are_read_with_their_digests_and_unsafe_names_dropped() {
         let json = r#"[{
-            "tag_name": "v0.2.14", "draft": false, "prerelease": false,
+            "tag_name": "v0.011", "draft": false, "prerelease": false,
             "published_at": "2026-12-07T00:00:00Z",
             "assets": [
-                {"name": "ClipCut-0.2.14-windows-x86_64-setup.exe",
+                {"name": "ClipCut-0.011-windows-x86_64-setup.exe",
                  "browser_download_url": "https://example.test/setup.exe",
                  "size": 90000000,
                  "digest": "sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},
-                {"name": "ClipCut-0.2.14-windows.zip",
+                {"name": "ClipCut-0.011-windows.zip",
                  "browser_download_url": "https://example.test/win.zip",
                  "size": 80000000},
                 {"name": "../evil.exe",
