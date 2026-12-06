@@ -20,6 +20,7 @@ clipcut-render = { path = "crates/clipcut-render" }
 clipcut-export = { path = "crates/clipcut-export" }
 clipcut-host = { path = "crates/clipcut-host" }
 clipcut-api = { path = "crates/clipcut-api" }
+clipcut-cli = { path = "crates/clipcut-cli" }
 clipcut-server = { path = "crates/clipcut-server" }
 clipcut-mcp = { path = "crates/clipcut-mcp" }
 clipcut-speech = { path = "crates/clipcut-speech" }

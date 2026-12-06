@@ -1129,6 +1129,7 @@ name = "clipcut"
 version = "0.2.13"
 dependencies = [
  "clipcut-api",
+ "clipcut-cli",
  "clipcut-clip",
  "clipcut-core",
  "clipcut-doc",
