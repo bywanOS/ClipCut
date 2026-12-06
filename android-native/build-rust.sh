@@ -3,7 +3,7 @@
 #
 #   android-native/build-rust.sh [release|debug] [aarch64-linux-android|x86_64-linux-android]
 #
-# libconcat_mobile.so goes into app/src/main/jniLibs/<abi> beside the
+# libclipcut_mobile.so goes into app/src/main/jniLibs/<abi> beside the
 # runtime libraries the engine links (libc++_shared, ONNX Runtime), and
 # the UniFFI Kotlin into app/src/main/java/uniffi.
 #
@@ -49,9 +49,10 @@ cp "$so" "$libs/"
 # The runtime libraries the Slint APK carries too, where the engine needs
 # them: ask the linker's own record.
 needed=$("$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-readelf -d "$so" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p')
-echo "libconcat_mobile.so needs: $(echo $needed)"
+echo "libclipcut_mobile.so needs: $(echo $needed)"
 for lib in $needed; do
-  if [ -f "$CONCAT_ANDROID_LIBS/$lib" ]; then cp "$CONCAT_ANDROID_LIBS/$lib" "$libs/"; fi
+  android_libs=${CLIPCUT_ANDROID_LIBS:-${CONCAT_ANDROID_LIBS:-}}
+  if [ -n "$android_libs" ] && [ -f "$android_libs/$lib" ]; then cp "$android_libs/$lib" "$libs/"; fi
 done
 if echo "$needed" | grep -q 'libc++_shared.so' && [ ! -f "$libs/libc++_shared.so" ]; then
   cp "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/sysroot/usr/lib/$target/libc++_shared.so "$libs/"
