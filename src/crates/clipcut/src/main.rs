@@ -22,6 +22,12 @@ fn main() -> Result<(), slint::PlatformError> {
     // executable and the libraries it links were loaded, and it should
     // prove nothing else. A write that fails - a closed pipe, a GUI build
     // with no standard output - is not a reason to panic.
+    // The command line on this binary: `clipcut mix`, `clipcut render`.
+    // Before the log and the window; its answers are standard output and
+    // its exit code is the script's.
+    if let Ok(Launch::Cli(words)) = &launch {
+        std::process::exit(clipcut_cli::run(words.clone()));
+    }
     if launch == Ok(Launch::Version) {
         use std::io::Write;
         let _ = writeln!(std::io::stdout(), "clipcut {}", env!("CARGO_PKG_VERSION"));
@@ -135,6 +141,7 @@ fn main() -> Result<(), slint::PlatformError> {
         | Launch::WhisperCpu
         | Launch::Mcp(_)
         | Launch::ProbeEncoders
+        | Launch::Cli(_)
         | Launch::Worker(_) => Ok(()),
     }
 }

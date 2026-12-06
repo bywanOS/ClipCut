@@ -6,7 +6,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-const USAGE: &str = "usage: concat [--project <PROJECT_DIRECTORY> | --software | --mcp [auto|window|headless] | --schema | --version | --smoke | --smoke-export <CLIP> | --whisper-cpu]";
+const USAGE: &str = "usage: clipcut [--project <PROJECT_DIRECTORY> | --software | --mcp [auto|window|headless] | --schema | --version | --smoke | --smoke-export <CLIP> | --whisper-cpu | mix ... | render ...]";
 
 /// The flag the window starts its encoder helper with.
 pub const PROBE_ENCODERS: &str = clipcut_media::encode::apart::FLAG;
@@ -70,6 +70,10 @@ pub enum Launch {
     /// encoder that crashes takes this worker down and not the editor
     /// (see `clipcut_worker`).
     Worker(String),
+    /// The command line, on this binary: `clipcut mix ...` mixes audio,
+    /// `clipcut render <project>` exports headlessly. The words after
+    /// the program name, whole, for `clipcut_cli::run`.
+    Cli(Vec<OsString>),
 }
 
 /// No arguments preserves the launch screen; a project names its directory.
@@ -78,6 +82,13 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Launch, String>
     let Some(option) = args.next() else {
         return Ok(Launch::Normal(None));
     };
+    // The command line takes the rest of the line as its own; its
+    // `--help` says the rest.
+    if option == "mix" || option == "render" {
+        let mut words = vec![option];
+        words.extend(args);
+        return Ok(Launch::Cli(words));
+    }
     let launch = if option == "--version" {
         Launch::Version
     } else if option == "--schema" {
@@ -209,6 +220,19 @@ mod tests {
 
     #[test]
     fn rejects_missing_empty_duplicate_and_unknown_arguments() {
+        assert_eq!(
+            parse_strs(&["mix", "voice.wav", "-o", "mix.mp3"]).unwrap(),
+            Launch::Cli(vec![
+                OsString::from("mix"),
+                OsString::from("voice.wav"),
+                OsString::from("-o"),
+                OsString::from("mix.mp3"),
+            ])
+        );
+        assert!(matches!(
+            parse_strs(&["render", "project.concat"]).unwrap(),
+            Launch::Cli(_)
+        ));
         for args in [
             vec!["--project"],
             vec!["--project", ""],
