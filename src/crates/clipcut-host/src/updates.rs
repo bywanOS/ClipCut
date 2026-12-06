@@ -4,13 +4,23 @@
 //! Which release this is, which releases are out, and putting one of them
 //! in this one's place.
 //!
-//! Every release on GitHub carries a `manifest.json` naming each
-//! platform's package with its URL, its size and its SHA-256 - the release
-//! workflow writes it. That is what a switch reads: the list of releases
-//! comes from GitHub's API, the package for this machine from the chosen
+//! A release may carry a `manifest.json` naming each platform's package
+//! with its URL, its size and its SHA-256 - the release workflow writes
+//! it. That is the first road a switch reads: the list of releases comes
+//! from GitHub's API, the package for this machine from the chosen
 //! release's manifest, and the bytes are checked against the manifest's
 //! digest before they are put anywhere, the road the models take (see
 //! [`crate::models`]).
+//!
+//! ClipCut's own releases (bywanOS/ClipCut) do not carry that manifest
+//! yet, so there is a second road: the release's own assets, as GitHub's
+//! API lists them. The best asset for this machine is downloaded,
+//! checked against the SHA-256 digest GitHub reports for it when it
+//! reports one, and then either run (an installer) or left in the
+//! updates folder for the person to open (a zip, a portable build).
+//! Which road was taken - and whether a digest was checked - is part of
+//! the result ([`PackageSource`]), so the page can say exactly what
+//! happened and never claim a check that did not run.
 //!
 //! Only releases from [`FIRST_SWITCHABLE`] on are offered. A release before
 //! it has no page to come back up by, so a person who went there would be
@@ -36,7 +46,7 @@ use crate::dirs::AppDirs;
 use crate::models;
 
 /// The repository the releases are read from.
-pub const REPO: &str = "jub0t/Concat";
+pub const REPO: &str = "bywanOS/ClipCut";
 
 /// The first release with a Version page: the earliest one a person can
 /// come back from, so the earliest one offered.
@@ -44,7 +54,7 @@ pub const FIRST_SWITCHABLE: Version = Version::new(0, 2, 5);
 
 /// GitHub's list of the repository's releases, newest first. A hundred
 /// covers years of releases at this pace.
-const RELEASES_URL: &str = "https://api.github.com/repos/jub0t/Concat/releases?per_page=100";
+const RELEASES_URL: &str = "https://api.github.com/repos/bywanOS/ClipCut/releases?per_page=100";
 
 /// A release's number: `0.2.5`. A tag carries a `v` in front of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -100,6 +110,22 @@ impl fmt::Display for Version {
     }
 }
 
+/// One file attached to a release, as GitHub's API lists it: the second
+/// road to a package when the release carries no manifest.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Asset {
+    /// Its file name, `ClipCut-0.2.14-windows-x86_64-setup.exe`.
+    pub name: String,
+    /// Where to fetch it (the asset's `browser_download_url`).
+    pub url: String,
+    /// Its size in bytes; zero when GitHub did not say.
+    pub bytes: u64,
+    /// Its SHA-256 as lowercase hex, from the asset's `digest`
+    /// (`sha256:...`); `None` when GitHub reports none, in which case
+    /// the download cannot be digest-checked and the page must say so.
+    pub sha256: Option<String>,
+}
+
 /// One release a person can switch to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Release {
@@ -110,6 +136,8 @@ pub struct Release {
     /// The day it was published, `2026-09-24`; empty when GitHub did not
     /// say.
     pub published: String,
+    /// The files attached to it, in GitHub's order.
+    pub assets: Vec<Asset>,
 }
 
 /// Reads GitHub's answer to the releases request: the stable releases from
@@ -147,10 +175,50 @@ pub fn releases_from_json(json: &str) -> Result<Vec<Release>, String> {
                 .chars()
                 .take(10)
                 .collect();
+            let assets = entry
+                .get("assets")
+                .and_then(serde_json::Value::as_array)
+                .map(|assets| {
+                    assets
+                        .iter()
+                        .filter_map(|asset| {
+                            let name = asset.get("name")?.as_str()?;
+                            // The name goes into a path under the app's
+                            // own folder, and comes off the network: a
+                            // name with a folder in it is refused, not
+                            // honoured - the manifest road's rule.
+                            if name.is_empty()
+                                || name.starts_with('.')
+                                || name.contains(['/', '\\'])
+                            {
+                                return None;
+                            }
+                            Some(Asset {
+                                name: name.to_owned(),
+                                url: asset.get("browser_download_url")?.as_str()?.to_owned(),
+                                bytes: asset
+                                    .get("size")
+                                    .and_then(serde_json::Value::as_u64)
+                                    .unwrap_or(0),
+                                sha256: asset
+                                    .get("digest")
+                                    .and_then(serde_json::Value::as_str)
+                                    .and_then(|digest| digest.strip_prefix("sha256:"))
+                                    .map(|digest| digest.trim().to_lowercase())
+                                    .filter(|digest| {
+                                        digest.len() == 64
+                                            && digest.bytes().all(|b| b.is_ascii_hexdigit())
+                                    }),
+                            })
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
             Some(Release {
                 version,
                 tag: tag.to_owned(),
                 published,
+                assets,
             })
         })
         .collect();
@@ -217,6 +285,11 @@ pub enum PackageKind {
     Rpm,
     /// An Arch package.
     Pacman,
+    /// An archive or a portable build from the release's assets - a
+    /// `.zip`, a `.tar.gz`, a bare `.exe` that is the app itself. There
+    /// is nothing to run that would replace this build, so it is left
+    /// in the updates folder for the person to open.
+    Archive,
 }
 
 impl PackageKind {
@@ -230,6 +303,7 @@ impl PackageKind {
             PackageKind::Deb => "deb",
             PackageKind::Rpm => "rpm",
             PackageKind::Pacman => "pacman",
+            PackageKind::Archive => "archive",
         }
     }
 }
@@ -426,6 +500,202 @@ pub fn fetch_package(release: &Release, kind: PackageKind) -> Result<Package, St
     )
 }
 
+/// Which road a package came by, and whether its bytes were (or will
+/// be) checked against a SHA-256 before use. The page says this out
+/// loud; an unchecked download is never dressed as a checked one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PackageSource {
+    /// The release's `manifest.json` named it, digest included.
+    Manifest,
+    /// A release asset, with the digest GitHub reports for it.
+    AssetVerified,
+    /// A release asset GitHub reports no digest for: downloaded as-is.
+    AssetUnverified,
+}
+
+/// The package for this machine in `release`, by whichever road the
+/// release offers: its manifest first when this build was installed
+/// from a package the manifest names, and its own assets otherwise -
+/// which is the only road ClipCut's releases offer today, and the only
+/// one a portable build can take. Returns the package, how it goes in
+/// place, and which road it came by.
+pub fn fetch_package_any(
+    release: &Release,
+    installed: Option<PackageKind>,
+) -> Result<(Package, PackageKind, PackageSource), String> {
+    if let Some(kind) = installed
+        && let Ok(package) = fetch_package(release, kind)
+    {
+        return Ok((package, kind, PackageSource::Manifest));
+    }
+    let (asset, kind) = best_asset(
+        &release.assets,
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        installed,
+    )
+    .ok_or_else(|| {
+        format!(
+            "release {} has no package for {} {} among its {} attached file(s)",
+            release.version,
+            std::env::consts::OS,
+            std::env::consts::ARCH,
+            release.assets.len()
+        )
+    })?;
+    let source = if asset.sha256.is_some() {
+        PackageSource::AssetVerified
+    } else {
+        PackageSource::AssetUnverified
+    };
+    Ok((
+        Package {
+            file: asset.name.clone(),
+            url: asset.url.clone(),
+            bytes: asset.bytes,
+            sha256: asset.sha256.clone().unwrap_or_default(),
+        },
+        kind,
+        source,
+    ))
+}
+
+/// The best of a release's `assets` for `os` on `arch`, and how it goes
+/// in place. An installer for the kind this build was installed as
+/// wins; then any installer for the platform; then an archive or
+/// portable build. Assets for another architecture are passed over
+/// when the name says so (`arm64`/`aarch64` against `x86_64` and the
+/// like); a name that says nothing about architecture is taken as
+/// this machine's, which is how the Windows builds are named today.
+pub fn best_asset<'a>(
+    assets: &'a [Asset],
+    os: &str,
+    arch: &str,
+    installed: Option<PackageKind>,
+) -> Option<(&'a Asset, PackageKind)> {
+    let mine: Vec<&Asset> = assets
+        .iter()
+        .filter(|asset| !asset.name.eq_ignore_ascii_case("manifest.json"))
+        .filter(|asset| platform_fits(&asset.name, os))
+        .filter(|asset| arch_fits(&asset.name, arch))
+        .collect();
+    // Ranked kinds for the platform, best first.
+    let ranked: &[PackageKind] = match os {
+        "windows" => &[PackageKind::Setup, PackageKind::Msi, PackageKind::Archive],
+        "macos" => &[PackageKind::Dmg, PackageKind::Archive],
+        _ => &[
+            PackageKind::AppImage,
+            PackageKind::Deb,
+            PackageKind::Rpm,
+            PackageKind::Pacman,
+            PackageKind::Archive,
+        ],
+    };
+    let kind_of = |asset: &Asset| asset_kind(&asset.name, os);
+    // The kind this build was installed as first, when the release
+    // carries one: an .msi install updated by the setup would leave
+    // two installs side by side.
+    if let Some(wanted) = installed
+        && let Some(asset) = mine.iter().find(|asset| kind_of(asset) == Some(wanted))
+    {
+        return Some((asset, wanted));
+    }
+    for kind in ranked {
+        if let Some(asset) = mine.iter().find(|asset| kind_of(asset) == Some(*kind)) {
+            return Some((asset, *kind));
+        }
+    }
+    None
+}
+
+/// How an asset file would go in place on `os`, from its name; `None`
+/// for a file that is not a package for that platform at all (a
+/// checksum list, another platform's build).
+fn asset_kind(name: &str, os: &str) -> Option<PackageKind> {
+    let lower = name.to_lowercase();
+    let archive = lower.ends_with(".zip")
+        || lower.ends_with(".tar.gz")
+        || lower.ends_with(".tgz")
+        || lower.ends_with(".tar.xz")
+        || lower.ends_with(".7z");
+    match os {
+        "windows" => {
+            if lower.ends_with(".msi") {
+                Some(PackageKind::Msi)
+            } else if lower.ends_with(".exe")
+                && (lower.contains("setup") || lower.contains("installer"))
+            {
+                Some(PackageKind::Setup)
+            } else if archive || lower.ends_with(".exe") {
+                // A bare .exe is the portable app itself: running it
+                // would start a second ClipCut, not install this one.
+                Some(PackageKind::Archive)
+            } else {
+                None
+            }
+        }
+        "macos" => {
+            if lower.ends_with(".dmg") {
+                Some(PackageKind::Dmg)
+            } else if archive {
+                Some(PackageKind::Archive)
+            } else {
+                None
+            }
+        }
+        _ => {
+            if lower.ends_with(".appimage") {
+                Some(PackageKind::AppImage)
+            } else if lower.ends_with(".deb") {
+                Some(PackageKind::Deb)
+            } else if lower.ends_with(".rpm") {
+                Some(PackageKind::Rpm)
+            } else if lower.ends_with(".pkg.tar.zst") || lower.ends_with(".pkg.tar.xz") {
+                Some(PackageKind::Pacman)
+            } else if archive {
+                Some(PackageKind::Archive)
+            } else {
+                None
+            }
+        }
+    }
+}
+
+/// Whether an asset's name leaves room for this `os`: a name that
+/// names another platform - `ClipCut-windows.zip` on a Mac - is not
+/// this machine's package however archive-shaped it is, and a name
+/// that names no platform is taken as this machine's.
+fn platform_fits(name: &str, os: &str) -> bool {
+    let lower = name.to_lowercase();
+    let named = if lower.contains("windows") || lower.contains("win64") || lower.contains("win32") {
+        Some("windows")
+    } else if lower.contains("macos") || lower.contains("darwin") || lower.contains("osx") {
+        Some("macos")
+    } else if lower.contains("linux") {
+        Some("linux")
+    } else {
+        None
+    };
+    named.is_none_or(|named| named == os)
+}
+
+/// Whether an asset's name leaves room for this `arch`: a name that
+/// names another architecture is not this machine's package, and a
+/// name that names none is taken as this machine's.
+fn arch_fits(name: &str, arch: &str) -> bool {
+    let lower = name.to_lowercase();
+    let named: &[&str] = if lower.contains("aarch64") || lower.contains("arm64") {
+        &["aarch64"]
+    } else if lower.contains("x86_64") || lower.contains("x64") || lower.contains("amd64") {
+        &["x86_64"]
+    } else if lower.contains("armv7") || lower.contains("armhf") {
+        &["arm"]
+    } else {
+        return true;
+    };
+    named.contains(&arch)
+}
+
 /// Where packages are downloaded to.
 pub fn folder(dirs: &AppDirs) -> PathBuf {
     dirs.data.join("updates")
@@ -454,7 +724,13 @@ pub fn download_package(
         }
     }
     models::download(&package.url, &partial, package.bytes, cancel, progress)?;
-    if let Err(error) = models::verify(&partial, &package.sha256) {
+    // An empty digest is a package nobody vouched for - a release asset
+    // GitHub reports none for. It is kept as downloaded, and the caller
+    // says it was not checked (see [`PackageSource`]); inventing a
+    // check here would be the one dishonest outcome.
+    if !package.sha256.is_empty()
+        && let Err(error) = models::verify(&partial, &package.sha256)
+    {
         let _ = std::fs::remove_file(&partial);
         return Err(Halt::Failed(error));
     }
@@ -500,6 +776,21 @@ pub fn install(package: &Path, kind: PackageKind) -> Result<Installed, String> {
         PackageKind::AppImage => replace_appimage(package),
         PackageKind::Deb | PackageKind::Rpm | PackageKind::Pacman => {
             run(Command::new("xdg-open").arg(package))?;
+            Ok(Installed::Opened)
+        }
+        // Nothing to run that replaces this build: the folder it was
+        // downloaded into is opened with the file in it, and the
+        // person unpacks or runs it themselves. The caller says so.
+        PackageKind::Archive => {
+            let folder = package.parent().unwrap_or(package);
+            // explorer answers 1 even when it opened the folder, so
+            // it is started and let go rather than run to its end.
+            #[cfg(target_os = "windows")]
+            detach(Command::new("explorer").arg(folder))?;
+            #[cfg(target_os = "macos")]
+            run(Command::new("open").arg(folder))?;
+            #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+            run(Command::new("xdg-open").arg(folder))?;
             Ok(Installed::Opened)
         }
     }
@@ -897,13 +1188,80 @@ mod tests {
             PackageKind::Deb,
             PackageKind::Rpm,
             PackageKind::Pacman,
+            PackageKind::Archive,
         ] {
             assert!(!kind.key().is_empty());
         }
         assert_eq!(
             manifest_url("v0.2.6"),
-            "https://github.com/jub0t/Concat/releases/download/v0.2.6/manifest.json"
+            "https://github.com/bywanOS/ClipCut/releases/download/v0.2.6/manifest.json"
         );
+    }
+
+    #[test]
+    fn assets_are_read_with_their_digests_and_unsafe_names_dropped() {
+        let json = r#"[{
+            "tag_name": "v0.2.14", "draft": false, "prerelease": false,
+            "published_at": "2026-12-07T00:00:00Z",
+            "assets": [
+                {"name": "ClipCut-0.2.14-windows-x86_64-setup.exe",
+                 "browser_download_url": "https://example.test/setup.exe",
+                 "size": 90000000,
+                 "digest": "sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},
+                {"name": "ClipCut-0.2.14-windows.zip",
+                 "browser_download_url": "https://example.test/win.zip",
+                 "size": 80000000},
+                {"name": "../evil.exe",
+                 "browser_download_url": "https://example.test/evil.exe",
+                 "size": 1, "digest": "sha256:not-hex"}
+            ]
+        }]"#;
+        let releases = releases_from_json(json).expect("reads");
+        assert_eq!(releases.len(), 1);
+        let assets = &releases[0].assets;
+        assert_eq!(assets.len(), 2, "the unsafe name is dropped");
+        assert_eq!(assets[0].bytes, 90000000);
+        assert_eq!(
+            assets[0].sha256.as_deref(),
+            Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+        );
+        assert_eq!(assets[1].sha256, None, "no digest reported, none invented");
+    }
+
+    #[test]
+    fn the_best_windows_asset_is_the_setup_then_msi_then_archive() {
+        let asset = |name: &str| Asset {
+            name: name.to_owned(),
+            url: format!("https://example.test/{name}"),
+            bytes: 1,
+            sha256: None,
+        };
+        let all = vec![
+            asset("ClipCut-windows.zip"),
+            asset("ClipCut-windows-x86_64.msi"),
+            asset("ClipCut-windows-arm64-setup.exe"),
+            asset("ClipCut-windows-x86_64-setup.exe"),
+            asset("checksums.txt"),
+        ];
+        let (picked, kind) = best_asset(&all, "windows", "x86_64", None).expect("a package");
+        assert_eq!(picked.name, "ClipCut-windows-x86_64-setup.exe");
+        assert_eq!(kind, PackageKind::Setup);
+        // Installed from the .msi, the .msi wins over the setup.
+        let (picked, kind) =
+            best_asset(&all, "windows", "x86_64", Some(PackageKind::Msi)).expect("a package");
+        assert_eq!(picked.name, "ClipCut-windows-x86_64.msi");
+        assert_eq!(kind, PackageKind::Msi);
+        // A portable build with only a zip and a bare exe on offer
+        // takes the archive road, never runs the bare exe as an
+        // installer.
+        let portable = vec![asset("clipcut.exe"), asset("ClipCut-windows.zip")];
+        let (_, kind) = best_asset(&portable, "windows", "x86_64", None).expect("a package");
+        assert_eq!(kind, PackageKind::Archive);
+        // Nothing for the platform is nothing, not a guess.
+        assert!(best_asset(&all, "macos", "aarch64", None).is_none());
+        let mac = vec![asset("ClipCut-macos-arm64.dmg"), asset("ClipCut-macos.zip")];
+        let (_, kind) = best_asset(&mac, "macos", "aarch64", None).expect("a package");
+        assert_eq!(kind, PackageKind::Dmg);
     }
 
     #[test]
