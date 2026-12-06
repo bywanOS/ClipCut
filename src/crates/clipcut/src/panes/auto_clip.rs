@@ -388,12 +388,11 @@ impl AutoClipPane {
                 self.history = history::load(&history::history_path(&studio.host.dirs.data));
                 // Settings defaults (YouTube & Folder): the output folder
                 // and cookies source fill the form when it is still empty.
-                if self.save_dir.trim().is_empty() {
-                    if let Some(folder) = &studio.prefs.auto_clip_output_folder {
-                        if !folder.trim().is_empty() {
-                            self.save_dir = folder.clone();
-                        }
-                    }
+                if self.save_dir.trim().is_empty()
+                    && let Some(folder) = &studio.prefs.auto_clip_output_folder
+                    && !folder.trim().is_empty()
+                {
+                    self.save_dir = folder.clone();
                 }
                 if matches!(
                     studio.prefs.cookies_source.as_deref(),

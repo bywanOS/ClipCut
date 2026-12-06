@@ -2331,39 +2331,28 @@ mod tests {
 
     #[test]
     fn batch6_rows_round_trip_through_their_ids() {
+        // `Preferences` has a private field, so no struct literal outside
+        // `prefs`: start from the defaults and set the one field.
+        let with = |set: &dyn Fn(&mut prefs::Preferences)| {
+            let mut preferences = prefs::Preferences::default();
+            set(&mut preferences);
+            preferences
+        };
         for index in 0..3 {
-            assert_eq!(
-                ai_provider_index(&prefs::Preferences {
-                    ai_provider: Some(ai_provider_at(index).to_owned()),
-                    ..Default::default()
-                }),
-                index
-            );
+            let preferences = with(&|p| p.ai_provider = Some(ai_provider_at(index).to_owned()));
+            assert_eq!(ai_provider_index(&preferences), index);
         }
         for index in 0..5 {
-            assert_eq!(
-                cookies_source_index(&prefs::Preferences {
-                    cookies_source: Some(cookies_source_at(index).to_owned()),
-                    ..Default::default()
-                }),
-                index
-            );
-            assert_eq!(
-                watermark_position_index(&prefs::Preferences {
-                    watermark_position: Some(watermark_position_at(index).to_owned()),
-                    ..Default::default()
-                }),
-                index
-            );
+            let preferences =
+                with(&|p| p.cookies_source = Some(cookies_source_at(index).to_owned()));
+            assert_eq!(cookies_source_index(&preferences), index);
+            let preferences =
+                with(&|p| p.watermark_position = Some(watermark_position_at(index).to_owned()));
+            assert_eq!(watermark_position_index(&preferences), index);
         }
         for index in 0..4 {
-            assert_eq!(
-                watermark_opacity_index(&prefs::Preferences {
-                    watermark_opacity: Some(watermark_opacity_at(index)),
-                    ..Default::default()
-                }),
-                index
-            );
+            let preferences = with(&|p| p.watermark_opacity = Some(watermark_opacity_at(index)));
+            assert_eq!(watermark_opacity_index(&preferences), index);
         }
     }
 
