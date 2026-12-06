@@ -8,6 +8,8 @@ publish = false
 description = "Risky work in a process of its own: one job trait, one line protocol, one supervisor that watches, cancels, retries and keeps the editor up."
 
 [dependencies]
+# env: CLIPCUT_* variables with the old CONCAT_* spelling as fallback.
+clipcut-log.workspace = true
 # Halt: how a job says it was told to stop or failed.
 clipcut-core.workspace = true
 log = "0.4"
