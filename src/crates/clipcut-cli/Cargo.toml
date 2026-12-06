@@ -12,6 +12,8 @@ name = "clipcut-cli"
 path = "src/main.rs"
 
 [dependencies]
+# env: CLIPCUT_* variables with the old CONCAT_* spelling as fallback.
+clipcut-log.workspace = true
 clipcut-core.workspace = true
 clipcut-media.workspace = true
 clipcut-render.workspace = true
