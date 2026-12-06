@@ -1,8 +1,10 @@
 import { TooltipLayer } from "../primitives/tooltip.slint";
 // Auto Clip: run clip.auto from the editor window, like the Export sheet.
-// The dialog collects the YouTube link, the segment, the face-tracking
-// choice and the subtitle style, shows the pipeline's progress, and on
-// ClipDone offers to open the built project in the editor.
+// The dialog collects the source, the output format, the AI moment focus
+// and the caption/quick options, shows the Klipku-style progress panel,
+// and lists past jobs from the history store. It lives in its own OS
+// window, so there is no app sidebar: Klipku's sidebar "Sedang diproses"
+// card is the running banner at the top of this window.
 import { I18n } from "../i18n.slint";
 import { Select } from "../primitives/select.slint";
 import { Theme } from "../theme/theme.slint";
@@ -53,6 +55,29 @@ export struct AutoClipData {
     selected-clip: int,
     has-preview: bool,
     preview-image: image,
+    // Batch 6: format cards, moment focus, caption & quick options.
+    format-index: int,
+    facecam-share: float,
+    focus-prompt: string,
+    compilation: bool,
+    preset-index: int,
+    subtitles-on: bool,
+    hook-front: bool,
+    hook-title: bool,
+    duration-index: int,
+    clip-count: int,
+    output-resolution-index: int,
+    audio-language-index: int,
+    subtitle-language-index: int,
+    audio-languages: [string],
+    subtitle-languages: [string],
+    // Batch 6: progress panel and history.
+    overall-percent: int,
+    overall-progress: float,
+    step: int,
+    elapsed: string,
+    log-text: string,
+    history: [string],
 }
 
 component SourceSection inherits DialogSection {
@@ -61,7 +86,6 @@ component SourceSection inherits DialogSection {
     callback source-changed(kind: int);
     callback local-path-changed(text: string);
     callback pick-local-file();
-    callback transcription-engine-changed(engine: int);
     callback start-changed(start: string);
     callback end-changed(end: string);
     callback channel-changed(channel: string);
@@ -83,7 +107,7 @@ component SourceSection inherits DialogSection {
         Field { value: root.data.local-path; placeholder: I18n.t("autoClip.localFilePlaceholder"); edited(text) => { root.local-path-changed(text); } }
         Button { label: I18n.t("autoClip.pickLocalFile"); clicked => { root.pick-local-file(); } }
     }
-    if root.data.source-kind == 0:     DialogRow {
+    if root.data.source-kind == 0: DialogRow {
         Field {
             value: root.data.url;
             placeholder: "https://www.youtube.com/watch?v=…";
@@ -125,55 +149,212 @@ component SourceSection inherits DialogSection {
             value: root.data.channel-name;
             edited(text) => { root.channel-changed(text); }
         }
-            }
-        DialogRow {
-            Text {
-                text: I18n.t("autoClip.saveFolder");
-                color: Theme.fg;
-                font-size: Theme.fs-prose;
-                vertical-alignment: center;
-            }
-            Field {
-                value: root.data.save-dir;
-                placeholder: I18n.t("autoClip.saveFolderDefault");
-                edited(text) => { root.save-dir-changed(text); }
-            }
-            Button {
-                label: I18n.t("autoClip.browse");
-                clicked => { root.pick-save-dir(); }
-            }
+    }
+    DialogRow {
+        Text {
+            text: I18n.t("autoClip.saveFolder");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
         }
-        DialogRow {
-            Text {
-                text: I18n.t("autoClip.resolution");
-                color: Theme.fg;
-                font-size: Theme.fs-prose;
-                vertical-alignment: center;
-            }
-            Select {
-                options: [I18n.t("autoClip.resolutionBest"), "1080p", "720p", "480p", "360p"];
-                current: root.data.resolution-index;
-                changed(index) => { root.resolution-changed(index); }
-            }
+        Field {
+            value: root.data.save-dir;
+            placeholder: I18n.t("autoClip.saveFolderDefault");
+            edited(text) => { root.save-dir-changed(text); }
         }
-        DialogRow {
-            Text {
-                text: I18n.t("autoClip.cookies");
-                color: Theme.fg;
-                font-size: Theme.fs-prose;
-                vertical-alignment: center;
-            }
-            Switch {
-                checked: root.data.cookies-from-browser;
-                toggled(checked) => { root.cookies-changed(checked); }
-            }
-            Text {
-                text: I18n.t("autoClip.cookiesHint");
-                color: Theme.fg-dim;
-                font-size: Theme.fs-prose;
-                vertical-alignment: center;
-            }
+        Button {
+            label: I18n.t("autoClip.browse");
+            clicked => { root.pick-save-dir(); }
+        }
+    }
+    DialogRow {
+        Text {
+            text: I18n.t("autoClip.resolution");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        Select {
+            options: [I18n.t("autoClip.resolutionBest"), "1080p", "720p", "480p", "360p"];
+            current: root.data.resolution-index;
+            changed(index) => { root.resolution-changed(index); }
+        }
+    }
+    DialogRow {
+        Text {
+            text: I18n.t("autoClip.cookies");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        Switch {
+            checked: root.data.cookies-from-browser;
+            toggled(checked) => { root.cookies-changed(checked); }
+        }
+        Text {
+            text: I18n.t("autoClip.cookiesHint");
+            color: Theme.fg-dim;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+    }
 }
+
+// One output-format card; the selected one wears the accent.
+component FormatCard inherits Rectangle {
+    in property <string> title;
+    in property <string> hint;
+    in property <bool> selected;
+    callback clicked();
+    horizontal-stretch: 1;
+    min-height: 64px;
+    border-radius: Theme.r-lg;
+    border-width: root.selected ? 2px : 1px;
+    border-color: root.selected ? Theme.accent : Theme.line;
+    background: root.selected ? Theme.accent-soft
+        : touch.has-hover ? Theme.field-hover : Theme.field;
+    animate background { duration: 100ms; }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    VerticalLayout {
+        padding: 10px;
+        spacing: 2px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 6px;
+            Text {
+                text: root.title;
+                color: Theme.fg;
+                font-size: Theme.fs-prose;
+                font-weight: 700;
+                horizontal-stretch: 1;
+            }
+            if root.selected: Icon {
+                glyph: Glyph.check;
+                size: 14px;
+                tint: Theme.accent;
+            }
+        }
+        Text {
+            text: root.hint;
+            color: Theme.fg-dim;
+            font-size: Theme.fs-sm;
+            wrap: TextWrap.word-wrap;
+        }
+    }
+}
+
+component FormatSection inherits DialogSection {
+    in property <AutoClipData> data;
+    callback format-changed(index: int);
+    callback facecam-share-changed(share: float);
+    title: I18n.t("autoClip.format");
+    // Card order matches FormatMode::ALL: Auto, Face, Gaming, Blur BG,
+    // Square, Landscape, Cursor.
+    HorizontalLayout {
+        spacing: 8px;
+        FormatCard {
+            title: I18n.t("autoClip.formatAuto");
+            hint: I18n.t("autoClip.formatAutoHint");
+            selected: root.data.format-index == 0;
+            clicked => { root.format-changed(0); }
+        }
+        FormatCard {
+            title: I18n.t("autoClip.formatFace");
+            hint: I18n.t("autoClip.formatFaceHint");
+            selected: root.data.format-index == 1;
+            clicked => { root.format-changed(1); }
+        }
+        FormatCard {
+            title: I18n.t("autoClip.formatGaming");
+            hint: I18n.t("autoClip.formatGamingHint");
+            selected: root.data.format-index == 2;
+            clicked => { root.format-changed(2); }
+        }
+        FormatCard {
+            title: I18n.t("autoClip.formatBlurBg");
+            hint: I18n.t("autoClip.formatBlurBgHint");
+            selected: root.data.format-index == 3;
+            clicked => { root.format-changed(3); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        FormatCard {
+            title: I18n.t("autoClip.formatSquare");
+            hint: I18n.t("autoClip.formatSquareHint");
+            selected: root.data.format-index == 4;
+            clicked => { root.format-changed(4); }
+        }
+        FormatCard {
+            title: I18n.t("autoClip.formatLandscape");
+            hint: I18n.t("autoClip.formatLandscapeHint");
+            selected: root.data.format-index == 5;
+            clicked => { root.format-changed(5); }
+        }
+        FormatCard {
+            title: I18n.t("autoClip.formatCursor");
+            hint: I18n.t("autoClip.formatCursorHint");
+            selected: root.data.format-index == 6;
+            clicked => { root.format-changed(6); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+    }
+    if root.data.format-index == 0 || root.data.format-index == 2: DialogRow {
+        Text {
+            text: I18n.t("autoClip.facecamHeight");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        Slider {
+            minimum: 0.15;
+            maximum: 0.7;
+            step: 0.01;
+            value: root.data.facecam-share;
+            changed(value) => { root.facecam-share-changed(value); }
+        }
+        Text {
+            text: "\{Math.round(root.data.facecam-share * 100)}%";
+            color: Theme.fg-dim;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component FocusSection inherits DialogSection {
+    in property <AutoClipData> data;
+    callback focus-changed(text: string);
+    callback compilation-changed(on: bool);
+    title: I18n.t("autoClip.focusPrompt");
+    DialogRow {
+        Field {
+            value: root.data.focus-prompt;
+            placeholder: I18n.t("autoClip.focusPromptPlaceholder");
+            edited(text) => { root.focus-changed(text); }
+        }
+    }
+    Text {
+        text: I18n.t("autoClip.focusPromptHint");
+        color: Theme.fg-dim;
+        font-size: Theme.fs-sm;
+        wrap: TextWrap.word-wrap;
+    }
+    DialogRow {
+        Switch {
+            checked: root.data.compilation;
+            toggled(on) => { root.compilation-changed(on); }
+        }
+        Text {
+            text: I18n.t("autoClip.compilation");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+    }
 }
 
 component FaceSection inherits DialogSection {
@@ -223,68 +404,111 @@ component FaceSection inherits DialogSection {
     }
 }
 
-component SubtitlesSection inherits DialogSection {
+// A labelled switch row inside Caption & Quick Options.
+component ToggleRow inherits DialogRow {
+    in property <string> text;
+    in property <bool> checked;
+    callback toggled(on: bool);
+    Switch {
+        checked: root.checked;
+        toggled(on) => { root.toggled(on); }
+    }
+    Text {
+        text: root.text;
+        color: Theme.fg;
+        font-size: Theme.fs-prose;
+        vertical-alignment: center;
+    }
+}
+
+component QuickOptionsSection inherits DialogSection {
     in property <AutoClipData> data;
+    callback preset-changed(index: int);
+    callback subtitles-changed(on: bool);
     callback font-changed(font: string);
     callback size-changed(size: float);
     callback color-changed(color: string);
     callback outline-color-changed(color: string);
     callback margin-v-changed(value: float);
+    callback hook-front-changed(on: bool);
+    callback hook-title-changed(on: bool);
+    callback duration-changed(index: int);
+    callback clip-count-changed(count: float);
+    callback output-resolution-changed(index: int);
+    callback audio-language-changed(index: int);
+    callback subtitle-language-changed(index: int);
     callback transcription-engine-changed(engine: int);
-    title: I18n.t("autoClip.subtitles");
+    title: I18n.t("autoClip.quickOptions");
     DialogRow {
         Text {
-            text: I18n.t("autoClip.font");
+            text: I18n.t("autoClip.captionPreset");
             color: Theme.fg;
             font-size: Theme.fs-prose;
             vertical-alignment: center;
         }
-        Field {
-            value: root.data.caption-font;
-            edited(text) => { root.font-changed(text); }
+        Select {
+            // Preset order matches CaptionPreset::ALL; Custom is last.
+            options: [
+                I18n.t("autoClip.presetTegasKuning"),
+                I18n.t("autoClip.presetPutihBersih"),
+                I18n.t("autoClip.presetKotakHitam"),
+                I18n.t("autoClip.presetAntonHijau"),
+                I18n.t("autoClip.presetBebasMerah"),
+                I18n.t("autoClip.presetSatuKata"),
+                I18n.t("autoClip.presetKaraokeDuaLapis"),
+                I18n.t("autoClip.presetCustom"),
+            ];
+            current: root.data.preset-index;
+            changed(index) => { root.preset-changed(index); }
         }
     }
-    DialogRow {
-        Text {
-            text: I18n.t("autoClip.size");
-            color: Theme.fg;
-            font-size: Theme.fs-prose;
-            vertical-alignment: center;
-        }
-        NumberField {
-            value: root.data.caption-size;
-            minimum: 0.01;
-            maximum: 0.2;
-            step: 0.01;
-            precision: 2;
-            changed(value) => { root.size-changed(value); }
-        }
-        Text {
-            text: I18n.t("common.color");
-            color: Theme.fg;
-            font-size: Theme.fs-prose;
-            vertical-alignment: center;
-        }
-        Field {
-            value: root.data.caption-color;
-            placeholder: "#ffffff";
-            edited(text) => { root.color-changed(text); }
-        }
+    ToggleRow {
+        text: I18n.t("autoClip.subtitlesOn");
+        checked: root.data.subtitles-on;
+        toggled(on) => { root.subtitles-changed(on); }
+    }
+    // The Custom preset reveals the dialog's own caption fields.
+    if root.data.preset-index == 7: VerticalLayout {
+        spacing: 8px;
+        DialogRow {
+            Text {
+                text: I18n.t("autoClip.font");
+                color: Theme.fg;
+                font-size: Theme.fs-prose;
+                vertical-alignment: center;
             }
-    DialogRow {
-        Text { text: I18n.t("autoClip.transcriptionEngine"); color: Theme.fg; font-size: Theme.fs-prose; vertical-alignment: center; }
-        SegmentedControl {
-            options: [I18n.t("settings.transcriptionWhisper"), I18n.t("settings.transcriptionGemini")];
-            current: root.data.transcription-engine;
-            changed(engine) => { root.transcription-engine-changed(engine); }
+            Field {
+                value: root.data.caption-font;
+                edited(text) => { root.font-changed(text); }
+            }
         }
-    }
-    Text {
-        text: I18n.t("autoClip.momentsGeminiHint");
-        color: Theme.fg-dim;
-        font-size: Theme.fs-sm;
-        wrap: TextWrap.word-wrap;
-    }
+        DialogRow {
+            Text {
+                text: I18n.t("autoClip.size");
+                color: Theme.fg;
+                font-size: Theme.fs-prose;
+                vertical-alignment: center;
+            }
+            NumberField {
+                value: root.data.caption-size;
+                minimum: 0.01;
+                maximum: 0.2;
+                step: 0.01;
+                precision: 2;
+                changed(value) => { root.size-changed(value); }
+            }
+            Text {
+                text: I18n.t("common.color");
+                color: Theme.fg;
+                font-size: Theme.fs-prose;
+                vertical-alignment: center;
+            }
+            Field {
+                value: root.data.caption-color;
+                placeholder: "#ffffff";
+                edited(text) => { root.color-changed(text); }
+            }
+        }
         DialogRow {
             Text {
                 text: I18n.t("autoClip.outlineColor");
@@ -311,7 +535,356 @@ component SubtitlesSection inherits DialogSection {
                 precision: 0;
                 changed(value) => { root.margin-v-changed(value); }
             }
+        }
+    }
+    ToggleRow {
+        text: I18n.t("autoClip.hookFront");
+        checked: root.data.hook-front;
+        toggled(on) => { root.hook-front-changed(on); }
+    }
+    ToggleRow {
+        text: I18n.t("autoClip.hookTitle");
+        checked: root.data.hook-title;
+        toggled(on) => { root.hook-title-changed(on); }
+    }
+    DialogRow {
+        Text {
+            text: I18n.t("autoClip.clipDuration");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        Select {
+            options: ["30s", "60s", "90s", "30–60s", "60–90s"];
+            current: root.data.duration-index;
+            changed(index) => { root.duration-changed(index); }
+        }
+        Text {
+            text: I18n.t("autoClip.clipCount");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        NumberField {
+            value: root.data.clip-count;
+            minimum: 1;
+            maximum: 20;
+            step: 1;
+            precision: 0;
+            changed(value) => { root.clip-count-changed(value); }
+        }
+    }
+    DialogRow {
+        Text {
+            text: I18n.t("autoClip.outputResolution");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        Select {
+            options: ["720p", "1080p", "1440p"];
+            current: root.data.output-resolution-index;
+            changed(index) => { root.output-resolution-changed(index); }
+        }
+    }
+    DialogRow {
+        Text {
+            text: I18n.t("autoClip.audioLanguage");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        Select {
+            options: root.data.audio-languages;
+            current: root.data.audio-language-index;
+            changed(index) => { root.audio-language-changed(index); }
+        }
+        Text {
+            text: I18n.t("autoClip.subtitleLanguage");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            vertical-alignment: center;
+        }
+        Select {
+            options: root.data.subtitle-languages;
+            current: root.data.subtitle-language-index;
+            changed(index) => { root.subtitle-language-changed(index); }
+        }
+    }
+    DialogRow {
+        Text { text: I18n.t("autoClip.transcriptionEngine"); color: Theme.fg; font-size: Theme.fs-prose; vertical-alignment: center; }
+        SegmentedControl {
+            options: [I18n.t("settings.transcriptionWhisper"), I18n.t("settings.transcriptionGemini")];
+            current: root.data.transcription-engine;
+            changed(engine) => { root.transcription-engine-changed(engine); }
+        }
+    }
+    Text {
+        text: I18n.t("autoClip.momentsProviderHint");
+        color: Theme.fg-dim;
+        font-size: Theme.fs-sm;
+        wrap: TextWrap.word-wrap;
+    }
 }
+
+// One of the 4 progress steps: done (check, accent), current (accent
+// ring), or still ahead (dim).
+component StepItem inherits VerticalLayout {
+    in property <string> label;
+    in property <bool> done;
+    in property <bool> current;
+    horizontal-stretch: 1;
+    spacing: 4px;
+    alignment: start;
+    Rectangle {
+        height: 22px;
+        Rectangle {
+            width: 22px;
+            height: 22px;
+            x: (parent.width - self.width) / 2;
+            border-radius: 11px;
+            border-width: root.current && !root.done ? 2px : 1px;
+            border-color: root.done || root.current ? Theme.accent : Theme.line-strong;
+            background: root.done ? Theme.accent : Theme.field;
+            if root.done: Icon {
+                glyph: Glyph.check;
+                size: 13px;
+                tint: Theme.on-accent;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+            }
+            if root.current && !root.done: Rectangle {
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: Theme.accent;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+            }
+        }
+    }
+    Text {
+        text: root.label;
+        color: root.done || root.current ? Theme.fg : Theme.fg-dim;
+        font-size: Theme.fs-sm;
+        font-weight: root.current ? 700 : 400;
+        horizontal-alignment: center;
+        wrap: TextWrap.word-wrap;
+    }
+}
+
+// The Klipku-style progress panel: big %, stage, elapsed, Batalkan, the
+// 4-step indicator, the technical log, and - once done - the result
+// folder / render-again actions plus the clip preview list.
+component ProgressSection inherits DialogSection {
+    in property <AutoClipData> data;
+    callback cancel();
+    callback select-clip(index: int);
+    callback open-result-folder();
+    callback render-again();
+    property <bool> running: root.data.phase == AutoClipPhase.running;
+    property <bool> done: root.data.phase == AutoClipPhase.done;
+    property <bool> failed: root.data.phase == AutoClipPhase.failed;
+    in-out property <bool> log-open: false;
+    title: I18n.t("autoClip.runningNow");
+    HorizontalLayout {
+        spacing: 16px;
+        Text {
+            text: "\{root.data.overall-percent}%";
+            color: Theme.fg;
+            font-size: Theme.fs-display;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            alignment: center;
+            Text {
+                text: root.data.stage;
+                color: Theme.fg;
+                font-size: Theme.fs-prose;
+                wrap: TextWrap.word-wrap;
+            }
+            Text {
+                text: I18n.t("autoClip.elapsed") + ": " + root.data.elapsed;
+                color: Theme.fg-dim;
+                font-size: Theme.fs-sm;
+            }
+        }
+        if root.running: Button {
+            label: I18n.t("common.cancel");
+            ghost: true;
+            clicked => { root.cancel(); }
+        }
+    }
+    Progress {
+        value: root.data.overall-progress;
+        live: root.running;
+        done: root.done;
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        StepItem {
+            label: I18n.t("autoClip.stepFetch");
+            done: root.done || root.data.step > 0;
+            current: root.data.step == 0;
+        }
+        StepItem {
+            label: I18n.t("autoClip.stepTranscribe");
+            done: root.done || root.data.step > 1;
+            current: root.data.step == 1;
+        }
+        StepItem {
+            label: I18n.t("autoClip.stepMoments");
+            done: root.done || root.data.step > 2;
+            current: root.data.step == 2;
+        }
+        StepItem {
+            label: I18n.t("autoClip.stepRender");
+            done: root.done;
+            current: root.data.step == 3;
+        }
+    }
+    if root.failed: Text {
+        text: root.data.message;
+        color: Theme.danger;
+        font-size: Theme.fs-prose;
+        wrap: TextWrap.word-wrap;
+    }
+    // Technical log expander.
+    Rectangle {
+        height: 28px;
+        background: log-touch.has-hover ? Theme.field-hover : Theme.field;
+        border-radius: Theme.r;
+        log-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.log-open = !root.log-open; }
+        }
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            spacing: 6px;
+            Icon {
+                glyph: root.log-open ? Glyph.chevron-down : Glyph.chevron-right;
+                size: 13px;
+                tint: Theme.fg-dim;
+                y: (parent.height - self.height) / 2;
+            }
+            Text {
+                text: I18n.t("autoClip.technicalLog");
+                color: Theme.fg;
+                font-size: Theme.fs-prose;
+                vertical-alignment: center;
+            }
+        }
+    }
+    if root.log-open: Rectangle {
+        background: Theme.well;
+        border-radius: Theme.r;
+        VerticalLayout {
+            padding: 10px;
+            Text {
+                text: root.data.log-text;
+                color: Theme.fg-muted;
+                font-size: Theme.fs-sm;
+                wrap: TextWrap.word-wrap;
+            }
+        }
+    }
+    if root.done: VerticalLayout {
+        spacing: 8px;
+        Text {
+            text: I18n.t("autoClip.done");
+            color: Theme.fg;
+            font-size: Theme.fs-prose;
+            font-weight: 700;
+        }
+        Text {
+            text: root.data.project-path;
+            color: Theme.fg-dim;
+            font-size: Theme.fs-sm;
+            wrap: TextWrap.word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Button {
+                label: I18n.t("autoClip.openResultFolder");
+                glyph: Glyph.folder;
+                clicked => { root.open-result-folder(); }
+            }
+            Button {
+                label: I18n.t("autoClip.renderAgain");
+                glyph: Glyph.reset;
+                clicked => { root.render-again(); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Rectangle {
+                width: 135px; height: 240px; background: Theme.panel; border-radius: 8px;
+                if root.data.has-preview: Image { source: root.data.preview-image; width: 135px; height: 240px; image-fit: cover; }
+                if !root.data.has-preview: Text { text: I18n.t("autoClip.previewPlaceholder"); color: Theme.fg-dim; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; wrap: TextWrap.word-wrap; }
+            }
+            VerticalLayout {
+                spacing: 4px; horizontal-stretch: 1;
+                Text { text: I18n.t("autoClip.resultClips"); color: Theme.fg; font-size: Theme.fs-prose; font-weight: 700; }
+                for clip[index] in root.data.result-clips: Button { label: clip; clicked => { root.select-clip(index); } }
+            }
+        }
+        Text {
+            text: I18n.t("autoClip.moments") + ": " + root.data.moments + " · " + I18n.t("autoClip.keyframes") + ": " + root.data.keyframes + " · " + I18n.t("autoClip.captions") + ": " + root.data.captions;
+            color: Theme.fg-dim;
+            font-size: Theme.fs-sm;
+            wrap: TextWrap.word-wrap;
+        }
+    }
+}
+
+component HistorySection inherits DialogSection {
+    in property <AutoClipData> data;
+    callback history-load(index: int);
+    callback history-delete(index: int);
+    title: I18n.t("autoClip.history");
+    if root.data.history.length == 0: Text {
+        text: I18n.t("autoClip.historyEmpty");
+        color: Theme.fg-dim;
+        font-size: Theme.fs-sm;
+    }
+    if root.data.history.length > 0: Text {
+        text: I18n.t("autoClip.historyLoadHint");
+        color: Theme.fg-dim;
+        font-size: Theme.fs-sm;
+        wrap: TextWrap.word-wrap;
+    }
+    for entry[index] in root.data.history: Rectangle {
+        min-height: 36px;
+        border-radius: Theme.r;
+        background: row-touch.has-hover ? Theme.field-hover : Theme.field;
+        row-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.history-load(index); }
+        }
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 6px;
+            spacing: 8px;
+            Text {
+                text: entry;
+                color: Theme.fg;
+                font-size: Theme.fs-prose;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            Button {
+                label: I18n.t("common.delete");
+                glyph: Glyph.trash;
+                ghost: true;
+                clicked => { root.history-delete(index); }
+            }
+        }
+    }
 }
 
 export component AutoClipDialog inherits Rectangle {
@@ -341,6 +914,23 @@ export component AutoClipDialog inherits Rectangle {
     callback color-changed(color: string);
     callback outline-color-changed(color: string);
     callback margin-v-changed(value: float);
+    callback format-changed(index: int);
+    callback facecam-share-changed(share: float);
+    callback focus-changed(text: string);
+    callback compilation-changed(on: bool);
+    callback preset-changed(index: int);
+    callback subtitles-changed(on: bool);
+    callback hook-front-changed(on: bool);
+    callback hook-title-changed(on: bool);
+    callback duration-changed(index: int);
+    callback clip-count-changed(count: float);
+    callback output-resolution-changed(index: int);
+    callback audio-language-changed(index: int);
+    callback subtitle-language-changed(index: int);
+    callback open-result-folder();
+    callback render-again();
+    callback history-load(index: int);
+    callback history-delete(index: int);
     callback begin();
     callback select-clip(index: int);
     callback cancel();
@@ -381,95 +971,114 @@ export component AutoClipDialog inherits Rectangle {
             }
         }
 
+        // Klipku's sidebar "Sedang diproses" card, as a banner: this
+        // window has no sidebar of its own.
+        if root.running: Rectangle {
+            height: 44px;
+            border-radius: Theme.r-lg;
+            background: Theme.accent-soft;
+            border-width: 1px;
+            border-color: Theme.accent;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 10px;
+                Icon {
+                    glyph: Glyph.auto-clip;
+                    size: 18px;
+                    tint: Theme.accent;
+                    y: (parent.height - self.height) / 2;
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 0px;
+                    Text {
+                        text: I18n.t("autoClip.runningNow") + " · " + root.data.overall-percent + "%";
+                        color: Theme.fg;
+                        font-size: Theme.fs-prose;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: root.data.stage + " · " + root.data.elapsed;
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-sm;
+                        overflow: elide;
+                    }
+                }
+                Button {
+                    label: I18n.t("common.cancel");
+                    ghost: true;
+                    clicked => { root.cancel(); }
+                }
+            }
+        }
+
         PaneScroll {
             vertical-stretch: 1;
             VerticalLayout {
                 spacing: 12px;
                 alignment: start;
 
-        SourceSection {
-            data: root.data;
-            url-changed(url) => { root.url-changed(url); }
-            start-changed(start) => { root.start-changed(start); }
-            end-changed(end) => { root.end-changed(end); }
-            channel-changed(channel) => { root.channel-changed(channel); }
-        save-dir-changed(dir) => { root.save-dir-changed(dir); }
-        pick-save-dir => { root.pick-save-dir(); }
-        resolution-changed(index) => { root.resolution-changed(index); }
-        cookies-changed(on) => { root.cookies-changed(on); }
-                        source-changed(kind) => { root.source-changed(kind); }
-                        local-path-changed(text) => { root.local-path-changed(text); }
-                        pick-local-file => { root.pick-local-file(); }
-        }
-        FaceSection {
-            data: root.data;
-            pov-changed(on) => { root.pov-changed(on); }
-            alpha-changed(alpha) => { root.alpha-changed(alpha); }
-        }
-        SubtitlesSection {
-            data: root.data;
-            font-changed(font) => { root.font-changed(font); }
-            size-changed(size) => { root.size-changed(size); }
-            color-changed(color) => { root.color-changed(color); }
-        outline-color-changed(color) => { root.outline-color-changed(color); }
-        margin-v-changed(value) => { root.margin-v-changed(value); }
-                        transcription-engine-changed(engine) => { root.transcription-engine-changed(engine); }
-        }
-
-        if root.running || root.done || root.failed: VerticalLayout {
-            spacing: 8px;
-            Progress {
-                value: root.data.progress;
-                live: root.running;
-            }
-            Text {
-                text: root.data.stage;
-                color: Theme.fg;
-                font-size: Theme.fs-prose;
-                wrap: TextWrap.word-wrap;
-            }
-            if root.failed: Text {
-                text: root.data.message;
-                color: Theme.danger;
-                font-size: Theme.fs-prose;
-                wrap: TextWrap.word-wrap;
-            }
-            if root.done: VerticalLayout {
-                spacing: 8px;
-                Text {
-                    text: I18n.t("autoClip.done");
-                    color: Theme.fg;
-                    font-size: Theme.fs-prose;
-                    font-weight: 700;
+                SourceSection {
+                    data: root.data;
+                    url-changed(url) => { root.url-changed(url); }
+                    start-changed(start) => { root.start-changed(start); }
+                    end-changed(end) => { root.end-changed(end); }
+                    channel-changed(channel) => { root.channel-changed(channel); }
+                    save-dir-changed(dir) => { root.save-dir-changed(dir); }
+                    pick-save-dir => { root.pick-save-dir(); }
+                    resolution-changed(index) => { root.resolution-changed(index); }
+                    cookies-changed(on) => { root.cookies-changed(on); }
+                    source-changed(kind) => { root.source-changed(kind); }
+                    local-path-changed(text) => { root.local-path-changed(text); }
+                    pick-local-file => { root.pick-local-file(); }
                 }
-                Text {
-                    text: root.data.project-path;
-                    color: Theme.fg-dim;
-                    font-size: Theme.fs-sm;
-                    wrap: TextWrap.word-wrap;
+                FormatSection {
+                    data: root.data;
+                    format-changed(index) => { root.format-changed(index); }
+                    facecam-share-changed(share) => { root.facecam-share-changed(share); }
                 }
-            HorizontalLayout {
-                spacing: 12px;
-                Rectangle {
-                    width: 135px; height: 240px; background: Theme.panel; border-radius: 8px;
-                    if root.data.has-preview: Image { source: root.data.preview-image; width: 135px; height: 240px; image-fit: cover; }
-                    if !root.data.has-preview: Text { text: I18n.t("autoClip.previewPlaceholder"); color: Theme.fg-dim; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; wrap: TextWrap.word-wrap; }
+                FocusSection {
+                    data: root.data;
+                    focus-changed(text) => { root.focus-changed(text); }
+                    compilation-changed(on) => { root.compilation-changed(on); }
                 }
-                VerticalLayout {
-                    spacing: 4px; horizontal-stretch: 1;
-                    Text { text: I18n.t("autoClip.resultClips"); color: Theme.fg; font-size: Theme.fs-prose; font-weight: 700; }
-                    for clip[index] in root.data.result-clips: Button { label: clip; clicked => { root.select-clip(index); } }
+                FaceSection {
+                    data: root.data;
+                    pov-changed(on) => { root.pov-changed(on); }
+                    alpha-changed(alpha) => { root.alpha-changed(alpha); }
                 }
-            }
-                Text {
-                    text: I18n.t("autoClip.moments") + ": " + root.data.moments + " · " + I18n.t("autoClip.keyframes") + ": " + root.data.keyframes + " · " + I18n.t("autoClip.captions") + ": " + root.data.captions;
-                    color: Theme.fg-dim;
-                    font-size: Theme.fs-sm;
-                    wrap: TextWrap.word-wrap;
+                QuickOptionsSection {
+                    data: root.data;
+                    preset-changed(index) => { root.preset-changed(index); }
+                    subtitles-changed(on) => { root.subtitles-changed(on); }
+                    font-changed(font) => { root.font-changed(font); }
+                    size-changed(size) => { root.size-changed(size); }
+                    color-changed(color) => { root.color-changed(color); }
+                    outline-color-changed(color) => { root.outline-color-changed(color); }
+                    margin-v-changed(value) => { root.margin-v-changed(value); }
+                    hook-front-changed(on) => { root.hook-front-changed(on); }
+                    hook-title-changed(on) => { root.hook-title-changed(on); }
+                    duration-changed(index) => { root.duration-changed(index); }
+                    clip-count-changed(count) => { root.clip-count-changed(count); }
+                    output-resolution-changed(index) => { root.output-resolution-changed(index); }
+                    audio-language-changed(index) => { root.audio-language-changed(index); }
+                    subtitle-language-changed(index) => { root.subtitle-language-changed(index); }
+                    transcription-engine-changed(engine) => { root.transcription-engine-changed(engine); }
                 }
-            }
-        }
-
+                if root.running || root.done || root.failed: ProgressSection {
+                    data: root.data;
+                    cancel => { root.cancel(); }
+                    select-clip(index) => { root.select-clip(index); }
+                    open-result-folder => { root.open-result-folder(); }
+                    render-again => { root.render-again(); }
+                }
+                HistorySection {
+                    data: root.data;
+                    history-load(index) => { root.history-load(index); }
+                    history-delete(index) => { root.history-delete(index); }
+                }
             }
         }
 
@@ -527,6 +1136,23 @@ export component AutoClipWindow inherits Window {
     callback auto-clip-local-path-changed(text: string);
     callback auto-clip-pick-local-file();
     callback auto-clip-transcription-engine-changed(engine: int);
+    callback auto-clip-format-changed(index: int);
+    callback auto-clip-facecam-share-changed(share: float);
+    callback auto-clip-focus-changed(text: string);
+    callback auto-clip-compilation-changed(on: bool);
+    callback auto-clip-preset-changed(index: int);
+    callback auto-clip-subtitles-changed(on: bool);
+    callback auto-clip-hook-front-changed(on: bool);
+    callback auto-clip-hook-title-changed(on: bool);
+    callback auto-clip-duration-changed(index: int);
+    callback auto-clip-clip-count-changed(count: float);
+    callback auto-clip-output-resolution-changed(index: int);
+    callback auto-clip-audio-language-changed(index: int);
+    callback auto-clip-subtitle-language-changed(index: int);
+    callback auto-clip-open-result-folder();
+    callback auto-clip-render-again();
+    callback auto-clip-history-load(index: int);
+    callback auto-clip-history-delete(index: int);
     callback auto-clip-select-clip(index: int);
     callback auto-clip-start();
     callback auto-clip-cancel();
@@ -558,6 +1184,23 @@ export component AutoClipWindow inherits Window {
             local-path-changed(text) => { root.auto-clip-local-path-changed(text); }
             pick-local-file => { root.auto-clip-pick-local-file(); }
             transcription-engine-changed(engine) => { root.auto-clip-transcription-engine-changed(engine); }
+            format-changed(index) => { root.auto-clip-format-changed(index); }
+            facecam-share-changed(share) => { root.auto-clip-facecam-share-changed(share); }
+            focus-changed(text) => { root.auto-clip-focus-changed(text); }
+            compilation-changed(on) => { root.auto-clip-compilation-changed(on); }
+            preset-changed(index) => { root.auto-clip-preset-changed(index); }
+            subtitles-changed(on) => { root.auto-clip-subtitles-changed(on); }
+            hook-front-changed(on) => { root.auto-clip-hook-front-changed(on); }
+            hook-title-changed(on) => { root.auto-clip-hook-title-changed(on); }
+            duration-changed(index) => { root.auto-clip-duration-changed(index); }
+            clip-count-changed(count) => { root.auto-clip-clip-count-changed(count); }
+            output-resolution-changed(index) => { root.auto-clip-output-resolution-changed(index); }
+            audio-language-changed(index) => { root.auto-clip-audio-language-changed(index); }
+            subtitle-language-changed(index) => { root.auto-clip-subtitle-language-changed(index); }
+            open-result-folder => { root.auto-clip-open-result-folder(); }
+            render-again => { root.auto-clip-render-again(); }
+            history-load(index) => { root.auto-clip-history-load(index); }
+            history-delete(index) => { root.auto-clip-history-delete(index); }
             select-clip(index) => { root.auto-clip-select-clip(index); }
             begin => { root.auto-clip-start(); }
             cancel => { root.auto-clip-cancel(); }

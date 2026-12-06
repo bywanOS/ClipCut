@@ -67,8 +67,9 @@ export struct ShortcutData {
 
 export struct SettingsData {
     open: bool,
-    /// 0 General, 1 Appearance, 2 Transcriber, 3 Speech, 4 Remote, 5 About,
-    /// 6 Version, 7 Shortcuts
+    /// 0 General, 1 Tampilan & Watermark, 2 Transcriber, 3 Speech,
+    /// 4 Remote, 5 About, 6 Mesin & Update, 7 Shortcuts,
+    /// 8 AI & Transkrip, 9 YouTube & Folder
     tab: int,
     language: int,
     /// what the log records: 0 errors only, 1 warnings, 2 normal, 3
@@ -139,15 +140,26 @@ export struct SettingsData {
     installing: bool,
     install-progress: float,
     install-transferred: string,
-    /// The Gemini API key, or empty when none is set.
-    auto-clip-gemini-key: string,
-    /// The Gemini model moments and transcription call, as typed;
-    /// empty is the default model.
-    auto-clip-gemini-model: string,
+    /// The AI provider Auto Clip asks for moments: 0 Gemini,
+    /// 1 OpenRouter, 2 Groq.
+    ai-provider: int,
+    /// The chosen provider's API key, or empty when none is set.
+    ai-key: string,
+    /// The chosen provider's model, as typed; empty is its default.
+    ai-model: string,
+    /// The chosen provider's default model, shown as the field's
+    /// placeholder so empty reads as a choice, not a blank.
+    ai-model-placeholder: string,
+    /// The models "Muat dari API key" fetched for the chosen
+    /// provider, for the dropdown under the model field.
+    ai-models: [string],
+    /// Which of `ai-models` the dropdown shows.
+    ai-model-choice: int,
+    ai-models-loading: bool,
+    /// What the last model fetch said: how many models, or why none.
+    ai-models-status: string,
     /// The Gemini TTS model, as typed; empty is the default.
     auto-clip-gemini-tts-model: string,
-    /// The Groq API key, or empty when none is set.
-    auto-clip-groq-key: string,
     /// The YuNet model file, by path, or empty when none is set.
     auto-clip-yunet-model: string,
     /// Whether a YuNet model file was found, in Settings or in the
@@ -169,6 +181,32 @@ export struct SettingsData {
     auto-clip-transcription-engine: int,
     auto-clip-tools-updating: bool,
     auto-clip-tools-message: string,
+    /// The Klipku theme preset: 0 Obsidian Dark, 1 Liquid Glass,
+    /// 2 Studio Light.
+    theme-preset: int,
+    /// The watermark Auto Clip stamps: 0 none, 1 text, 2 image.
+    watermark-type: int,
+    watermark-text: string,
+    watermark-image: string,
+    /// 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right,
+    /// 4 center.
+    watermark-position: int,
+    /// Opacity as a row: 0 = 25%, 1 = 50%, 2 = 75%, 3 = 100%.
+    watermark-opacity: int,
+    /// Which browser yt-dlp takes YouTube cookies from: 0 none,
+    /// 1 Chrome, 2 Edge, 3 Firefox, 4 Brave.
+    cookies-source: int,
+    cookies-testing: bool,
+    /// What the last Tes cookies proved, or why it failed.
+    cookies-status: string,
+    /// The folder Auto Clip saves into by default; empty is its own.
+    output-folder: string,
+    machine-testing: bool,
+    /// Tes mesin's lines, one per tool, joined with newlines.
+    machine-report: string,
+    /// Where update packages are downloaded to, said on the page so
+    /// the manual road has an address.
+    update-folder: string,
     /// Install is live: a release is listed and this build came from a
     /// package that can be put in place; and why not, when not
     can-install: bool,
@@ -763,14 +801,41 @@ export component SettingsDialog inherits Sheet {
     /// listens: the capture field gives it up when its key has been
     /// heard, and the window answers with its own `keys.focus()`.
     callback focus-keys();
-    /// The Gemini key, as typed.
-    callback gemini-key-edited(text: string);
-    /// The Gemini model name, as typed.
-    callback gemini-model-edited(text: string);
+    /// The AI provider, by index: 0 Gemini, 1 OpenRouter, 2 Groq.
+    callback ai-provider-changed(index: int);
+    /// The chosen provider's key, as typed.
+    callback ai-key-edited(text: string);
+    /// The chosen provider's model name, as typed.
+    callback ai-model-edited(text: string);
+    /// Fetch the chosen provider's model list with its key.
+    callback ai-load-models();
+    /// A model picked from the fetched list.
+    callback ai-model-chosen(index: int);
     /// The Gemini TTS model name, as typed.
     callback gemini-tts-model-edited(text: string);
-    /// The Groq key, as typed.
-    callback groq-key-edited(text: string);
+    /// The Klipku theme preset, by index: 0 Obsidian Dark,
+    /// 1 Liquid Glass, 2 Studio Light.
+    callback theme-preset-changed(index: int);
+    /// The watermark kind, by index: 0 none, 1 text, 2 image.
+    callback watermark-type-changed(index: int);
+    callback watermark-text-edited(text: string);
+    callback watermark-image-edited(text: string);
+    callback watermark-image-choose-file();
+    callback watermark-position-changed(index: int);
+    callback watermark-opacity-changed(index: int);
+    /// The cookies browser, by index: 0 none, 1 Chrome, 2 Edge,
+    /// 3 Firefox, 4 Brave.
+    callback cookies-source-changed(index: int);
+    /// Prove the cookies source with yt-dlp, honestly.
+    callback cookies-test();
+    callback output-folder-edited(text: string);
+    callback output-folder-choose();
+    /// Tes mesin: every tool Auto Clip leans on, checked for real.
+    callback machine-test();
+    /// Open the folder update packages land in.
+    callback open-updates-folder();
+    /// Dukung Kreator: the creator's page, in the browser.
+    callback support-creator();
     /// The YuNet model path, as typed.
     callback yunet-model-edited(text: string);
     /// The YuNet model file is to be picked.
@@ -800,16 +865,21 @@ export component SettingsDialog inherits Sheet {
 
     /// Every page, in order; the column and the row of tabs are drawn from
     /// the same list.
+    // The Klipku tabs lead - AI & Transkrip, Tampilan & Watermark,
+    // YouTube & Folder, Mesin & Update - and the pages ClipCut already
+    // had keep working under them: General, the model lists, Remote,
+    // Shortcuts, About. Nothing was deleted to make room.
     property <[{label: string, glyph: Glyph, page: int}]> page-list: [
         {label: I18n.t("settings.general"), glyph: Glyph.settings, page: 0},
-        {label: I18n.t("settings.appearance"), glyph: Glyph.sun, page: 1},
-        {label: I18n.t("settings.shortcuts"), glyph: Glyph.keyboard, page: 7},
+        {label: I18n.t("settings.aiTranscript"), glyph: Glyph.auto-clip, page: 8},
+        {label: I18n.t("settings.appearanceWatermark"), glyph: Glyph.sun, page: 1},
+        {label: I18n.t("settings.youtubeFolder"), glyph: Glyph.folder, page: 9},
+        {label: I18n.t("settings.engineUpdate"), glyph: Glyph.tag, page: 6},
         {label: I18n.t("common.transcriber"), glyph: Glyph.waveform, page: 2},
         {label: I18n.t("common.speech"), glyph: Glyph.music, page: 3},
         {label: I18n.t("settings.automation"), glyph: Glyph.lock, page: 4},
-        {label: I18n.t("settings.version"), glyph: Glyph.tag, page: 6},
+        {label: I18n.t("settings.shortcuts"), glyph: Glyph.keyboard, page: 7},
         {label: I18n.t("settings.about"), glyph: Glyph.sparkle, page: 5},
-        {label: I18n.t("settings.autoClip"), glyph: Glyph.film, page: 8},
     ];
 
     /// The launch screen is up: no project, so no dispatch. The capture
@@ -1196,6 +1266,27 @@ export component SettingsDialog inherits Sheet {
                     chose(index) => { root.scale-changed(index); }
                 }
 
+                // The Klipku presets, mapped onto the palettes the
+                // theme system has: Obsidian Dark and Liquid Glass
+                // wear the dark palette (there is no glass material
+                // to wear yet, and the hint says so), Studio Light
+                // the light one. The preset is remembered as chosen.
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.themePreset");
+                    hint: I18n.t("settings.themePresetHint");
+
+                    SegmentedControl {
+                        options: [
+                            I18n.t("settings.themeObsidian"),
+                            I18n.t("settings.themeGlass"),
+                            I18n.t("settings.themeStudio"),
+                        ];
+                        current: root.data.theme-preset;
+                        changed(index) => { root.theme-preset-changed(index); }
+                    }
+                }
+
                 DialogSection {
                     ruled: false;
                     title: I18n.t("settings.theme");
@@ -1359,6 +1450,91 @@ export component SettingsDialog inherits Sheet {
                             font-size: Theme.fs-sm;
                             vertical-alignment: center;
                         }
+                    }
+                }
+
+                // The watermark Auto Clip stamps on its clips. The
+                // choice is remembered in the preferences
+                // (watermarkType/Text/Position/Opacity) for the Auto
+                // Clip project builder to read.
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.watermark");
+                    hint: I18n.t("settings.watermarkHint");
+
+                    SegmentedControl {
+                        options: [
+                            I18n.t("settings.watermarkNone"),
+                            I18n.t("settings.watermarkText"),
+                            I18n.t("settings.watermarkImage"),
+                        ];
+                        current: root.data.watermark-type;
+                        changed(index) => { root.watermark-type-changed(index); }
+                    }
+                }
+
+                if root.data.watermark-type == 1: DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.watermarkTextLabel");
+
+                    Field {
+                        value: root.data.watermark-text;
+                        placeholder: "@hello.bywan";
+                        edited(text) => { root.watermark-text-edited(text); }
+                    }
+                }
+
+                if root.data.watermark-type == 2: DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.watermarkImageLabel");
+
+                    Rectangle {
+                        min-height: 28px;
+                        max-height: 28px;
+
+                        HorizontalLayout {
+                            spacing: 6px;
+
+                            Field {
+                                value: root.data.watermark-image;
+                                placeholder: I18n.t("common.none");
+                                technical: true;
+                                edited(text) => { root.watermark-image-edited(text); }
+                            }
+
+                            Button {
+                                label: I18n.t("settings.chooseFile");
+                                clicked => { root.watermark-image-choose-file(); }
+                            }
+                        }
+                    }
+                }
+
+                if root.data.watermark-type != 0: DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.watermarkPosition");
+
+                    Select {
+                        options: [
+                            I18n.t("settings.watermarkTopLeft"),
+                            I18n.t("settings.watermarkTopRight"),
+                            I18n.t("settings.watermarkBottomLeft"),
+                            I18n.t("settings.watermarkBottomRight"),
+                            I18n.t("settings.watermarkCenter"),
+                        ];
+                        current: root.data.watermark-position;
+                        changed(index) => { root.watermark-position-changed(index); }
+                    }
+                }
+
+                if root.data.watermark-type != 0: DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.watermarkOpacity");
+
+                    SegmentedControl {
+                        options: ["25%", "50%", "75%", "100%"];
+                        current: root.data.watermark-opacity;
+                        changed(index) => { root.watermark-opacity-changed(index); }
                     }
                 }
 
@@ -1703,8 +1879,9 @@ export component SettingsDialog inherits Sheet {
                 }
             }
 
-            // The Version page: which release this is, whether a newer one
-            // is out, and any release from 0.2.5 on put in this one's place.
+            // Mesin & Update: which release this is, whether a newer
+            // one is out, any release put in this one's place, the
+            // tools Auto Clip leans on, and Tes mesin over all of it.
             if root.data.tab == 6: VerticalLayout {
                 DialogSection {
                     ruled: false;
@@ -1798,6 +1975,86 @@ export component SettingsDialog inherits Sheet {
                                 font-family: Theme.font-technical;
                                 font-size: Theme.fs-sm;
                             }
+                        }
+
+                        // The manual road's address: where the
+                        // package lands when there is no installer
+                        // to run, and the button that opens it.
+                        HorizontalLayout {
+                            spacing: 8px;
+
+                            Button {
+                                label: I18n.t("settings.openUpdatesFolder");
+                                glyph: Glyph.folder;
+                                clicked => { root.open-updates-folder(); }
+                            }
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: root.data.update-folder;
+                                color: Theme.fg-dim;
+                                font-family: Theme.font-technical;
+                                font-size: Theme.fs-sm;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.ytdlpTools");
+                    hint: I18n.t("settings.ytdlpToolsHint");
+
+                    VerticalLayout {
+                        spacing: 8px;
+
+                        HorizontalLayout {
+                            alignment: start;
+
+                            Button {
+                                label: I18n.t("settings.autoClipUpdateTools");
+                                enabled: !root.data.auto-clip-tools-updating;
+                                clicked => { root.update-tools(); }
+                            }
+                        }
+
+                        if root.data.auto-clip-tools-message != "": Text {
+                            text: root.data.auto-clip-tools-message;
+                            color: Theme.fg-muted;
+                            font-size: Theme.fs-prose;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.machineTest");
+                    hint: I18n.t("settings.machineTestHint");
+
+                    VerticalLayout {
+                        spacing: 8px;
+
+                        HorizontalLayout {
+                            alignment: start;
+
+                            Button {
+                                label: root.data.machine-testing
+                                    ? I18n.t("settings.machineTesting")
+                                    : I18n.t("settings.machineTestButton");
+                                enabled: !root.data.machine-testing;
+                                clicked => { root.machine-test(); }
+                            }
+                        }
+
+                        if root.data.machine-report != "": Text {
+                            text: root.data.machine-report;
+                            color: Theme.fg-muted;
+                            font-family: Theme.font-technical;
+                            font-size: Theme.fs-sm;
+                            wrap: word-wrap;
                         }
                     }
                 }
@@ -1899,48 +2156,139 @@ export component SettingsDialog inherits Sheet {
                         value: fact.value;
                     }
                 }
+
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.supportCreator");
+                    hint: I18n.t("settings.supportCreatorHint");
+
+                    HorizontalLayout {
+                        alignment: start;
+
+                        Button {
+                            label: I18n.t("settings.supportCreatorButton");
+                            glyph: Glyph.sparkle;
+                            primary: true;
+                            clicked => { root.support-creator(); }
+                        }
+                    }
+                }
             }
 
+            // AI & Transkrip: the provider Auto Clip asks for
+            // moments, its key and model, the offline Whisper models,
+            // and the engines around them. Keys are drawn as dots;
+            // they are stored in the settings file, and the hint
+            // says so - no system credential store is wired yet.
             if root.data.tab == 8: VerticalLayout {
                 DialogSection {
                     first: true;
                     ruled: false;
-                    title: I18n.t("settings.geminiApiKey");
-                    hint: I18n.t("settings.geminiApiKeyHint");
+                    title: I18n.t("settings.aiProvider");
+                    hint: I18n.t("settings.aiProviderHint");
 
-                    Field {
-                        value: root.data.auto-clip-gemini-key;
-                        placeholder: I18n.t("common.none");
-                        technical: true;
-                        secret: true;
-                        edited(text) => { root.gemini-key-edited(text); }
+                    SegmentedControl {
+                        options: ["Gemini", "OpenRouter", "Groq"];
+                        current: root.data.ai-provider;
+                        changed(index) => { root.ai-provider-changed(index); }
                     }
                 }
 
                 DialogSection {
                     ruled: false;
-                    title: I18n.t("settings.geminiModel");
-                    hint: I18n.t("settings.geminiModelHint");
+                    title: I18n.t("settings.aiApiKey");
+                    hint: I18n.t("settings.aiApiKeyHint");
 
                     Field {
-                        value: root.data.auto-clip-gemini-model;
-                        placeholder: "gemini-3.5-flash-lite";
+                        value: root.data.ai-key;
+                        placeholder: I18n.t("common.none");
                         technical: true;
-                        edited(text) => { root.gemini-model-edited(text); }
+                        secret: true;
+                        edited(text) => { root.ai-key-edited(text); }
                     }
                 }
 
                 DialogSection {
                     ruled: false;
-                    title: I18n.t("settings.groqApiKey");
-                    hint: I18n.t("settings.groqApiKeyHint");
+                    title: I18n.t("settings.aiModel");
+                    hint: I18n.t("settings.aiModelHint");
 
-                    Field {
-                        value: root.data.auto-clip-groq-key;
-                        placeholder: I18n.t("common.none");
-                        technical: true;
-                        secret: true;
-                        edited(text) => { root.groq-key-edited(text); }
+                    VerticalLayout {
+                        spacing: 8px;
+
+                        Field {
+                            value: root.data.ai-model;
+                            placeholder: root.data.ai-model-placeholder;
+                            technical: true;
+                            edited(text) => { root.ai-model-edited(text); }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+
+                            Button {
+                                label: root.data.ai-models-loading
+                                    ? I18n.t("settings.aiModelsLoading")
+                                    : I18n.t("settings.aiLoadModels");
+                                enabled: !root.data.ai-models-loading;
+                                clicked => { root.ai-load-models(); }
+                            }
+
+                            if root.data.ai-models-status != "": Text {
+                                horizontal-stretch: 1;
+                                text: root.data.ai-models-status;
+                                color: Theme.fg-muted;
+                                font-size: Theme.fs-prose;
+                                vertical-alignment: center;
+                                wrap: word-wrap;
+                            }
+                        }
+
+                        if root.data.ai-models.length > 0: Select {
+                            options: root.data.ai-models;
+                            current: root.data.ai-model-choice;
+                            placeholder: I18n.t("settings.aiModelPick");
+                            changed(index) => { root.ai-model-chosen(index); }
+                        }
+                    }
+                }
+
+                // The offline Whisper models, the same rows the
+                // Transcriber page draws: install, delete and the
+                // active choice are one fact in two places, not two
+                // lists to keep in step.
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.whisperOffline");
+                    hint: I18n.t("settings.whisperOfflineHint");
+
+                    for model in root.transcribers: ModelRow {
+                        compact: root.compact;
+                        model: model;
+                        activated => { root.model-activated(model.id); }
+                        download => { root.model-download(model.id); }
+                        cancel => { root.model-cancel(model.id); }
+                        remove => { root.model-remove(model.id); }
+                        open-link => { root.model-open-link(model.id); }
+                        choose-file => { root.model-choose-file(model.id); }
+                    }
+                }
+
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.transcriptionEngine");
+
+                    SegmentedControl {
+                        options: [I18n.t("settings.transcriptionWhisper"), I18n.t("settings.transcriptionGemini")];
+                        current: root.data.auto-clip-transcription-engine;
+                        changed(index) => { root.transcription-engine-changed(index); }
+                    }
+
+                    Text {
+                        text: I18n.t("settings.transcriptionEngineHint");
+                        color: Theme.fg-dim;
+                        font-size: Theme.fs;
+                        wrap: word-wrap;
                     }
                 }
 
@@ -1969,6 +2317,12 @@ export component SettingsDialog inherits Sheet {
                             }
                         }
                     }
+
+                    Text {
+                        text: "YuNet: " + (root.data.auto-clip-yunet-present ? I18n.t("settings.present") : I18n.t("settings.absent"));
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-prose;
+                    }
                 }
 
                 DialogSection {
@@ -1995,68 +2349,81 @@ export component SettingsDialog inherits Sheet {
                         edited(text) => { root.gemini-tts-model-edited(text); }
                     }
                 }
-
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.whisperModel");
-                    hint: I18n.t("settings.whisperModelHint");
-
-                    Text {
-                        text: root.data.auto-clip-whisper-model == "" ? I18n.t("common.none") : root.data.auto-clip-whisper-model;
-                    }
-                }
-
-            DialogSection {
-                title: I18n.t("settings.transcriptionEngine");
-                SegmentedControl {
-                    options: [I18n.t("settings.transcriptionWhisper"), I18n.t("settings.transcriptionGemini")];
-                    current: root.data.auto-clip-transcription-engine;
-                    changed(index) => { root.transcription-engine-changed(index); }
-                }
-                Text {
-                    text: I18n.t("settings.transcriptionEngineHint");
-                    color: Theme.fg-dim;
-                    font-size: Theme.fs;
-                    wrap: word-wrap;
-                }
             }
+
+            // YouTube & Folder: where yt-dlp takes cookies from, a
+            // test that proves what it can, and the folder Auto Clip
+            // saves into by default.
+            if root.data.tab == 9: VerticalLayout {
                 DialogSection {
+                    first: true;
                     ruled: false;
-                    title: I18n.t("settings.toolStatus");
-                    hint: I18n.t("settings.toolStatusHint");
+                    title: I18n.t("settings.cookiesSource");
+                    hint: I18n.t("settings.cookiesSourceHint");
 
                     VerticalLayout {
-                        spacing: 4px;
+                        spacing: 8px;
 
-                        Text {
-                            text: "ffmpeg: " + (root.data.auto-clip-ffmpeg-present ? I18n.t("settings.present") : I18n.t("settings.absent"));
+                        Select {
+                            options: [
+                                I18n.t("settings.cookiesNone"),
+                                "Chrome", "Edge", "Firefox", "Brave",
+                            ];
+                            current: root.data.cookies-source;
+                            changed(index) => { root.cookies-source-changed(index); }
                         }
-                        Text {
-                            text: "ffprobe: " + (root.data.auto-clip-ffprobe-present ? I18n.t("settings.present") : I18n.t("settings.absent"));
+
+                        HorizontalLayout {
+                            spacing: 8px;
+
+                            Button {
+                                label: root.data.cookies-testing
+                                    ? I18n.t("settings.cookiesTesting")
+                                    : I18n.t("settings.cookiesTest");
+                                enabled: !root.data.cookies-testing;
+                                clicked => { root.cookies-test(); }
+                            }
+
+                            if root.data.cookies-status != "": Text {
+                                horizontal-stretch: 1;
+                                text: root.data.cookies-status;
+                                color: Theme.fg-muted;
+                                font-size: Theme.fs-prose;
+                                vertical-alignment: center;
+                                wrap: word-wrap;
+                            }
                         }
-                        Text {
-                            text: "yt-dlp: " + (root.data.auto-clip-ytdlp-present ? I18n.t("settings.present") : I18n.t("settings.absent"));
-                        }
-                        Text {
-                            text: "YuNet: " + (root.data.auto-clip-yunet-present ? I18n.t("settings.present") : I18n.t("settings.absent"));
-                        }
-                        Text {
-                            text: root.data.auto-clip-tools-message;
-                    color: Theme.fg-dim;
-                    font-size: Theme.fs;
-                    wrap: word-wrap;
+                    }
                 }
-                Button {
-                    label: I18n.t("settings.autoClipUpdateTools");
-                    enabled: !root.data.auto-clip-tools-updating;
-                    clicked => { root.update-tools(); }
-                }
-                Text {
-                    text: "Whisper: " + (root.data.auto-clip-whisper-present ? I18n.t("settings.present") : I18n.t("settings.absent"));
+
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.outputFolder");
+                    hint: I18n.t("settings.outputFolderHint");
+
+                    Rectangle {
+                        min-height: 28px;
+                        max-height: 28px;
+
+                        HorizontalLayout {
+                            spacing: 6px;
+
+                            Field {
+                                value: root.data.output-folder;
+                                placeholder: I18n.t("settings.outputFolderDefault");
+                                technical: true;
+                                edited(text) => { root.output-folder-edited(text); }
+                            }
+
+                            Button {
+                                label: I18n.t("settings.chooseFolder");
+                                clicked => { root.output-folder-choose(); }
+                            }
                         }
                     }
                 }
             }
+
             if root.data.tab == 7: VerticalLayout {
                 DialogSection {
                     first: true;
@@ -2188,10 +2555,26 @@ export component SettingsWindow inherits Window {
     callback model-remove(id: string);
     callback model-open-link(id: string);
     callback model-choose-file(id: string);
-    callback gemini-key-edited(text: string);
-    callback gemini-model-edited(text: string);
+    callback ai-provider-changed(index: int);
+    callback ai-key-edited(text: string);
+    callback ai-model-edited(text: string);
+    callback ai-load-models();
+    callback ai-model-chosen(index: int);
     callback gemini-tts-model-edited(text: string);
-    callback groq-key-edited(text: string);
+    callback theme-preset-changed(index: int);
+    callback watermark-type-changed(index: int);
+    callback watermark-text-edited(text: string);
+    callback watermark-image-edited(text: string);
+    callback watermark-image-choose-file();
+    callback watermark-position-changed(index: int);
+    callback watermark-opacity-changed(index: int);
+    callback cookies-source-changed(index: int);
+    callback cookies-test();
+    callback output-folder-edited(text: string);
+    callback output-folder-choose();
+    callback machine-test();
+    callback open-updates-folder();
+    callback support-creator();
     callback yunet-model-edited(text: string);
     callback yunet-model-choose-file();
     callback tts-engine-changed(index: int);
@@ -2259,10 +2642,26 @@ export component SettingsWindow inherits Window {
             model-remove(id) => { root.model-remove(id); }
             model-open-link(id) => { root.model-open-link(id); }
             model-choose-file(id) => { root.model-choose-file(id); }
-            gemini-key-edited(text) => { root.gemini-key-edited(text); }
-            gemini-model-edited(text) => { root.gemini-model-edited(text); }
+            ai-provider-changed(index) => { root.ai-provider-changed(index); }
+            ai-key-edited(text) => { root.ai-key-edited(text); }
+            ai-model-edited(text) => { root.ai-model-edited(text); }
+            ai-load-models => { root.ai-load-models(); }
+            ai-model-chosen(index) => { root.ai-model-chosen(index); }
             gemini-tts-model-edited(text) => { root.gemini-tts-model-edited(text); }
-            groq-key-edited(text) => { root.groq-key-edited(text); }
+            theme-preset-changed(index) => { root.theme-preset-changed(index); }
+            watermark-type-changed(index) => { root.watermark-type-changed(index); }
+            watermark-text-edited(text) => { root.watermark-text-edited(text); }
+            watermark-image-edited(text) => { root.watermark-image-edited(text); }
+            watermark-image-choose-file => { root.watermark-image-choose-file(); }
+            watermark-position-changed(index) => { root.watermark-position-changed(index); }
+            watermark-opacity-changed(index) => { root.watermark-opacity-changed(index); }
+            cookies-source-changed(index) => { root.cookies-source-changed(index); }
+            cookies-test => { root.cookies-test(); }
+            output-folder-edited(text) => { root.output-folder-edited(text); }
+            output-folder-choose => { root.output-folder-choose(); }
+            machine-test => { root.machine-test(); }
+            open-updates-folder => { root.open-updates-folder(); }
+            support-creator => { root.support-creator(); }
             yunet-model-edited(text) => { root.yunet-model-edited(text); }
             yunet-model-choose-file() => { root.yunet-model-choose-file(); }
             tts-engine-changed(index) => { root.tts-engine-changed(index); }
