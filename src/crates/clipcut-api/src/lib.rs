@@ -1471,6 +1471,7 @@ impl Api {
                 &clipcut_clip::face::TrackOptions {
                     pov: true,
                     alpha: clipcut_clip::face::DEFAULT_POV_ALPHA,
+                    cursor: false,
                 },
                 yunet_model.as_deref(),
                 |fraction| {
@@ -1496,6 +1497,7 @@ impl Api {
                 keyframes,
                 frame_width,
                 frame_height,
+                ..
             } = tracked;
             let keyframes_path = srt_path.with_extension("keyframes.json");
             if let Err(message) = clipcut_clip::face::save_keyframes(&keyframes_path, &keyframes) {
