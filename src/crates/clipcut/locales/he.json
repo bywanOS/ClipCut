@@ -611,7 +611,7 @@
   "settings.logErrors": "שגיאות בלבד",
   "settings.logEverything": "הכול",
   "settings.logLevel": "רמת יומן",
-  "settings.logLevelHint": "מה שהיומן מתעד. ״רגיל״ מספיק לרוב הדיווחים; ״ניפוי באגים״ או ״הכול״ כשדיווח מבקש זאת, והקובץ גדל מהר יותר. CONCAT_LOG בסביבה גובר על ההגדרה הזו להרצה אחת.",
+  "settings.logLevelHint": "מה שהיומן מתעד. ״רגיל״ מספיק לרוב הדיווחים; ״ניפוי באגים״ או ״הכול״ כשדיווח מבקש זאת, והקובץ גדל מהר יותר. CLIPCUT_LOG בסביבה גובר על ההגדרה הזו להרצה אחת.",
   "settings.logNormal": "רגיל",
   "settings.logWarnings": "אזהרות",
   "settings.mbOfMb": "{0} MB מתוך {1} MB",

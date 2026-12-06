@@ -611,7 +611,7 @@
   "settings.logErrors": "Solo errores",
   "settings.logEverything": "Todo",
   "settings.logLevel": "Nivel de registro",
-  "settings.logLevelHint": "Qué anota el registro. Normal basta para la mayoría de los informes; Depuración o Todo cuando un informe lo pida, y el archivo crece más rápido. CONCAT_LOG en el entorno lo anula durante una ejecución.",
+  "settings.logLevelHint": "Qué anota el registro. Normal basta para la mayoría de los informes; Depuración o Todo cuando un informe lo pida, y el archivo crece más rápido. CLIPCUT_LOG en el entorno lo anula durante una ejecución.",
   "settings.logNormal": "Normal",
   "settings.logWarnings": "Avisos",
   "settings.mbOfMb": "{0} MB de {1} MB",

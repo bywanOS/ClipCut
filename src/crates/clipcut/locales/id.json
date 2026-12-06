@@ -611,7 +611,7 @@
   "settings.logErrors": "Hanya kesalahan",
   "settings.logEverything": "Semuanya",
   "settings.logLevel": "Tingkat log",
-  "settings.logLevelHint": "Apa yang dicatat log. Biasa sudah cukup untuk sebagian besar laporan; Debug atau Semuanya jika laporan memintanya, dan file akan membesar lebih cepat. CONCAT_LOG di variabel lingkungan menimpa pengaturan ini untuk satu kali jalan.",
+  "settings.logLevelHint": "Apa yang dicatat log. Biasa sudah cukup untuk sebagian besar laporan; Debug atau Semuanya jika laporan memintanya, dan file akan membesar lebih cepat. CLIPCUT_LOG di variabel lingkungan menimpa pengaturan ini untuk satu kali jalan.",
   "settings.logNormal": "Biasa",
   "settings.logWarnings": "Peringatan",
   "settings.mbOfMb": "{0} MB dari {1} MB",

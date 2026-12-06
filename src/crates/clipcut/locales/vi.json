@@ -611,7 +611,7 @@
   "settings.logErrors": "Chỉ lỗi",
   "settings.logEverything": "Mọi thứ",
   "settings.logLevel": "Mức nhật ký",
-  "settings.logLevelHint": "Những gì nhật ký ghi lại. Bình thường là đủ cho hầu hết báo cáo; chọn Gỡ lỗi hoặc Mọi thứ khi báo cáo yêu cầu, và tệp sẽ lớn nhanh hơn. CONCAT_LOG trong môi trường ghi đè mục này cho một lần chạy.",
+  "settings.logLevelHint": "Những gì nhật ký ghi lại. Bình thường là đủ cho hầu hết báo cáo; chọn Gỡ lỗi hoặc Mọi thứ khi báo cáo yêu cầu, và tệp sẽ lớn nhanh hơn. CLIPCUT_LOG trong môi trường ghi đè mục này cho một lần chạy.",
   "settings.logNormal": "Bình thường",
   "settings.logWarnings": "Cảnh báo",
   "settings.mbOfMb": "{0} MB trên {1} MB",

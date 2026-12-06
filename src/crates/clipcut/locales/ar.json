@@ -611,7 +611,7 @@
   "settings.logErrors": "الأخطاء فقط",
   "settings.logEverything": "كل شيء",
   "settings.logLevel": "مستوى السجل",
-  "settings.logLevelHint": "ما يسجّله السجل. «عادي» يكفي لمعظم التقارير؛ و«تصحيح الأخطاء» أو «كل شيء» عندما يطلبه تقرير، ويكبر الملف أسرع. يتجاوز CONCAT_LOG في البيئة هذا الإعداد لتشغيل واحد.",
+  "settings.logLevelHint": "ما يسجّله السجل. «عادي» يكفي لمعظم التقارير؛ و«تصحيح الأخطاء» أو «كل شيء» عندما يطلبه تقرير، ويكبر الملف أسرع. يتجاوز CLIPCUT_LOG في البيئة هذا الإعداد لتشغيل واحد.",
   "settings.logNormal": "عادي",
   "settings.logWarnings": "التحذيرات",
   "settings.mbOfMb": "{0} MB من {1} MB",

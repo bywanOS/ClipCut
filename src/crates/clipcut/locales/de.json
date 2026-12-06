@@ -611,7 +611,7 @@
   "settings.logErrors": "Nur Fehler",
   "settings.logEverything": "Alles",
   "settings.logLevel": "Protokollstufe",
-  "settings.logLevelHint": "Was das Protokoll festhält. Normal reicht für die meisten Berichte; Debug oder Alles, wenn ein Bericht danach fragt - die Datei wächst dann schneller. CONCAT_LOG in der Umgebung übersteuert dies für einen Lauf.",
+  "settings.logLevelHint": "Was das Protokoll festhält. Normal reicht für die meisten Berichte; Debug oder Alles, wenn ein Bericht danach fragt - die Datei wächst dann schneller. CLIPCUT_LOG in der Umgebung übersteuert dies für einen Lauf.",
   "settings.logNormal": "Normal",
   "settings.logWarnings": "Warnungen",
   "settings.mbOfMb": "{0} MB von {1} MB",

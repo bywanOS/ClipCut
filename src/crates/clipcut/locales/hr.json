@@ -611,7 +611,7 @@
   "settings.logErrors": "Samo greške",
   "settings.logEverything": "Sve",
   "settings.logLevel": "Razina zapisnika",
-  "settings.logLevelHint": "Što zapisnik bilježi. Normalno je dovoljno za većinu prijava; Otklanjanje grešaka ili Sve kad prijava to traži, a datoteka brže raste. CONCAT_LOG u okruženju nadjačava ovo za jedno pokretanje.",
+  "settings.logLevelHint": "Što zapisnik bilježi. Normalno je dovoljno za većinu prijava; Otklanjanje grešaka ili Sve kad prijava to traži, a datoteka brže raste. CLIPCUT_LOG u okruženju nadjačava ovo za jedno pokretanje.",
   "settings.logNormal": "Normalno",
   "settings.logWarnings": "Upozorenja",
   "settings.mbOfMb": "{0} MB od {1} MB",

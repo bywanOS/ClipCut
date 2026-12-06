@@ -611,7 +611,7 @@
   "settings.logErrors": "Yalnızca hatalar",
   "settings.logEverything": "Her şey",
   "settings.logLevel": "Günlük düzeyi",
-  "settings.logLevelHint": "Günlüğün neyi kaydettiği. Çoğu rapor için Normal yeter; bir rapor istediğinde Hata ayıklama ya da Her şey, dosya daha hızlı büyür. Ortamdaki CONCAT_LOG bunu bir çalıştırma için geçersiz kılar.",
+  "settings.logLevelHint": "Günlüğün neyi kaydettiği. Çoğu rapor için Normal yeter; bir rapor istediğinde Hata ayıklama ya da Her şey, dosya daha hızlı büyür. Ortamdaki CLIPCUT_LOG bunu bir çalıştırma için geçersiz kılar.",
   "settings.logNormal": "Normal",
   "settings.logWarnings": "Uyarılar",
   "settings.mbOfMb": "{0} MB / {1} MB",

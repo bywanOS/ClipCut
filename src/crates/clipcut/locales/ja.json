@@ -611,7 +611,7 @@
   "settings.logErrors": "エラーのみ",
   "settings.logEverything": "すべて",
   "settings.logLevel": "ログレベル",
-  "settings.logLevelHint": "ログに記録する内容。通常はほとんどの報告に十分です。報告で求められたときはデバッグかすべてにしますが、ファイルは早く大きくなります。環境変数 CONCAT_LOG は一回の起動に限りこれを上書きします。",
+  "settings.logLevelHint": "ログに記録する内容。通常はほとんどの報告に十分です。報告で求められたときはデバッグかすべてにしますが、ファイルは早く大きくなります。環境変数 CLIPCUT_LOG は一回の起動に限りこれを上書きします。",
   "settings.logNormal": "通常",
   "settings.logWarnings": "警告",
   "settings.mbOfMb": "{0} MB / {1} MB",

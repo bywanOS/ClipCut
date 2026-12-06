@@ -611,7 +611,7 @@
   "settings.logErrors": "Csak hibák",
   "settings.logEverything": "Minden",
   "settings.logLevel": "Naplózási szint",
-  "settings.logLevelHint": "Amit a napló rögzít. A Normál a legtöbb hibajelentéshez elég; a Hibakeresés vagy a Minden akkor kell, ha egy hibajelentés kéri, és a fájl gyorsabban nő. A CONCAT_LOG környezeti változó egy futásra felülírja ezt.",
+  "settings.logLevelHint": "Amit a napló rögzít. A Normál a legtöbb hibajelentéshez elég; a Hibakeresés vagy a Minden akkor kell, ha egy hibajelentés kéri, és a fájl gyorsabban nő. A CLIPCUT_LOG környezeti változó egy futásra felülírja ezt.",
   "settings.logNormal": "Normál",
   "settings.logWarnings": "Figyelmeztetések",
   "settings.mbOfMb": "{0} MB / {1} MB",

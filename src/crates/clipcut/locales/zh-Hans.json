@@ -611,7 +611,7 @@
   "settings.logErrors": "仅错误",
   "settings.logEverything": "全部",
   "settings.logLevel": "日志级别",
-  "settings.logLevelHint": "日志记录的内容。多数报告用“正常”即可；报告要求时再选“调试”或“全部”，文件会增长得更快。环境变量 CONCAT_LOG 可在单次运行中覆盖此设置。",
+  "settings.logLevelHint": "日志记录的内容。多数报告用“正常”即可；报告要求时再选“调试”或“全部”，文件会增长得更快。环境变量 CLIPCUT_LOG 可在单次运行中覆盖此设置。",
   "settings.logNormal": "正常",
   "settings.logWarnings": "警告",
   "settings.mbOfMb": "{0} MB / {1} MB",

@@ -611,7 +611,7 @@
   "settings.logErrors": "Tylko błędy",
   "settings.logEverything": "Wszystko",
   "settings.logLevel": "Poziom dziennika",
-  "settings.logLevelHint": "Co zapisuje dziennik. Normalny wystarcza do większości zgłoszeń; Debugowanie lub Wszystko, gdy zgłoszenie tego wymaga, a plik rośnie szybciej. CONCAT_LOG w środowisku zastępuje to ustawienie na jedno uruchomienie.",
+  "settings.logLevelHint": "Co zapisuje dziennik. Normalny wystarcza do większości zgłoszeń; Debugowanie lub Wszystko, gdy zgłoszenie tego wymaga, a plik rośnie szybciej. CLIPCUT_LOG w środowisku zastępuje to ustawienie na jedno uruchomienie.",
   "settings.logNormal": "Normalny",
   "settings.logWarnings": "Ostrzeżenia",
   "settings.mbOfMb": "{0} MB z {1} MB",

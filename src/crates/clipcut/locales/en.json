@@ -611,7 +611,7 @@
   "settings.logErrors": "Errors only",
   "settings.logEverything": "Everything",
   "settings.logLevel": "Log level",
-  "settings.logLevelHint": "What the log records. Normal is enough for most reports; Debug or Everything when a report asks for it, and the file grows faster. CONCAT_LOG in the environment overrides this for one run.",
+  "settings.logLevelHint": "What the log records. Normal is enough for most reports; Debug or Everything when a report asks for it, and the file grows faster. CLIPCUT_LOG in the environment overrides this for one run.",
   "settings.logNormal": "Normal",
   "settings.logWarnings": "Warnings",
   "settings.mbOfMb": "{0} MB of {1} MB",

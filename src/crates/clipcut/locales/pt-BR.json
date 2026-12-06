@@ -611,7 +611,7 @@
   "settings.logErrors": "Só erros",
   "settings.logEverything": "Tudo",
   "settings.logLevel": "Nível de log",
-  "settings.logLevelHint": "O que o log registra. Normal basta para a maioria dos relatos; Depuração ou Tudo quando um relato pedir, e o arquivo cresce mais rápido. CONCAT_LOG no ambiente sobrepõe isto por uma execução.",
+  "settings.logLevelHint": "O que o log registra. Normal basta para a maioria dos relatos; Depuração ou Tudo quando um relato pedir, e o arquivo cresce mais rápido. CLIPCUT_LOG no ambiente sobrepõe isto por uma execução.",
   "settings.logNormal": "Normal",
   "settings.logWarnings": "Avisos",
   "settings.mbOfMb": "{0} MB de {1} MB",

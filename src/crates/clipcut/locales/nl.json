@@ -611,7 +611,7 @@
   "settings.logErrors": "Alleen fouten",
   "settings.logEverything": "Alles",
   "settings.logLevel": "Logniveau",
-  "settings.logLevelHint": "Wat het logboek vastlegt. Normaal is genoeg voor de meeste meldingen; Foutopsporing of Alles als een melding erom vraagt, en het bestand groeit sneller. CONCAT_LOG in de omgeving overschrijft dit voor één keer starten.",
+  "settings.logLevelHint": "Wat het logboek vastlegt. Normaal is genoeg voor de meeste meldingen; Foutopsporing of Alles als een melding erom vraagt, en het bestand groeit sneller. CLIPCUT_LOG in de omgeving overschrijft dit voor één keer starten.",
   "settings.logNormal": "Normaal",
   "settings.logWarnings": "Waarschuwingen",
   "settings.mbOfMb": "{0} MB van {1} MB",

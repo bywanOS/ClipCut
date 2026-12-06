@@ -611,7 +611,7 @@
   "settings.logErrors": "Yalnız xətalar",
   "settings.logEverything": "Hər şey",
   "settings.logLevel": "Jurnal səviyyəsi",
-  "settings.logLevelHint": "Jurnalın nəyi qeyd etdiyi. Normal əksər hesabatlar üçün kifayətdir; hesabat tələb etdikdə Debaq və ya Hər şey seçin, fayl daha tez böyüyür. Mühitdəki CONCAT_LOG bir işə salma üçün bunu əvəz edir.",
+  "settings.logLevelHint": "Jurnalın nəyi qeyd etdiyi. Normal əksər hesabatlar üçün kifayətdir; hesabat tələb etdikdə Debaq və ya Hər şey seçin, fayl daha tez böyüyür. Mühitdəki CLIPCUT_LOG bir işə salma üçün bunu əvəz edir.",
   "settings.logNormal": "Normal",
   "settings.logWarnings": "Xəbərdarlıqlar",
   "settings.mbOfMb": "{1} MB-dan {0} MB",

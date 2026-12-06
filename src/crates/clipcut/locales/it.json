@@ -611,7 +611,7 @@
   "settings.logErrors": "Solo errori",
   "settings.logEverything": "Tutto",
   "settings.logLevel": "Livello del log",
-  "settings.logLevelHint": "Cosa registra il log. Normale basta per la maggior parte delle segnalazioni; Debug o Tutto quando una segnalazione lo chiede, e il file cresce più in fretta. CONCAT_LOG nell’ambiente lo scavalca per un’esecuzione.",
+  "settings.logLevelHint": "Cosa registra il log. Normale basta per la maggior parte delle segnalazioni; Debug o Tutto quando una segnalazione lo chiede, e il file cresce più in fretta. CLIPCUT_LOG nell’ambiente lo scavalca per un’esecuzione.",
   "settings.logNormal": "Normale",
   "settings.logWarnings": "Avvisi",
   "settings.mbOfMb": "{0} MB di {1} MB",

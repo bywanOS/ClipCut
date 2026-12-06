@@ -611,7 +611,7 @@
   "settings.logErrors": "Erreurs seulement",
   "settings.logEverything": "Tout",
   "settings.logLevel": "Niveau de journalisation",
-  "settings.logLevelHint": "Ce que le journal enregistre. Normal suffit pour la plupart des rapports ; Débogage ou Tout quand un rapport le demande, et le fichier grossit plus vite. CONCAT_LOG dans l’environnement prend le dessus pour une exécution.",
+  "settings.logLevelHint": "Ce que le journal enregistre. Normal suffit pour la plupart des rapports ; Débogage ou Tout quand un rapport le demande, et le fichier grossit plus vite. CLIPCUT_LOG dans l’environnement prend le dessus pour une exécution.",
   "settings.logNormal": "Normal",
   "settings.logWarnings": "Avertissements",
   "settings.mbOfMb": "{0} Mo sur {1} Mo",

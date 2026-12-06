@@ -611,7 +611,7 @@
   "settings.logErrors": "오류만",
   "settings.logEverything": "모두",
   "settings.logLevel": "로그 수준",
-  "settings.logLevelHint": "로그에 기록할 내용입니다. 대부분의 보고에는 보통이면 충분합니다. 보고에서 요청하면 디버그나 모두로 올리되, 파일이 더 빨리 커집니다. 환경 변수 CONCAT_LOG는 한 번의 실행에 한해 이 설정을 덮어씁니다.",
+  "settings.logLevelHint": "로그에 기록할 내용입니다. 대부분의 보고에는 보통이면 충분합니다. 보고에서 요청하면 디버그나 모두로 올리되, 파일이 더 빨리 커집니다. 환경 변수 CLIPCUT_LOG는 한 번의 실행에 한해 이 설정을 덮어씁니다.",
   "settings.logNormal": "보통",
   "settings.logWarnings": "경고",
   "settings.mbOfMb": "{0} MB / {1} MB",
