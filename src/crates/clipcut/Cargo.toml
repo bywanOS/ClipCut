@@ -7,7 +7,7 @@ license.workspace = true
 publish = false
 description = "ClipCut, the editor window: the Slint front end that drives the engine."
 
-# The product's name is the binary's name, unsuffixed: `concat` is what a
+# The product's name is the binary's name, unsuffixed: `clipcut` is what a
 # user launches, and the clipcut-* crates are what it is made of. The window
 # itself is the library, and the entry point is a few lines over it.
 [lib]
@@ -106,7 +106,7 @@ clipcut-speech = { workspace = true, features = ["beats", "chatterbox", "isolate
 clipcut-server.workspace = true
 clipcut-api.workspace = true
 # The Auto Clip dialog runs clip.auto in the window, not through the API.
-concat-clip.workspace = true
+clipcut-clip.workspace = true
 # `clipcut --mcp`: the same API to an AI agent, as an MCP server on standard
 # input and output, with no window (docs/MCP.md).
 clipcut-mcp.workspace = true
