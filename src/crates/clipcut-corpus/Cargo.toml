@@ -8,6 +8,8 @@ publish = false
 description = "The corpus: small projects built through the API, exported the way the window exports them, and checked frame by frame against what their own media says it is."
 
 [dependencies]
+# env: CLIPCUT_* variables with the old CONCAT_* spelling as fallback.
+clipcut-log.workspace = true
 # Every case is driven through the API, as an agent or the command line
 # drives the editor, so what is checked is what a caller gets.
 clipcut-api.workspace = true
