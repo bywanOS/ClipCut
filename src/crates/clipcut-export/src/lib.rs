@@ -1862,12 +1862,12 @@ fn recovered(losses: u32, hdr: bool, dead: WgpuCompositor, lent: bool) -> Drawer
 /// ([`CpuCompositor::leaves_out`]). Both then draw on the processor, and
 /// ours draws a plain frame several times faster than WARP compiles and
 /// runs the device's shaders: a 1080p clip at 17 fps against 3.4 on CI's
-/// runner (#824). `CONCAT_WARP_DRAWS=all` keeps every frame on the
+/// runner (#824). `CLIPCUT_WARP_DRAWS=all` keeps every frame on the
 /// adapter, for CI's runs that look for the shader WARP dies of.
 fn cpu_draws_instead(gpu: Option<&WgpuCompositor>, plan: &FramePlan) -> bool {
     static ALL_ON_WARP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    let all_on_warp =
-        *ALL_ON_WARP.get_or_init(|| std::env::var("CONCAT_WARP_DRAWS").is_ok_and(|v| v == "all"));
+    let all_on_warp = *ALL_ON_WARP
+        .get_or_init(|| clipcut_log::env::var("CLIPCUT_WARP_DRAWS").is_ok_and(|v| v == "all"));
     !all_on_warp
         && gpu.is_some_and(WgpuCompositor::on_software_adapter)
         && !CpuCompositor::leaves_out(plan)
@@ -5807,9 +5807,9 @@ mod tests {
     /// of 1080p30 footage that moves, under a sound, written as the export
     /// sheet writes H.264. Ignored: it takes as long as an export does.
     /// `cargo test -p clipcut-export --release -- --ignored --nocapture
-    /// export_speed`. `CONCAT_SPEED_FOOTAGE` names a file to export in
-    /// place of the made-up footage, `CONCAT_SPEED_SIZE` the frame
-    /// ("3840x2160"), and `CONCAT_SPEED_CODEC` the codec by its name.
+    /// export_speed`. `CLIPCUT_SPEED_FOOTAGE` names a file to export in
+    /// place of the made-up footage, `CLIPCUT_SPEED_SIZE` the frame
+    /// ("3840x2160"), and `CLIPCUT_SPEED_CODEC` the codec by its name.
     #[test]
     #[ignore = "a measurement, not a check"]
     fn export_speed() {
@@ -5893,24 +5893,24 @@ mod tests {
             std::fs::write(&sound_path, wav).expect("writes the sound");
         }
 
-        let footage_path =
-            std::env::var_os("CONCAT_SPEED_FOOTAGE").map_or(footage_path, std::path::PathBuf::from);
+        let footage_path = clipcut_log::env::var_os("CLIPCUT_SPEED_FOOTAGE")
+            .map_or(footage_path, std::path::PathBuf::from);
         let footage = clipcut_media::probe(&footage_path).expect("footage to read");
         let stream = footage.require_video().expect("a picture");
-        let (width, height) = std::env::var("CONCAT_SPEED_SIZE")
+        let (width, height) = clipcut_log::env::var("CLIPCUT_SPEED_SIZE")
             .ok()
             .and_then(|size| {
                 let (width, height) = size.split_once('x')?;
                 Some((width.parse().ok()?, height.parse().ok()?))
             })
             .unwrap_or((width, height));
-        let codec = std::env::var("CONCAT_SPEED_CODEC")
+        let codec = clipcut_log::env::var("CLIPCUT_SPEED_CODEC")
             .ok()
             .and_then(|name| VideoCodec::parse(&name))
             .unwrap_or(VideoCodec::H264);
-        // `CONCAT_SPEED_CUTS` cuts the ten seconds into that many clips,
+        // `CLIPCUT_SPEED_CUTS` cuts the ten seconds into that many clips,
         // each from another place in the footage, so every cut is a seek;
-        // `CONCAT_SPEED_LAYERS` stacks that many copies, each smaller and
+        // `CLIPCUT_SPEED_LAYERS` stacks that many copies, each smaller and
         // off to the side, so none hides the one under it.
         let count = |name: &str| {
             std::env::var(name)
@@ -5919,7 +5919,7 @@ mod tests {
                 .unwrap_or(1)
                 .max(1)
         };
-        let (cuts, stacked) = (count("CONCAT_SPEED_CUTS"), count("CONCAT_SPEED_LAYERS"));
+        let (cuts, stacked) = (count("CLIPCUT_SPEED_CUTS"), count("CLIPCUT_SPEED_LAYERS"));
         let length = footage
             .duration
             .map_or(10.0, |duration| duration.as_f64())
