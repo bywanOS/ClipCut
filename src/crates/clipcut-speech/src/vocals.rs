@@ -68,7 +68,7 @@ const WORKER_BYTES: u64 = 250 << 20;
 /// How many blocks run at once with `memory` bytes; see
 /// `isolate::workers_for`, whose reasons hold here.
 pub fn workers_for(memory: Option<u64>) -> usize {
-    if let Some(asked) = std::env::var("CONCAT_ISOLATE_WORKERS")
+    if let Some(asked) = clipcut_log::env::var("CLIPCUT_ISOLATE_WORKERS")
         .ok()
         .and_then(|value| value.parse::<usize>().ok())
     {
@@ -511,13 +511,15 @@ mod tests {
         assert!(error < 1e-4, "round trip off by {error}");
     }
 
-    /// The real networks, by hand: `CONCAT_SPLEETER_DIR` holding
-    /// `vocals.onnx` and `accompaniment.onnx`, `CONCAT_ISOLATE_IN` a song.
+    /// The real networks, by hand: `CLIPCUT_SPLEETER_DIR` holding
+    /// `vocals.onnx` and `accompaniment.onnx`, `CLIPCUT_ISOLATE_IN` a song.
     #[test]
     #[ignore]
     fn separate_a_file_by_hand() {
-        let dir = PathBuf::from(std::env::var("CONCAT_SPLEETER_DIR").expect("CONCAT_SPLEETER_DIR"));
-        let input = std::env::var("CONCAT_ISOLATE_IN").expect("CONCAT_ISOLATE_IN");
+        let dir = PathBuf::from(
+            clipcut_log::env::var("CLIPCUT_SPLEETER_DIR").expect("CLIPCUT_SPLEETER_DIR"),
+        );
+        let input = clipcut_log::env::var("CLIPCUT_ISOLATE_IN").expect("CLIPCUT_ISOLATE_IN");
         let networks = Networks {
             vocals: dir.join("vocals.onnx"),
             accompaniment: dir.join("accompaniment.onnx"),

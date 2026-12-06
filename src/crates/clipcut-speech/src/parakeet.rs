@@ -1085,7 +1085,7 @@ mod tests {
 
     /// The real model on English speech, when it is installed:
     /// `cargo test -p clipcut-speech --features parakeet --release --
-    /// --ignored parakeet_hears --nocapture`. CONCAT_PARAKEET_CLIP names a
+    /// --ignored parakeet_hears --nocapture`. CLIPCUT_PARAKEET_CLIP names a
     /// sound file to hear; without it, macOS's own voice says a sentence.
     #[test]
     #[ignore]
@@ -1095,7 +1095,7 @@ mod tests {
             eprintln!("skipped: the model is not installed");
             return;
         }
-        let clip = std::env::var("CONCAT_PARAKEET_CLIP").ok();
+        let clip = clipcut_log::env::var("CLIPCUT_PARAKEET_CLIP").ok();
         let path = clip.clone().unwrap_or_else(|| {
             let path = std::env::temp_dir().join("clipcut-parakeet-test.aiff");
             let said = std::process::Command::new("say")

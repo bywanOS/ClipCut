@@ -95,9 +95,9 @@ const WORKER_BYTES: u64 = 300 << 20;
 /// them (#388); at most two on a phone, which keeps it from heating up and
 /// slowing down; and no more than an eighth of the memory holds, so an
 /// 8 GB laptop runs three, not six, and stays usable while it works.
-/// `CONCAT_ISOLATE_WORKERS` overrides it, for measuring.
+/// `CLIPCUT_ISOLATE_WORKERS` overrides it, for measuring.
 pub fn workers_for(memory: Option<u64>) -> usize {
-    if let Some(asked) = std::env::var("CONCAT_ISOLATE_WORKERS")
+    if let Some(asked) = clipcut_log::env::var("CLIPCUT_ISOLATE_WORKERS")
         .ok()
         .and_then(|value| value.parse::<usize>().ok())
     {
@@ -1110,12 +1110,12 @@ mod tests {
 
 #[cfg(test)]
 mod probe {
-    /// Runs the engine on `CONCAT_ISOLATE_IN`, for comparing against a
+    /// Runs the engine on `CLIPCUT_ISOLATE_IN`, for comparing against a
     /// reference by hand. Ignored: it needs a file.
     #[test]
     #[ignore]
     fn isolate_a_file_by_hand() {
-        let input = std::env::var("CONCAT_ISOLATE_IN").expect("CONCAT_ISOLATE_IN");
+        let input = clipcut_log::env::var("CLIPCUT_ISOLATE_IN").expect("CLIPCUT_ISOLATE_IN");
         let stems = super::Stems {
             voice: std::path::PathBuf::from(format!("{input}.voice.wav")),
             rest: std::path::PathBuf::from(format!("{input}.rest.wav")),

@@ -1791,14 +1791,15 @@ mod tests {
     use super::*;
 
     /// Prints the captions a downloaded model makes of a file, for timing
-    /// them by hand against the speech: `CONCAT_CAPTION_FILE=talk.wav
-    /// CONCAT_CAPTION_MODEL=base.en cargo test -p clipcut-speech --
+    /// them by hand against the speech: `CLIPCUT_CAPTION_FILE=talk.wav
+    /// CLIPCUT_CAPTION_MODEL=base.en cargo test -p clipcut-speech --
     /// --ignored --nocapture captions_of_a_file`.
     #[test]
     #[ignore = "needs a downloaded model and a file to caption"]
     fn captions_of_a_file() {
-        let path = std::env::var("CONCAT_CAPTION_FILE").expect("CONCAT_CAPTION_FILE");
-        let model_id = std::env::var("CONCAT_CAPTION_MODEL").unwrap_or("base.en".to_owned());
+        let path = clipcut_log::env::var("CLIPCUT_CAPTION_FILE").expect("CLIPCUT_CAPTION_FILE");
+        let model_id =
+            clipcut_log::env::var("CLIPCUT_CAPTION_MODEL").unwrap_or("base.en".to_owned());
         // The log beside the captions: what the speech detector kept, and
         // whether its answer was taken.
         let _ = log::set_logger(&super::accuracy::Stderr)
@@ -1815,7 +1816,7 @@ mod tests {
                     source_start: 0.0,
                     window,
                     model_id,
-                    language: std::env::var("CONCAT_CAPTION_LANGUAGE").ok(),
+                    language: clipcut_log::env::var("CLIPCUT_CAPTION_LANGUAGE").ok(),
                 },
                 |_| {},
             )
@@ -2225,14 +2226,14 @@ mod tests {
 /// How the recipe measures, on a recording with a known transcript:
 /// word error rate and real-time factor, before and after, per model.
 ///
-///   CONCAT_WER_AUDIO=reel.wav CONCAT_WER_REFERENCE=reel.txt \
-///   CONCAT_WER_DATA=<a folder with whisper-models/ in it> \
-///   CONCAT_WER_MODELS=base,small CONCAT_WER_CPU=1 \
+///   CLIPCUT_WER_AUDIO=reel.wav CLIPCUT_WER_REFERENCE=reel.txt \
+///   CLIPCUT_WER_DATA=<a folder with whisper-models/ in it> \
+///   CLIPCUT_WER_MODELS=base,small CLIPCUT_WER_CPU=1 \
 ///   cargo test --profile quick -p clipcut-speech -- --ignored --nocapture word_error_rate
 ///
 /// The reference is plain text; case and punctuation are not counted.
-/// CONCAT_WER_DATA defaults to the app's own data folder, CONCAT_WER_MODELS
-/// to base and small, and CONCAT_WER_CPU=1 adds the runs on the CPU.
+/// CLIPCUT_WER_DATA defaults to the app's own data folder, CLIPCUT_WER_MODELS
+/// to base and small, and CLIPCUT_WER_CPU=1 adds the runs on the CPU.
 #[cfg(test)]
 mod accuracy {
     use super::*;
@@ -2289,29 +2290,29 @@ mod accuracy {
     }
 
     #[test]
-    #[ignore = "needs downloaded models and CONCAT_WER_AUDIO / CONCAT_WER_REFERENCE"]
+    #[ignore = "needs downloaded models and CLIPCUT_WER_AUDIO / CLIPCUT_WER_REFERENCE"]
     fn word_error_rate() {
-        // CONCAT_WER_DEBUG=1 adds the lines dropped and the loops cut.
-        let level = if std::env::var("CONCAT_WER_DEBUG").is_ok_and(|value| value == "1") {
+        // CLIPCUT_WER_DEBUG=1 adds the lines dropped and the loops cut.
+        let level = if clipcut_log::env::var("CLIPCUT_WER_DEBUG").is_ok_and(|value| value == "1") {
             log::LevelFilter::Debug
         } else {
             log::LevelFilter::Info
         };
         let _ = log::set_logger(&Stderr).map(|()| log::set_max_level(level));
-        let audio = std::env::var("CONCAT_WER_AUDIO").expect("CONCAT_WER_AUDIO");
+        let audio = clipcut_log::env::var("CLIPCUT_WER_AUDIO").expect("CLIPCUT_WER_AUDIO");
         let reference = std::fs::read_to_string(
-            std::env::var("CONCAT_WER_REFERENCE").expect("CONCAT_WER_REFERENCE"),
+            clipcut_log::env::var("CLIPCUT_WER_REFERENCE").expect("CLIPCUT_WER_REFERENCE"),
         )
         .expect("the reference");
         let reference = words(&reference);
-        let dirs = match std::env::var("CONCAT_WER_DATA") {
+        let dirs = match clipcut_log::env::var("CLIPCUT_WER_DATA") {
             Ok(root) => AppDirs::under(std::path::Path::new(&root)),
             Err(_) => AppDirs::locate().expect("app dirs"),
         };
-        let models = std::env::var("CONCAT_WER_MODELS").unwrap_or("base,small".to_owned());
-        let language = std::env::var("CONCAT_WER_LANGUAGE").ok();
+        let models = clipcut_log::env::var("CLIPCUT_WER_MODELS").unwrap_or("base,small".to_owned());
+        let language = clipcut_log::env::var("CLIPCUT_WER_LANGUAGE").ok();
         let mut devices = vec![true];
-        if std::env::var("CONCAT_WER_CPU").is_ok_and(|value| value == "1") {
+        if clipcut_log::env::var("CLIPCUT_WER_CPU").is_ok_and(|value| value == "1") {
             devices.push(false);
         }
         let recipes = [
@@ -2325,10 +2326,10 @@ mod accuracy {
                 },
             ),
         ];
-        // CONCAT_WER_RECIPE="beam=1,speech=1,detect=0,prune=1" runs that
+        // CLIPCUT_WER_RECIPE="beam=1,speech=1,detect=0,prune=1" runs that
         // one beside the rest, for telling what each part is worth.
         let mut recipes = recipes.to_vec();
-        if let Ok(spec) = std::env::var("CONCAT_WER_RECIPE") {
+        if let Ok(spec) = clipcut_log::env::var("CLIPCUT_WER_RECIPE") {
             let mut recipe = Recipe::SHIPPED;
             for (key, value) in spec.split(',').filter_map(|part| part.split_once('=')) {
                 let on = value.trim() == "1";
@@ -2340,8 +2341,8 @@ mod accuracy {
                     other => panic!("no part of a recipe is called {other}"),
                 }
             }
-            // CONCAT_WER_ONLY=1 runs it alone.
-            if std::env::var("CONCAT_WER_ONLY").is_ok_and(|value| value == "1") {
+            // CLIPCUT_WER_ONLY=1 runs it alone.
+            if clipcut_log::env::var("CLIPCUT_WER_ONLY").is_ok_and(|value| value == "1") {
                 recipes.clear();
             }
             recipes.push(("asked", recipe));
@@ -2448,17 +2449,17 @@ mod real_audio {
     /// The whole path through a recogniser on a real file with a
     /// downloaded model - the thing the unit tests cannot cover, and what
     /// the abort hook broke. Ignored: it wants the app's model directory
-    /// and a file named in CONCAT_TRANSCRIBE_AUDIO. CONCAT_TRANSCRIBE_MODEL
+    /// and a file named in CLIPCUT_TRANSCRIBE_AUDIO. CLIPCUT_TRANSCRIBE_MODEL
     /// picks the model (tiny.en by default, `parakeet-tdt-0.6b-v3` for the
-    /// fast one), CONCAT_TRANSCRIBE_WINDOW the seconds heard (30), and
-    /// CONCAT_TRANSCRIBE_CPU keeps whisper on the CPU.
+    /// fast one), CLIPCUT_TRANSCRIBE_WINDOW the seconds heard (30), and
+    /// CLIPCUT_TRANSCRIBE_CPU keeps whisper on the CPU.
     ///
-    ///   CONCAT_TRANSCRIBE_AUDIO=speech.wav cargo test -p clipcut-speech -- --ignored real_audio
+    ///   CLIPCUT_TRANSCRIBE_AUDIO=speech.wav cargo test -p clipcut-speech -- --ignored real_audio
     #[test]
-    #[ignore = "needs a downloaded model and CONCAT_TRANSCRIBE_AUDIO"]
+    #[ignore = "needs a downloaded model and CLIPCUT_TRANSCRIBE_AUDIO"]
     fn transcribes_a_file_with_the_installed_model() {
-        let Ok(audio) = std::env::var("CONCAT_TRANSCRIBE_AUDIO") else {
-            eprintln!("CONCAT_TRANSCRIBE_AUDIO not set; nothing to transcribe");
+        let Ok(audio) = clipcut_log::env::var("CLIPCUT_TRANSCRIBE_AUDIO") else {
+            eprintln!("CLIPCUT_TRANSCRIBE_AUDIO not set; nothing to transcribe");
             return;
         };
         let dirs = AppDirs::locate().expect("the app's directories");
@@ -2467,19 +2468,19 @@ mod real_audio {
             path: audio,
             audio_stream: None,
             source_start: 0.0,
-            window: std::env::var("CONCAT_TRANSCRIBE_WINDOW")
+            window: clipcut_log::env::var("CLIPCUT_TRANSCRIBE_WINDOW")
                 .ok()
                 .and_then(|seconds| seconds.parse().ok())
                 .unwrap_or(30.0),
-            model_id: std::env::var("CONCAT_TRANSCRIBE_MODEL")
+            model_id: clipcut_log::env::var("CLIPCUT_TRANSCRIBE_MODEL")
                 .unwrap_or_else(|_| "tiny.en".to_owned()),
             language: None,
         };
         let started = std::time::Instant::now();
-        // CONCAT_TRANSCRIBE_CPU keeps whisper off the GPU, as it runs on
+        // CLIPCUT_TRANSCRIBE_CPU keeps whisper off the GPU, as it runs on
         // most machines.
         let recipe = Recipe {
-            gpu: std::env::var_os("CONCAT_TRANSCRIBE_CPU").is_none(),
+            gpu: clipcut_log::env::var_os("CLIPCUT_TRANSCRIBE_CPU").is_none(),
             ..Recipe::SHIPPED
         };
         let segments = transcriber
