@@ -1466,13 +1466,22 @@ impl Api {
                 stage: "track".to_owned(),
                 fraction: 0.0,
             });
-            let tracked = match clipcut_clip::face::track_video(
+            let tracked = match clipcut_clip::face::track_video_with(
                 &output_path,
                 &clipcut_clip::face::TrackOptions {
                     pov: true,
                     alpha: clipcut_clip::face::DEFAULT_POV_ALPHA,
                 },
                 yunet_model.as_deref(),
+                |fraction| {
+                    events(Event::ClipProgress {
+                        job: job.clone(),
+                        path: path.clone(),
+                        stage: "track".to_owned(),
+                        fraction,
+                    });
+                },
+                || false,
             ) {
                 Ok(tracked) => tracked,
                 Err(message) => {
