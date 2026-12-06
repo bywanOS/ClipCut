@@ -394,7 +394,7 @@ pub fn instance_flags() -> wgpu::InstanceFlags {
 /// hardware coding and logging each tried on and off, the export drew on
 /// WARP only when the shaders were left unoptimised (#824). WARP compiles
 /// every shader again for the CPU with its own optimiser, so little is
-/// lost. `CONCAT_WARP_SHADERS=optimised`
+/// lost. `CLIPCUT_WARP_SHADERS=optimised`
 /// compiles them as on a GPU, for CI's runs that look for the shader.
 fn rung_flags(software: bool) -> wgpu::InstanceFlags {
     let flags = instance_flags();
@@ -426,10 +426,10 @@ pub(crate) fn instance_for(rung: Rung) -> wgpu::Instance {
     wgpu::Instance::new(descriptor)
 }
 
-/// Whether `CONCAT_WARP_SHADERS=optimised` asks for WARP's shaders to be
+/// Whether `CLIPCUT_WARP_SHADERS=optimised` asks for WARP's shaders to be
 /// compiled as a GPU's are; see [`rung_flags`].
 fn warp_shaders_optimised() -> bool {
-    std::env::var("CONCAT_WARP_SHADERS").is_ok_and(|value| {
+    clipcut_log::env::var("CLIPCUT_WARP_SHADERS").is_ok_and(|value| {
         let value = value.trim();
         value.eq_ignore_ascii_case("optimised") || value.eq_ignore_ascii_case("optimized")
     })
@@ -453,7 +453,7 @@ pub const MEMORY_BUDGET: wgpu::MemoryBudgetThresholds = wgpu::MemoryBudgetThresh
 };
 
 /// The budget every device is opened with: [`MEMORY_BUDGET`], unless
-/// `CONCAT_GPU_BUDGET` says otherwise. The published gates refused a
+/// `CLIPCUT_GPU_BUDGET` says otherwise. The published gates refused a
 /// buffer of a few hundred bytes on a nearly idle NVIDIA card on Linux,
 /// over the spent budget of its BAR, which the allocator would have gone
 /// past into system memory; the device was lost, the next would not open
@@ -466,23 +466,23 @@ pub const MEMORY_BUDGET: wgpu::MemoryBudgetThresholds = wgpu::MemoryBudgetThresh
 pub fn memory_budget() -> wgpu::MemoryBudgetThresholds {
     static BUDGET: std::sync::OnceLock<wgpu::MemoryBudgetThresholds> = std::sync::OnceLock::new();
     *BUDGET.get_or_init(|| {
-        let Ok(raw) = std::env::var("CONCAT_GPU_BUDGET") else {
+        let Ok(raw) = clipcut_log::env::var("CLIPCUT_GPU_BUDGET") else {
             return MEMORY_BUDGET;
         };
         let budget = parse_budget(&raw);
         match budget {
             Some(budget) => log::warn!(
-                "CONCAT_GPU_BUDGET={raw}: creation gate {:?}, loss gate {:?}",
+                "CLIPCUT_GPU_BUDGET={raw}: creation gate {:?}, loss gate {:?}",
                 budget.for_resource_creation,
                 budget.for_device_loss
             ),
-            None => log::warn!("CONCAT_GPU_BUDGET={raw} is neither off nor 1-99; ignored"),
+            None => log::warn!("CLIPCUT_GPU_BUDGET={raw} is neither off nor 1-99; ignored"),
         }
         budget.unwrap_or(MEMORY_BUDGET)
     })
 }
 
-/// `CONCAT_GPU_BUDGET`'s value as gates, or `None` for one that is not.
+/// `CLIPCUT_GPU_BUDGET`'s value as gates, or `None` for one that is not.
 fn parse_budget(raw: &str) -> Option<wgpu::MemoryBudgetThresholds> {
     let raw = raw.trim();
     if ["off", "none", "0"]
@@ -1357,7 +1357,7 @@ impl WgpuCompositor {
     /// [`WgpuCompositor::rungs`], the software adapters alone where
     /// `software_only` says so.
     fn rungs_for(software_only: bool) -> Vec<Rung> {
-        // CONCAT_GPU=software - set by hand, or by a safe start after a
+        // CLIPCUT_GPU=software - set by hand, or by a safe start after a
         // launch the GPU's driver killed - keeps the compositor off the GPU
         // too, so an export or a card does not meet that driver either.
         // Not on Android, where a safe start means OpenGL ES rather than
@@ -1367,7 +1367,7 @@ impl WgpuCompositor {
         // Nor on a Mac, which has no software adapter either: there a safe
         // start draws the window on Skia's own rasteriser, and the
         // compositor stays on Metal, the one device a Mac has (#600).
-        let safe = std::env::var("CONCAT_GPU")
+        let safe = clipcut_log::env::var("CLIPCUT_GPU")
             .is_ok_and(|value| value.trim().eq_ignore_ascii_case("software"));
         let android = cfg!(target_os = "android");
         let apple = cfg!(target_vendor = "apple");
