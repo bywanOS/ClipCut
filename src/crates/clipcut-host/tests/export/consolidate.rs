@@ -317,10 +317,10 @@ fn a_span_ending_inside_a_frame_is_still_covered_by_the_file() {
 #[test]
 fn an_effect_that_moves_with_time_keeps_its_timing_through_a_merge() {
     // A pulsing bloom is drawn twice over a wide blur, too slow on a
-    // software adapter; there it runs only when CONCAT_REQUIRE_GPU asks.
+    // software adapter; there it runs only when CLIPCUT_REQUIRE_GPU asks.
     let software = export::WgpuCompositor::new().is_some_and(|gpu| gpu.on_software_adapter());
-    if software && std::env::var_os("CONCAT_REQUIRE_GPU").is_none() {
-        eprintln!("a software adapter only, and CONCAT_REQUIRE_GPU is not set; skipping");
+    if software && clipcut_log::env::var_os("CLIPCUT_REQUIRE_GPU").is_none() {
+        eprintln!("a software adapter only, and CLIPCUT_REQUIRE_GPU is not set; skipping");
         return;
     }
     let scratch = Scratch::new("merge-pulse");
