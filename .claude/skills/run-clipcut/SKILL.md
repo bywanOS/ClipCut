@@ -18,8 +18,8 @@ If a `cargo` command fails with something like `no such file or directory` for a
 
 ```bash
 cd "<repo-root>/src"
-cargo run --profile quick -p concat      # optimized build, much faster than a full release build — the default choice for iteration
-cargo run -p concat                       # plain debug build if `quick` profile is unavailable for some reason
+cargo run --profile quick -p clipcut      # optimized build, much faster than a full release build — the default choice for iteration
+cargo run -p clipcut                       # plain debug build if `quick` profile is unavailable for some reason
 ```
 
 The `quick` profile build of the whole workspace typically takes a few minutes the first time (or after touching a widely-depended-on crate like `clipcut-core` or `clipcut-effects`) and is fast on incremental rebuilds. Don't assume a hang — a multi-minute compile is normal for this codebase's size.
@@ -39,14 +39,14 @@ cd "<repo-root>/src"
 cargo test -p clipcut-effects -p clipcut-export -p clipcut-render -p clipcut-doc --features gpu
 
 # Full app type-check, including the Slint UI macro — catches .slint wiring errors cargo test alone won't
-cargo check -p concat
+cargo check -p clipcut
 
 # Lint
-cargo clippy -p concat -p clipcut-export -p clipcut-effects -p clipcut-render -p clipcut-doc \
+cargo clippy -p clipcut -p clipcut-export -p clipcut-effects -p clipcut-render -p clipcut-doc \
   --features clipcut-render/gpu -- -D warnings
 ```
 
-Run `cargo check -p concat` even for changes that look pure-Rust or pure-`.slint` — the Slint build macro re-generates Rust bindings from the `.slint` files at compile time, so a mismatch between a `.slint` property/callback and its Rust wiring only surfaces here, not in a narrower per-crate `cargo check`.
+Run `cargo check -p clipcut` even for changes that look pure-Rust or pure-`.slint` — the Slint build macro re-generates Rust bindings from the `.slint` files at compile time, so a mismatch between a `.slint` property/callback and its Rust wiring only surfaces here, not in a narrower per-crate `cargo check`.
 
 The `--features gpu` tests actually create a real GPU pipeline (via wgpu) and run shaders on it — this is the only thing that catches a bind-group-layout or binding mistake in a `.wgsl` shader; plain compilation of the shader (which `cargo test -p clipcut-effects` alone also does, via naga validation) only catches syntax and type errors, not pipeline-creation errors. Don't skip the GPU tests for a shader change just because the plain build succeeded.
 
@@ -57,6 +57,6 @@ ClipCut auto-discovers every effect/filter/transition/audio package from a folde
 ## Quick checklist for "does this change actually work"
 
 1. Run the cheap verification commands above first — most bugs are caught here, long before a GUI launch is worth the time.
-2. `cd` into `src/` with an absolute path, then `cargo run --profile quick -p concat`.
+2. `cd` into `src/` with an absolute path, then `cargo run --profile quick -p clipcut`.
 3. Read the terminal for a clean startup and no error-level log lines.
 4. Tell the user specifically what to click/check for the change in question, rather than a generic "let me know how it looks" — point at the exact panel, tab, or clip state that exercises the change.
