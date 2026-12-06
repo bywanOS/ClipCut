@@ -429,17 +429,18 @@ impl AutoClipPane {
             self.message = t("autoClip.localFileRequired");
             return;
         }
-        if self.transcription_engine == 1
-            && studio
-                .prefs
-                .gemini_api_key
-                .as_deref()
-                .map(str::trim)
-                .filter(|key| !key.is_empty())
-                .is_none()
+        // Moments are always picked with Gemini, even when Whisper
+        // transcribes locally, so the key is required either way. The
+        // CLIPCUT_GEMINI_API_KEY environment variable counts too.
+        if clipcut_speech::tts::resolve_gemini_api_key(studio.prefs.gemini_api_key.as_deref())
+            .is_err()
         {
             self.phase = AutoClipPhase::Failed;
-            self.message = t("autoClip.geminiKeyRequired");
+            self.message = if self.transcription_engine == 1 {
+                t("autoClip.geminiKeyRequired")
+            } else {
+                t("autoClip.momentsGeminiKeyRequired")
+            };
             return;
         }
         if !(0.0..=1.0).contains(&self.alpha) {
@@ -657,12 +658,17 @@ fn run_clip(
     }
     let transcription = if transcription_engine == 1 {
         report_progress("transcribe-gemini", 0.0);
-        let (gemini_key, _) = clip_auto_settings(&dirs);
+        let (gemini_key, _, gemini_model) = clip_auto_settings(&dirs);
         let gemini_key = gemini_key
             .map(|k| k.trim().to_string())
             .filter(|k| !k.is_empty())
             .ok_or_else(|| t("autoClip.geminiKeyRequired"))?;
-        concat_clip::transcribe::transcribe_segment_gemini(&segment, &srt_path, &gemini_key)?
+        concat_clip::transcribe::transcribe_segment_gemini(
+            &segment,
+            &srt_path,
+            &gemini_key,
+            gemini_model.as_deref(),
+        )?
     } else {
         report_progress("transcribe", 0.0);
         let model_id = clip_auto_model(&dirs).map_err(|_| t("autoClip.whisperModelMissing"))?;
@@ -681,13 +687,14 @@ fn run_clip(
     if cancelled() {
         return Err(t("autoClip.cancelled"));
     }
-    let (gemini_api_key, yunet_model_path) = clip_auto_settings(&dirs);
+    let (gemini_api_key, yunet_model_path, gemini_model) = clip_auto_settings(&dirs);
     let yunet_model = yunet_model_path.as_deref().map(std::path::Path::new);
     report_progress("moments", 0.0);
     let moments = concat_clip::moments::pick_moments(
         &transcription.segments,
         transcription.duration_seconds,
         gemini_api_key.as_deref(),
+        gemini_model.as_deref(),
     )?;
     concat_clip::moments::save_moments(&moments_path, &moments)?;
     if cancelled() {
@@ -799,8 +806,11 @@ fn stage_label(stage: &str) -> String {
 /// The Auto Clip settings: the Gemini API key and the YuNet model path, as
 /// set in Settings; absent is no key or path there, and the stages fall
 /// back to their environment variables then. A settings file that cannot
-/// be read is no settings at all. Returns `(gemini_api_key, yunet_model_path)`.
-fn clip_auto_settings(dirs: &clipcut_host::AppDirs) -> (Option<String>, Option<String>) {
+/// be read is no settings at all. Returns
+/// `(gemini_api_key, yunet_model_path, gemini_model)`.
+fn clip_auto_settings(
+    dirs: &clipcut_host::AppDirs,
+) -> (Option<String>, Option<String>, Option<String>) {
     let settings = std::fs::read_to_string(dirs.config.join("settings.json"))
         .ok()
         .and_then(|json| serde_json::from_str::<serde_json::Value>(&json).ok());
@@ -811,7 +821,11 @@ fn clip_auto_settings(dirs: &clipcut_host::AppDirs) -> (Option<String>, Option<S
             .and_then(serde_json::Value::as_str)
             .map(str::to_owned)
     };
-    (string("geminiApiKey"), string("yunetModelPath"))
+    (
+        string("geminiApiKey"),
+        string("yunetModelPath"),
+        string("geminiModel"),
+    )
 }
 
 fn clip_auto_model(dirs: &clipcut_host::AppDirs) -> Result<String, String> {

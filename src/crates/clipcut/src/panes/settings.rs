@@ -100,6 +100,11 @@ pub enum SettingsMsg {
     ModelCancel(String),
     /// The Gemini key's row: the key to read moments with.
     AutoClipGeminiKeyEdited(String),
+    /// The Gemini model's row: the model moments and Gemini
+    /// transcription call, as typed; blank is the default.
+    AutoClipGeminiModelEdited(String),
+    /// The Gemini TTS model's row, as typed; blank is the default.
+    AutoClipGeminiTtsModelEdited(String),
     /// The Groq key's row: the key to transcribe with in future.
     AutoClipGroqKeyEdited(String),
     /// The YuNet model's row: the file the face tracker reads.
@@ -611,6 +616,17 @@ impl SettingsPane {
                 // The key is stored, never logged: a blank key means no key.
                 let key = key.trim();
                 studio.prefs.gemini_api_key = (!key.is_empty()).then_some(key.to_owned());
+                studio.prefs.save(&studio.host.dirs);
+            }
+            SettingsMsg::AutoClipGeminiModelEdited(model) => {
+                // A model name is not a secret; blank means the default.
+                let model = model.trim();
+                studio.prefs.gemini_model = (!model.is_empty()).then_some(model.to_owned());
+                studio.prefs.save(&studio.host.dirs);
+            }
+            SettingsMsg::AutoClipGeminiTtsModelEdited(model) => {
+                let model = model.trim();
+                studio.prefs.gemini_tts_model = (!model.is_empty()).then_some(model.to_owned());
                 studio.prefs.save(&studio.host.dirs);
             }
             SettingsMsg::AutoClipGroqKeyEdited(key) => {
@@ -1452,6 +1468,13 @@ impl SettingsPane {
             auto_clip_gemini_key: studio
                 .prefs
                 .gemini_api_key
+                .clone()
+                .unwrap_or_default()
+                .into(),
+            auto_clip_gemini_model: studio.prefs.gemini_model.clone().unwrap_or_default().into(),
+            auto_clip_gemini_tts_model: studio
+                .prefs
+                .gemini_tts_model
                 .clone()
                 .unwrap_or_default()
                 .into(),

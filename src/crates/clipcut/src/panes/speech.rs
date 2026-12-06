@@ -682,6 +682,7 @@ impl SpeechPane {
             speed: self.rate(),
             project,
             gemini_api_key: studio.prefs.gemini_api_key.clone(),
+            gemini_model: studio.prefs.gemini_tts_model.clone(),
         };
         let dirs = studio.host.dirs.clone();
         let speech = Arc::clone(&studio.host.speech);
