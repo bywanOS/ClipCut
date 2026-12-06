@@ -383,6 +383,9 @@ export component Button inherits Rectangle {
     in property <Glyph> glyph;
     /// the one action the dialog exists for
     in property <bool> primary;
+    /// the brand gradient, orange to magenta to purple like the app
+    /// icon: Auto Clip's own action, louder than primary
+    in property <bool> brand;
     in property <bool> danger;
     /// bare until hovered, for a secondary action beside a real one
     in property <bool> ghost;
@@ -417,12 +420,15 @@ export component Button inherits Rectangle {
     max-width: root.square ? (root.large ? 34px : 28px) : 100000px;
     border-radius: Theme.r;
     opacity: root.enabled ? 1.0 : 0.45;
-    border-width: root.ghost ? 0px : 1px;
+    border-width: root.ghost || root.brand ? 0px : 1px;
     border-color: root.primary ? (root.lit ? Theme.accent-hover : Theme.accent)
         : (root.danger && root.lit) ? root.danger-edge
         : root.lit ? Theme.line-strong
         : Theme.line;
-    background: root.primary ? (root.lit ? Theme.accent-hover : Theme.accent)
+    background: root.brand ? (root.lit
+            ? @linear-gradient(90deg, #fb923c 0%, #e879f9 55%, #a78bfa 100%)
+            : @linear-gradient(90deg, #f97316 0%, #d946ef 55%, #7c3aed 100%))
+        : root.primary ? (root.lit ? Theme.accent-hover : Theme.accent)
         : root.ghost ? (root.lit ? Theme.field : Colors.transparent)
         : (root.danger && root.lit) ? root.danger-wash
         : root.lit ? Theme.field-hover
@@ -430,7 +436,8 @@ export component Button inherits Rectangle {
 
     animate background, border-color { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
 
-    property <brush> ink: root.primary ? Theme.on-accent
+    property <brush> ink: root.brand ? #ffffff
+        : root.primary ? Theme.on-accent
         : root.ghost ? (root.lit ? Theme.fg : Theme.fg-muted)
         : Theme.fg;
 
