@@ -125,6 +125,19 @@ pub fn resolve_gemini_api_key(settings_key: Option<&str>) -> Result<String, Stri
     }
 }
 
+/// The Gemini model to call: the name from Settings, trimmed and with
+/// any `models/` prefix stripped, or `default` when Settings has none.
+/// A model name is not a secret and may be logged.
+pub fn normalize_gemini_model(model: Option<&str>, default: &str) -> String {
+    let model = model.map(str::trim).unwrap_or_default();
+    let model = model.strip_prefix("models/").unwrap_or(model).trim();
+    if model.is_empty() {
+        default.to_owned()
+    } else {
+        model.to_owned()
+    }
+}
+
 /// The family a model id belongs to.
 pub fn family_of(id: &str) -> Family {
     if id == SYSTEM_ID {
@@ -427,6 +440,11 @@ pub struct SpeakRequest {
     /// Ignored for other models, and never logged.
     #[serde(default)]
     pub gemini_api_key: Option<String>,
+    /// The Gemini TTS model to call when the model is Gemini TTS, as set
+    /// in Settings > Auto Clip; absent or blank is [`GEMINI_ID`]. Ignored
+    /// for other models.
+    #[serde(default)]
+    pub gemini_model: Option<String>,
     /// For [`CHATTERBOX_CLONE`]: the recording to read in the voice of.
     #[serde(default)]
     pub reference: Option<Reference>,
@@ -777,6 +795,7 @@ impl Speech {
             let key = resolve_gemini_api_key(request.gemini_api_key.as_deref())?;
             let duration = self.speak_gemini(
                 &key,
+                request.gemini_model.as_deref(),
                 request.voice,
                 text,
                 speed,
@@ -977,6 +996,7 @@ impl Speech {
     fn speak_gemini(
         &self,
         api_key: &str,
+        model: Option<&str>,
         voice: i32,
         text: &str,
         speed: f32,
@@ -990,7 +1010,7 @@ impl Speech {
         if cancel.load(Ordering::Relaxed) {
             return Err(Halt::Cancelled);
         }
-        let samples = gemini_tts(text, voice, api_key, cancel)?;
+        let samples = gemini_tts(text, voice, api_key, model, cancel)?;
         if samples.is_empty() {
             return Err("the engine produced no audio for this text".into());
         }
@@ -1292,6 +1312,7 @@ fn gemini_tts(
     text: &str,
     voice: &str,
     api_key: &str,
+    model: Option<&str>,
     cancel: &std::sync::atomic::AtomicBool,
 ) -> Result<Vec<f32>, Halt> {
     if cancel.load(Ordering::Relaxed) {
@@ -1299,7 +1320,8 @@ fn gemini_tts(
     }
     let body = gemini_request_body(text, voice);
     let agent = ureq::AgentBuilder::new().timeout(GEMINI_TIMEOUT).build();
-    let url = format!("{GEMINI_API_BASE}/{GEMINI_ID}:generateContent");
+    let model = normalize_gemini_model(model, GEMINI_ID);
+    let url = format!("{GEMINI_API_BASE}/{model}:generateContent");
     let reply = agent
         .post(&url)
         .set("Content-Type", "application/json")
@@ -1453,6 +1475,7 @@ mod tests {
             speed: 1.0,
             project: String::new(),
             gemini_api_key: None,
+            gemini_model: None,
         };
         let error = reference_samples(&dir, &request(CHATTERBOX_CLONE, None)).expect_err("no clip");
         assert!(error.contains("pick a sample"), "{error}");
@@ -1505,6 +1528,7 @@ mod tests {
                 speed: 1.0,
                 project: String::new(),
                 gemini_api_key: None,
+                gemini_model: None,
             };
             let samples = reference_samples(&dir, &request).expect("reads");
             let seconds = samples.len() as f64 / f64::from(REFERENCE_RATE);
@@ -1568,6 +1592,29 @@ mod tests {
         assert_eq!(
             resolve_gemini_api_key(Some("settings-key")),
             Ok("settings-key".to_owned())
+        );
+    }
+
+    #[test]
+    fn gemini_model_normalizes_to_the_default_when_blank() {
+        assert_eq!(normalize_gemini_model(None, GEMINI_ID), GEMINI_ID);
+        assert_eq!(normalize_gemini_model(Some(""), GEMINI_ID), GEMINI_ID);
+        assert_eq!(normalize_gemini_model(Some("  "), GEMINI_ID), GEMINI_ID);
+        assert_eq!(
+            normalize_gemini_model(Some("models/"), GEMINI_ID),
+            GEMINI_ID
+        );
+    }
+
+    #[test]
+    fn gemini_model_strips_the_models_prefix_and_trims() {
+        assert_eq!(
+            normalize_gemini_model(Some(" gemini-3.5-flash-lite "), GEMINI_ID),
+            "gemini-3.5-flash-lite"
+        );
+        assert_eq!(
+            normalize_gemini_model(Some("models/gemini-3.5-flash-lite"), GEMINI_ID),
+            "gemini-3.5-flash-lite"
         );
     }
 
