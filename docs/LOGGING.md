@@ -37,14 +37,14 @@ name your files and projects, because "which file" is most of what a log is
 for. Read it before you send it if those names are private.
 
 To make a run say more, set **Settings › General › Log level** to Debug and do
-the thing again. From a terminal, the `CONCAT_LOG` variable does the same and
+the thing again. From a terminal, the `CLIPCUT_LOG` variable does the same and
 more:
 
 ```text
-CONCAT_LOG=debug                       ClipCut at debug
-CONCAT_LOG=debug,clipcut_media=trace    and one part of it at trace
-CONCAT_LOG=info,wgpu_core=debug        a library underneath, by name
-CONCAT_LOG=all=debug                   everything, the libraries included
+CLIPCUT_LOG=debug                       ClipCut at debug
+CLIPCUT_LOG=debug,clipcut_media=trace    and one part of it at trace
+CLIPCUT_LOG=info,wgpu_core=debug        a library underneath, by name
+CLIPCUT_LOG=all=debug                   everything, the libraries included
 ```
 
 ## Reading a log

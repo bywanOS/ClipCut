@@ -17,7 +17,7 @@ Point your client at the ClipCut binary with the one argument `--mcp`.
 **Claude Code:**
 
 ```sh
-claude mcp add concat -- /Applications/ClipCut.app/Contents/MacOS/clipcut --mcp
+claude mcp add clipcut -- /Applications/ClipCut.app/Contents/MacOS/clipcut --mcp
 ```
 
 **Claude Desktop** (Settings > Developer > Edit Config, `claude_desktop_config.json`), and most other clients, which take the same shape:
@@ -42,9 +42,9 @@ On Windows, write the path with doubled backslashes in JSON: `"C:\\Program Files
 - **Through the window** (`window`). When ClipCut is open with **Settings > Automation > Scripts and apps** on, the window writes where its server is, and its token, to `automation.json` in ClipCut's config folder (readable only by you). The MCP server finds it and goes through the window's server. This is the safer way while you are editing: the agent cannot open the project you have on screen and save over it, and exports take turns with yours.
 - **On its own** (`headless`). Otherwise the MCP server runs ClipCut's engine itself, with no window. Nothing has to be open. Every ClipCut process locks the project folders it has open (`concat.lock`, let go on close or when the process dies), so a project open in the window is refused here with a note to turn on Automation and use `--mcp window`, and the window refuses a project an agent has open.
 
-Choose explicitly with `--mcp window` (fail rather than run on its own) or `--mcp headless`; the default is `--mcp auto`. To reach a server elsewhere, set `CONCAT_API_ADDRESS` (e.g. `127.0.0.1:7420`) and `CONCAT_API_TOKEN` in the client's `env` for the server.
+Choose explicitly with `--mcp window` (fail rather than run on its own) or `--mcp headless`; the default is `--mcp auto`. To reach a server elsewhere, set `CLIPCUT_API_ADDRESS` (e.g. `127.0.0.1:7420`) and `CLIPCUT_API_TOKEN` in the client's `env` for the server.
 
-Either way the agent writes files - projects, exports, frames - only under your home folder. Set `CONCAT_MCP_ROOTS` (a path list, `:`-separated, `;` on Windows) to allow other folders in headless mode.
+Either way the agent writes files - projects, exports, frames - only under your home folder. Set `CLIPCUT_MCP_ROOTS` (a path list, `:`-separated, `;` on Windows) to allow other folders in headless mode.
 
 The agent edits projects of its own; it does not edit the project open in the window while you watch. That ("live mode") is planned in [#337](https://github.com/jub0t/Concat/issues/337).
 
