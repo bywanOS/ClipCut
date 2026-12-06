@@ -403,7 +403,7 @@ fn a_missing_reference_fails_and_writes_nothing_to_the_case() {
     assert!(!result.passed && !result.blessed);
     assert_eq!(
         result.detail,
-        "no reference for title; bless it with CONCAT_CORPUS_BLESS=looks"
+        "no reference for title; bless it with CLIPCUT_CORPUS_BLESS=looks"
     );
     // The case's folder is as it was: no reference, no golden.json, no
     // golden folder. And nothing was blessed, so there is no log.
@@ -482,7 +482,7 @@ fn blessing_leaves_a_reference_that_passes_alone_unless_it_is_forced() {
     assert_eq!(Rgba8Image::read_png(&path).unwrap(), noisy);
     let log = std::fs::read_to_string(bench.log()).unwrap();
     assert!(
-        log.contains("- because: CONCAT_CORPUS_BLESS_FORCE is set"),
+        log.contains("- because: CLIPCUT_CORPUS_BLESS_FORCE is set"),
         "{log}"
     );
     assert_eq!(
@@ -552,7 +552,7 @@ fn blessing_is_refused_outright_where_ci_is_set() {
             let error = Mode::from_settings(CASE, log, Some(bless), None, Some(ci)).unwrap_err();
             assert_eq!(
                 error,
-                "CONCAT_CORPUS_BLESS is set and so is CI: references are blessed on a person's machine and looked at, never in CI"
+                "CLIPCUT_CORPUS_BLESS is set and so is CI: references are blessed on a person's machine and looked at, never in CI"
             );
         }
     }
