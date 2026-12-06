@@ -34,8 +34,8 @@
 //! with no reference fails, saying how to bless it, and nothing is
 //! written; a typo in a name is then a failure and not a new reference
 //! that passes for ever after. References are written only when
-//! `CONCAT_CORPUS_BLESS` names the case (or is `1` or `all`), only those
-//! that fail unless `CONCAT_CORPUS_BLESS_FORCE` is set, never when `CI`
+//! `CLIPCUT_CORPUS_BLESS` names the case (or is `1` or `all`), only those
+//! that fail unless `CLIPCUT_CORPUS_BLESS_FORCE` is set, never when `CI`
 //! is; and each one written is listed in a log with what it replaced, to
 //! be looked at before it is committed. See [`Mode`].
 //!
@@ -74,11 +74,11 @@ use crate::report::Check;
 
 /// The variable that names the cases whose references may be written:
 /// `1` or `all` for every case, or names with commas between.
-pub const BLESS: &str = "CONCAT_CORPUS_BLESS";
+pub const BLESS: &str = "CLIPCUT_CORPUS_BLESS";
 
 /// The variable that has a blessing rewrite every reference, not only
 /// those that fail.
-pub const BLESS_FORCE: &str = "CONCAT_CORPUS_BLESS_FORCE";
+pub const BLESS_FORCE: &str = "CLIPCUT_CORPUS_BLESS_FORCE";
 
 /// How many levels a pixel's alpha may be from its reference's: one, a
 /// rounding. Nothing the app draws for a golden has been anything but
@@ -114,7 +114,7 @@ impl Mode {
     /// [`BLESS_FORCE`] and `CI`. A blessing lists what it wrote in `log`
     /// (`target/corpus/bless.md`).
     pub fn from_env(case: &str, log: &Path) -> Result<Mode, String> {
-        let var = |name: &str| std::env::var(name).ok();
+        let var = |name: &str| clipcut_log::env::var(name).ok();
         Self::from_settings(
             case,
             log,
