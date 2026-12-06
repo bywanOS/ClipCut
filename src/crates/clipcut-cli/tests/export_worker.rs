@@ -52,14 +52,14 @@ impl Cli {
                 Errors::Shown => Stdio::inherit(),
                 Errors::Unread => Stdio::piped(),
             })
-            .env_remove("CONCAT_EXPORT_IN_PROCESS");
+            .env_remove("CLIPCUT_EXPORT_IN_PROCESS");
         match abort {
-            Some(abort) => command.env("CONCAT_TEST_EXPORT_WORKER_ABORT", abort),
-            None => command.env_remove("CONCAT_TEST_EXPORT_WORKER_ABORT"),
+            Some(abort) => command.env("CLIPCUT_TEST_EXPORT_WORKER_ABORT", abort),
+            None => command.env_remove("CLIPCUT_TEST_EXPORT_WORKER_ABORT"),
         };
         match errors {
-            Errors::Unread => command.env("CONCAT_TEST_EXPORT_WORKER_CHATTER", "5000"),
-            Errors::Shown => command.env_remove("CONCAT_TEST_EXPORT_WORKER_CHATTER"),
+            Errors::Unread => command.env("CLIPCUT_TEST_EXPORT_WORKER_CHATTER", "5000"),
+            Errors::Shown => command.env_remove("CLIPCUT_TEST_EXPORT_WORKER_CHATTER"),
         };
         let mut child = command.spawn().expect("clipcut-cli starts");
         let stdin = child.stdin.take().expect("its input");
