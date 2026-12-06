@@ -6,7 +6,7 @@
 #
 # It names what the fetch scripts left in vendor/ - FFmpeg through
 # FFMPEG_DIR, and the libraries the APK carries through
-# CONCAT_ANDROID_LIBS - and the SDK pieces the build scripts of Slint's
+# CLIPCUT_ANDROID_LIBS - and the SDK pieces the build scripts of Slint's
 # backend and whisper.cpp read. Run scripts/ffmpeg-mobile.sh and
 # scripts/android-libs.sh for the target first.
 set -euo pipefail
@@ -23,7 +23,7 @@ case "$target" in
     [ "$target" = x86_64-linux-android ] && abi=x86_64
     libs=$workspace/vendor/android/jniLibs/$abi
     [ -f "$libs/libc++_shared.so" ] || { echo "no Android libraries for $target: run scripts/android-libs.sh $target" >&2; exit 1; }
-    echo "export CONCAT_ANDROID_LIBS='$libs'"
+    echo "export CLIPCUT_ANDROID_LIBS='$libs'"
     # The emulator's x86_64 build: ort publishes no ONNX Runtime for it,
     # so ort links Microsoft's (1.28.0, the version ort is built against),
     # which android-libs.sh put beside libc++, and the APK carries it with
