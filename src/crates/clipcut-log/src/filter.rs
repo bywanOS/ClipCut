@@ -7,13 +7,13 @@
 //! The split is the point. At Debug, wgpu, naga, Slint and fontdb bury a
 //! run in lines nobody asked for, so "show me more" has to mean more of
 //! what ClipCut says about itself; the libraries stay at warnings unless
-//! they are named. `CONCAT_LOG` spells all of it:
+//! they are named. `CLIPCUT_LOG` spells all of it:
 //!
 //! ```text
-//! CONCAT_LOG=debug                       ClipCut's crates at debug
-//! CONCAT_LOG=debug,clipcut_media=trace    and one of them at trace
-//! CONCAT_LOG=info,wgpu_core=debug        a library, by name
-//! CONCAT_LOG=all=debug                   everything, libraries included
+//! CLIPCUT_LOG=debug                       ClipCut's crates at debug
+//! CLIPCUT_LOG=debug,clipcut_media=trace    and one of them at trace
+//! CLIPCUT_LOG=info,wgpu_core=debug        a library, by name
+//! CLIPCUT_LOG=all=debug                   everything, libraries included
 //! ```
 
 use std::sync::atomic::{AtomicUsize, Ordering};

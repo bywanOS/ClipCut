@@ -211,9 +211,9 @@ mod tests {
         assert_eq!(
             topic(
                 "clipcut::gpu",
-                "CONCAT_GPU=software: the window draws in software"
+                "CLIPCUT_GPU=software: the window draws in software"
             ),
-            ("gpu", "CONCAT_GPU=software: the window draws in software")
+            ("gpu", "CLIPCUT_GPU=software: the window draws in software")
         );
         assert_eq!(
             topic("clipcut_host::logs", "panic at src/lib.rs:12:5: it broke"),

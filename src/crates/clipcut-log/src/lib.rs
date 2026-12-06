@@ -30,6 +30,7 @@
 
 mod clock;
 mod console;
+pub mod env;
 mod file;
 mod filter;
 mod line;
@@ -53,7 +54,7 @@ use line::{Dress, Line};
 use repeat::{Owed, Repeats, Verdict};
 
 /// The environment variable that says what is written; see [`Filter`].
-pub const LEVEL_VARIABLE: &str = "CONCAT_LOG";
+pub const LEVEL_VARIABLE: &str = "CLIPCUT_LOG";
 
 /// How a run's log is set up.
 pub struct Config {
