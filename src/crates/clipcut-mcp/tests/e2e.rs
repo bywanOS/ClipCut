@@ -35,9 +35,9 @@ impl Agent {
             .env("LOCALAPPDATA", home.join("LocalAppData"))
             .env("XDG_CONFIG_HOME", home.join(".config"))
             .env("XDG_DATA_HOME", home.join(".local/share"))
-            .env_remove("CONCAT_API_ADDRESS")
-            .env_remove("CONCAT_API_TOKEN")
-            .env_remove("CONCAT_MCP_ROOTS")
+            .env_remove("CLIPCUT_API_ADDRESS")
+            .env_remove("CLIPCUT_API_TOKEN")
+            .env_remove("CLIPCUT_MCP_ROOTS")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit());
@@ -413,8 +413,8 @@ fn through_a_running_server_the_agent_shares_its_api() {
         &home,
         "window",
         &[
-            ("CONCAT_API_ADDRESS", address.clone()),
-            ("CONCAT_API_TOKEN", server.token()),
+            ("CLIPCUT_API_ADDRESS", address.clone()),
+            ("CLIPCUT_API_TOKEN", server.token()),
         ],
     );
     let version = agent.tool("clipcut_version", json!({}));
