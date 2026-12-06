@@ -704,15 +704,30 @@ fn run_clip(
     // first (Klipku's `install_tools` behaviour), reporting progress the
     // same way as the other stages; a failed download falls back to the
     // static center crop inside `track_video`.
-    let yunet_model = clipcut_clip::face::ensure_yunet_model_with(yunet_model, |progress| {
-        report_progress(progress.stage, progress.progress);
-    });
+    // Only fetch the YuNet model when POV tracking is actually on; with it
+    // off, tracking is a static center crop and needs no model or decode.
+    let yunet_model = if is_pov {
+        clipcut_clip::face::ensure_yunet_model_with(yunet_model, |progress| {
+            report_progress(progress.stage, progress.progress);
+        })
+    } else {
+        None
+    };
     report_progress("track", 0.0);
-    let tracked = clipcut_clip::face::track_video(
+    let tracked = clipcut_clip::face::track_video_with(
         &segment,
         &TrackOptions { pov: is_pov, alpha },
         yunet_model.as_deref(),
-    )?;
+        |fraction| report_progress("track", fraction),
+        cancelled,
+    )
+    .map_err(|error| {
+        if error == "cancelled" {
+            t("autoClip.cancelled")
+        } else {
+            error
+        }
+    })?;
     if cancelled() {
         return Err(t("autoClip.cancelled"));
     }
