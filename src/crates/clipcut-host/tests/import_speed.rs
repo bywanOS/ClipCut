@@ -5,7 +5,7 @@
 //! picture, the waveform and the filmstrip - each as the import runs it,
 //! from cold (no artwork cached).
 //!
-//! Ignored: it needs footage. `CONCAT_IMPORT_FOOTAGE=a.mp4,b.mov cargo
+//! Ignored: it needs footage. `CLIPCUT_IMPORT_FOOTAGE=a.mp4,b.mov cargo
 //! test -p clipcut-host --release --test import_speed -- --ignored --nocapture`.
 
 use std::time::Instant;
@@ -17,7 +17,7 @@ fn ms(begun: Instant) -> f64 {
 #[test]
 #[ignore = "a measurement, not a check"]
 fn import_speed() {
-    let Ok(footage) = std::env::var("CONCAT_IMPORT_FOOTAGE") else {
+    let Ok(footage) = clipcut_log::env::var("CLIPCUT_IMPORT_FOOTAGE") else {
         return;
     };
     clipcut_media::set_hardware_decode(true);

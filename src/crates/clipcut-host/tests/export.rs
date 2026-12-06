@@ -1093,11 +1093,11 @@ fn a_background_fills_the_bars_in_the_export_and_the_monitor() {
     // The rest is over the timeline's blur, a wide Gaussian, and on
     // Windows' software adapter (WARP) its first frame outran the device
     // wait and the test's five minutes; there, as for the glow, it is left
-    // out unless CONCAT_REQUIRE_GPU is set. Linux's lavapipe and every real
+    // out unless CLIPCUT_REQUIRE_GPU is set. Linux's lavapipe and every real
     // GPU still draw it.
     let software = export::WgpuCompositor::new().is_some_and(|gpu| gpu.on_software_adapter());
-    if software && std::env::var_os("CONCAT_REQUIRE_GPU").is_none() {
-        eprintln!("a software adapter only, and CONCAT_REQUIRE_GPU is not set; no blur");
+    if software && clipcut_log::env::var_os("CLIPCUT_REQUIRE_GPU").is_none() {
+        eprintln!("a software adapter only, and CLIPCUT_REQUIRE_GPU is not set; no blur");
         return;
     }
 
@@ -1884,12 +1884,12 @@ fn every_edit_still_exports() {
     // A layer over everything, and a title. The glow is a wide Gaussian,
     // and on Windows' software adapter (WARP) its first frame ran past
     // twelve minutes; there, as for the effect cards, it is left out unless
-    // CONCAT_REQUIRE_GPU is set. Linux's lavapipe and every real GPU still
+    // CLIPCUT_REQUIRE_GPU is set. Linux's lavapipe and every real GPU still
     // export it. The layer sits inside the cut, so nothing after it depends
     // on it.
     let software = export::WgpuCompositor::new().is_some_and(|gpu| gpu.on_software_adapter());
-    if software && std::env::var_os("CONCAT_REQUIRE_GPU").is_none() {
-        eprintln!("a software adapter only, and CONCAT_REQUIRE_GPU is not set; no glow layer");
+    if software && clipcut_log::env::var_os("CLIPCUT_REQUIRE_GPU").is_none() {
+        eprintln!("a software adapter only, and CLIPCUT_REQUIRE_GPU is not set; no glow layer");
     } else {
         studio.apply(Command::AddLayerClip {
             lane: None,
@@ -2365,7 +2365,7 @@ fn shots_whose_sound_outlasts_their_picture_leave_no_black_frame() {
 /// reports the device. The device is tried first on its own, by name and
 /// without touching the preference; where it does not decode, the test
 /// skips and says so, unless the job says the GPU tests must run
-/// (`CONCAT_REQUIRE_GPU`, as cards.rs reads it), in which case it fails.
+/// (`CLIPCUT_REQUIRE_GPU`, as cards.rs reads it), in which case it fails.
 ///
 /// The preference is the process's. Under nextest every test is a process
 /// of its own and nothing else sees it; under `cargo test` the scenarios
@@ -2409,10 +2409,10 @@ fn an_export_decodes_on_the_hardware_when_preferred() {
                  (a software adapter, or no video decoder)",
                 device.label()
             );
-            if std::env::var_os("CONCAT_REQUIRE_GPU").is_some() {
-                panic!("{why}, and CONCAT_REQUIRE_GPU is set");
+            if clipcut_log::env::var_os("CLIPCUT_REQUIRE_GPU").is_some() {
+                panic!("{why}, and CLIPCUT_REQUIRE_GPU is set");
             }
-            eprintln!("{why}, and CONCAT_REQUIRE_GPU is not set; skipping");
+            eprintln!("{why}, and CLIPCUT_REQUIRE_GPU is not set; skipping");
             return;
         }
     }
@@ -2798,10 +2798,10 @@ fn consolidation_preserves_the_timeline_clock_of_animated_effects() {
 
     // Bloom is a wide blur rendered twice over, and on Windows' software
     // adapter (WARP) that ran past the test's five-minute limit; there, as
-    // for the glow above, it is left out unless CONCAT_REQUIRE_GPU is set.
+    // for the glow above, it is left out unless CLIPCUT_REQUIRE_GPU is set.
     let software = export::WgpuCompositor::new().is_some_and(|gpu| gpu.on_software_adapter());
-    if software && std::env::var_os("CONCAT_REQUIRE_GPU").is_none() {
-        eprintln!("a software adapter only, and CONCAT_REQUIRE_GPU is not set; skipping");
+    if software && clipcut_log::env::var_os("CLIPCUT_REQUIRE_GPU").is_none() {
+        eprintln!("a software adapter only, and CLIPCUT_REQUIRE_GPU is not set; skipping");
         return;
     }
 

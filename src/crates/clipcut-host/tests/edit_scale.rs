@@ -9,7 +9,7 @@
 //!
 //! Ignored: a measurement, not a check.
 //! `cargo test -p clipcut-host --release --test edit_scale -- --ignored --nocapture`;
-//! `CONCAT_SCALE_COUNTS` lists the caption counts ("100,500,2000").
+//! `CLIPCUT_SCALE_COUNTS` lists the caption counts ("100,500,2000").
 
 use std::time::Instant;
 
@@ -116,7 +116,7 @@ fn project(captions: usize) -> (Document<Model>, Vec<ItemId>) {
 #[test]
 #[ignore = "a measurement, not a check"]
 fn edit_scale() {
-    let counts: Vec<usize> = std::env::var("CONCAT_SCALE_COUNTS")
+    let counts: Vec<usize> = clipcut_log::env::var("CLIPCUT_SCALE_COUNTS")
         .unwrap_or_else(|_| "100,500,2000".to_owned())
         .split(',')
         .filter_map(|count| count.parse().ok())

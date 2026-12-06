@@ -4,14 +4,14 @@
 //! How playback feels on a cut-heavy timeline: the monitor's own frame
 //! path, asked at the pace of a playing clock and decoding ahead the way
 //! the window does, over clips of real footage that cut every
-//! `CONCAT_PLAY_CUT` seconds to another place in another file. Says how
+//! `CLIPCUT_PLAY_CUT` seconds to another place in another file. Says how
 //! many frames came in time, how long each was waited for, and how many
 //! the clock had passed before they came - the stutter a person sees.
 //!
-//! Ignored: it needs footage. `CONCAT_PLAY_FOOTAGE=a.mp4,b.mp4 cargo test
+//! Ignored: it needs footage. `CLIPCUT_PLAY_FOOTAGE=a.mp4,b.mp4 cargo test
 //! -p clipcut-host --release --test playback_feel -- --ignored --nocapture`;
-//! `CONCAT_PLAY_SIZE` the monitor's frame (960x540), `CONCAT_PLAY_LAYERS`
-//! clips stacked (1), `CONCAT_PLAY_SECONDS` how long it plays (8).
+//! `CLIPCUT_PLAY_SIZE` the monitor's frame (960x540), `CLIPCUT_PLAY_LAYERS`
+//! clips stacked (1), `CLIPCUT_PLAY_SECONDS` how long it plays (8).
 //! The monitor's frame path is the GPU build's: `--features gpu`.
 #![cfg(feature = "gpu")]
 
@@ -31,7 +31,7 @@ fn env<T: std::str::FromStr>(name: &str, default: T) -> T {
 #[test]
 #[ignore = "a measurement, not a check"]
 fn playback_feel() {
-    let Ok(footage) = std::env::var("CONCAT_PLAY_FOOTAGE") else {
+    let Ok(footage) = clipcut_log::env::var("CLIPCUT_PLAY_FOOTAGE") else {
         return;
     };
     clipcut_media::set_hardware_decode(true);
@@ -44,7 +44,7 @@ fn playback_feel() {
             (path.to_owned(), video.width, video.height, length)
         })
         .collect();
-    let (width, height) = std::env::var("CONCAT_PLAY_SIZE")
+    let (width, height) = clipcut_log::env::var("CLIPCUT_PLAY_SIZE")
         .ok()
         .and_then(|size| {
             let (w, h) = size.split_once('x')?;
@@ -52,9 +52,9 @@ fn playback_feel() {
         })
         .unwrap_or((960, 540));
     let (cut, layers, seconds) = (
-        env("CONCAT_PLAY_CUT", 1.0_f64),
-        env("CONCAT_PLAY_LAYERS", 1_usize),
-        env("CONCAT_PLAY_SECONDS", 8.0_f64),
+        env("CLIPCUT_PLAY_CUT", 1.0_f64),
+        env("CLIPCUT_PLAY_LAYERS", 1_usize),
+        env("CLIPCUT_PLAY_SECONDS", 8.0_f64),
     );
     let rate = 30.0;
     let mut clips = Vec::new();

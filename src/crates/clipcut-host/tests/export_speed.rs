@@ -10,20 +10,20 @@
 //! log at info so the export's own timing line shows:
 //!
 //! ```text
-//! CONCAT_LOG=info cargo test --profile quick -p clipcut-host --test export_speed -- --ignored --nocapture
+//! CLIPCUT_LOG=info cargo test --profile quick -p clipcut-host --test export_speed -- --ignored --nocapture
 //! ```
 //!
-//! `CONCAT_SPEED_SOURCES` names a folder holding `h264.mp4`, `hevc.mp4`,
+//! `CLIPCUT_SPEED_SOURCES` names a folder holding `h264.mp4`, `hevc.mp4`,
 //! `av1.mp4` and `vp9a.webm` to use instead of making them (making them
-//! takes a while), `CONCAT_SPEED_SECONDS` how long the timeline is (60 by
-//! default), `CONCAT_SPEED_LEAVE` what to leave out, any of `titles`,
+//! takes a while), `CLIPCUT_SPEED_SECONDS` how long the timeline is (60 by
+//! default), `CLIPCUT_SPEED_LEAVE` what to leave out, any of `titles`,
 //! `motion`, `vp9`, `av1`, `cuts` (one long clip of each codec rather
-//! than a cut every few seconds), and `CONCAT_SPEED_ADD` what to put in,
+//! than a cut every few seconds), and `CLIPCUT_SPEED_ADD` what to put in,
 //! any of `transitions`, `effects`, `blur` (pictures in the frame over
 //! their own blurred copy) and `curves` (speed ramps). The file is HEVC
-//! unless `CONCAT_SPEED_CODEC` says `h264` or `av1`; the footage is read on
-//! the hardware unless `CONCAT_SPEED_SOFTWARE` is set; and
-//! `CONCAT_SPEED_CANCEL_AT` cancels the export at that frame.
+//! unless `CLIPCUT_SPEED_CODEC` says `h264` or `av1`; the footage is read on
+//! the hardware unless `CLIPCUT_SPEED_SOFTWARE` is set; and
+//! `CLIPCUT_SPEED_CANCEL_AT` cancels the export at that frame.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -100,7 +100,7 @@ fn source(path: &Path, codec: VideoCodec) {
 }
 
 fn sources(dir: &Path) -> [PathBuf; 4] {
-    if let Ok(given) = std::env::var("CONCAT_SPEED_SOURCES") {
+    if let Ok(given) = clipcut_log::env::var("CLIPCUT_SPEED_SOURCES") {
         let given = PathBuf::from(given);
         return ["h264.mp4", "hevc.mp4", "av1.mp4", "vp9a.webm"].map(|name| given.join(name));
     }
@@ -183,7 +183,7 @@ impl Studio {
 #[test]
 #[ignore = "a measurement: run by hand, optimised"]
 fn each_source_decodes_at_speed() {
-    clipcut_media::set_hardware_decode(std::env::var("CONCAT_SPEED_SOFTWARE").is_err());
+    clipcut_media::set_hardware_decode(clipcut_log::env::var("CLIPCUT_SPEED_SOFTWARE").is_err());
     let root = std::env::temp_dir().join(format!("clipcut-decode-speed-{}", std::process::id()));
     std::fs::create_dir_all(&root).expect("a scratch folder");
     for path in sources(&root) {
@@ -219,7 +219,8 @@ fn each_source_decodes_at_speed() {
 #[test]
 #[ignore = "a measurement: run by hand, optimised"]
 fn an_ordinary_project_exports_at_speed() {
-    let filter = std::env::var(clipcut_log::LEVEL_VARIABLE).unwrap_or_else(|_| "info".into());
+    let filter =
+        clipcut_log::env::var(clipcut_log::LEVEL_VARIABLE).unwrap_or_else(|_| "info".into());
     let _ = clipcut_log::open(clipcut_log::Config {
         folder: None,
         filter: clipcut_log::Filter::parse(&filter).0,
@@ -227,10 +228,10 @@ fn an_ordinary_project_exports_at_speed() {
         home: None,
     });
     // As the window has it: on unless asked otherwise.
-    clipcut_media::set_hardware_decode(std::env::var("CONCAT_SPEED_SOFTWARE").is_err());
-    let leave = std::env::var("CONCAT_SPEED_LEAVE").unwrap_or_default();
+    clipcut_media::set_hardware_decode(clipcut_log::env::var("CLIPCUT_SPEED_SOFTWARE").is_err());
+    let leave = clipcut_log::env::var("CLIPCUT_SPEED_LEAVE").unwrap_or_default();
     let leaves = |what: &str| leave.split(',').any(|word| word.trim() == what);
-    let seconds: f64 = std::env::var("CONCAT_SPEED_SECONDS")
+    let seconds: f64 = clipcut_log::env::var("CLIPCUT_SPEED_SECONDS")
         .ok()
         .and_then(|value| value.parse().ok())
         .unwrap_or(60.0);
@@ -272,7 +273,7 @@ fn an_ordinary_project_exports_at_speed() {
         20.0 / 3.0
     };
     let mut which = 0;
-    let add = std::env::var("CONCAT_SPEED_ADD").unwrap_or_default();
+    let add = clipcut_log::env::var("CLIPCUT_SPEED_ADD").unwrap_or_default();
     let adds = |what: &str| add.split(',').any(|word| word.trim() == what);
     while at < seconds {
         let length = cut.min(seconds - at);
@@ -398,7 +399,7 @@ fn an_ordinary_project_exports_at_speed() {
         painting.elapsed().as_secs_f64()
     );
 
-    let codec = match std::env::var("CONCAT_SPEED_CODEC").as_deref() {
+    let codec = match clipcut_log::env::var("CLIPCUT_SPEED_CODEC").as_deref() {
         Ok("h264") => VideoCodec::H264,
         Ok("av1") => VideoCodec::Av1,
         _ => VideoCodec::Hevc,
@@ -417,9 +418,9 @@ fn an_ordinary_project_exports_at_speed() {
     let request = export::request(&studio.session, &spec, title_clips);
     let begun = std::time::Instant::now();
     let mut stages: Vec<(&'static str, std::time::Instant)> = Vec::new();
-    // `CONCAT_SPEED_CANCEL_AT`: a frame to press Cancel at, to see the
+    // `CLIPCUT_SPEED_CANCEL_AT`: a frame to press Cancel at, to see the
     // line a cancelled export leaves.
-    let cancel_at: Option<i64> = std::env::var("CONCAT_SPEED_CANCEL_AT")
+    let cancel_at: Option<i64> = clipcut_log::env::var("CLIPCUT_SPEED_CANCEL_AT")
         .ok()
         .and_then(|value| value.parse().ok());
     let cancel = AtomicBool::new(false);
@@ -452,7 +453,7 @@ fn an_ordinary_project_exports_at_speed() {
         "exported {frames} frames in {took:.2} s: {:.1} frames a second (leaving out: {leave:?})",
         frames / took
     );
-    if std::env::var("CONCAT_SPEED_KEEP").is_err() {
+    if clipcut_log::env::var("CLIPCUT_SPEED_KEEP").is_err() {
         let _ = std::fs::remove_dir_all(&root);
     }
 }
