@@ -310,11 +310,7 @@ pub fn resolve_yunet_model_with(settings_path: Option<&Path>) -> Option<PathBuf>
 /// the tests exercise, so they do not have to touch the process environment.
 pub fn resolve_yunet_model_from(value: Option<&std::ffi::OsStr>) -> Option<PathBuf> {
     let path = PathBuf::from(value?);
-    if path.is_file() {
-        Some(path)
-    } else {
-        None
-    }
+    if path.is_file() { Some(path) } else { None }
 }
 
 /// The path the auto-downloaded YuNet model lives at: `models/` under the
@@ -486,6 +482,33 @@ pub fn track_video(
     options: &TrackOptions,
     settings_model: Option<&Path>,
 ) -> Result<TrackedVideo, String> {
+    track_video_with(video, options, settings_model, |_| {}, || false)
+}
+
+/// Seconds between sampled frames while tracking. Half a second is plenty
+/// for a crop that only drifts (EMA alpha 0.05); sampling every 3rd frame
+/// made a long video look stuck for hours.
+pub const SAMPLE_INTERVAL_SECONDS: f32 = 0.5;
+
+/// Widest frame face detection runs on. YuNet only ever sees 320x320, so
+/// decoding full-resolution frames just to shrink them was the slow part.
+pub const TRACK_MAX_WIDTH: u32 = 640;
+
+/// [`track_video`] with progress (0.0..=1.0 of the segment) and a cancel
+/// check, polled per sampled frame. Cancelling returns `Err("cancelled")`.
+///
+/// Without a detector (POV off, or no model) nothing is decoded at all:
+/// the center-crop keyframes are synthesised from the probed duration.
+/// With one, frames decode scaled to [`TRACK_MAX_WIDTH`] and detection
+/// runs every [`SAMPLE_INTERVAL_SECONDS`]; crop positions are mapped back
+/// to source pixels.
+pub fn track_video_with(
+    video: &Path,
+    options: &TrackOptions,
+    settings_model: Option<&Path>,
+    mut on_progress: impl FnMut(f32),
+    cancelled: impl Fn() -> bool,
+) -> Result<TrackedVideo, String> {
     let detector = match load_detector(options, resolve_yunet_model_with(settings_model)) {
         Ok(detector) => detector,
         Err(message) => {
@@ -493,26 +516,89 @@ pub fn track_video(
             None
         }
     };
-    // The frame rate is only a fallback clock for frames whose container
-    // gives no timestamp; the decoder's own position is preferred.
-    let frame_rate = clipcut_media::probe(video)
-        .ok()
-        .and_then(|info| info.video.map(|stream| stream.frame_rate));
-    let mut decoder = clipcut_media::Decoder::open(video, &clipcut_media::DecodeOptions::default())
-        .map_err(|error| {
-            format!(
-                "failed to open {} for face tracking: {error}",
-                video.display()
-            )
-        })?;
+    let info = clipcut_media::probe(video).ok();
+    let duration = info
+        .as_ref()
+        .and_then(|info| info.duration)
+        .map(|duration| duration.as_f64() as f32)
+        .filter(|duration| *duration > 0.0);
+    let frame_rate = info
+        .as_ref()
+        .and_then(|info| info.video.as_ref().map(|stream| stream.frame_rate));
+
+    let Some(detector) = detector else {
+        // Fast path: no decoding, keyframes straight from the probe.
+        let stream = info
+            .and_then(|info| info.video)
+            .ok_or_else(|| format!("{} has no video frames to track", video.display()))?;
+        if stream.width == 0 || stream.height == 0 {
+            return Err(format!("{} has no video frames to track", video.display()));
+        }
+        let center_x = center_crop_x(stream.width, stream.height);
+        let duration = duration.unwrap_or(0.0);
+        let mut keyframes = Vec::new();
+        let mut t = 0.0f32;
+        loop {
+            keyframes.push(CropKeyframe {
+                t,
+                crop_x: center_x,
+            });
+            if t >= duration {
+                break;
+            }
+            t = (t + SAMPLE_INTERVAL_SECONDS).min(duration);
+        }
+        on_progress(1.0);
+        return Ok(TrackedVideo {
+            keyframes,
+            frame_width: stream.width,
+            frame_height: stream.height,
+        });
+    };
+
+    // Source size first, so the decode can be scaled down.
+    let (source_w, source_h) = match info.as_ref().and_then(|info| info.video.as_ref()) {
+        Some(stream) if stream.width > 0 && stream.height > 0 => (stream.width, stream.height),
+        _ => {
+            let probe_decoder =
+                clipcut_media::Decoder::open(video, &clipcut_media::DecodeOptions::default())
+                    .map_err(|error| {
+                        format!(
+                            "failed to open {} for face tracking: {error}",
+                            video.display()
+                        )
+                    })?;
+            (probe_decoder.width(), probe_decoder.height())
+        }
+    };
+    if source_w == 0 || source_h == 0 {
+        return Err(format!("{} has no video frames to track", video.display()));
+    }
+    let (decode_w, decode_h) = if source_w > TRACK_MAX_WIDTH {
+        let height = (source_h as u64 * TRACK_MAX_WIDTH as u64 / source_w as u64).max(2) as u32;
+        (TRACK_MAX_WIDTH, height & !1)
+    } else {
+        (source_w, source_h)
+    };
+    let decode_options = clipcut_media::DecodeOptions::default().scaled_to(decode_w, decode_h);
+    let mut decoder = clipcut_media::Decoder::open(video, &decode_options).map_err(|error| {
+        format!(
+            "failed to open {} for face tracking: {error}",
+            video.display()
+        )
+    })?;
     let frame_w = decoder.width();
     let frame_h = decoder.height();
     if frame_w == 0 || frame_h == 0 {
         return Err(format!("{} has no video frames to track", video.display()));
     }
     let mut sampler = KeyframeSampler::new(frame_w, frame_h, options.alpha);
+    sampler.sample_interval = SAMPLE_INTERVAL_SECONDS;
     let mut index: u64 = 0;
     loop {
+        if cancelled() {
+            return Err("cancelled".to_string());
+        }
         let frame = decoder.next_frame().map_err(|error| {
             format!(
                 "failed to decode {} for face tracking: {error}",
@@ -523,17 +609,32 @@ pub fn track_video(
             break;
         };
         let t = frame_time(&decoder, frame_rate.as_ref(), index);
-        sampler.push_frame(t, frame.pixels(), detector.as_ref());
+        sampler.push_frame(t, frame.pixels(), Some(&detector));
+        if let Some(duration) = duration {
+            on_progress((t / duration).clamp(0.0, 1.0));
+        }
         index += 1;
     }
-    let keyframes = sampler.finish();
+    on_progress(1.0);
+    let scale = source_w as f32 / frame_w as f32;
+    let keyframes: Vec<CropKeyframe> = sampler
+        .finish()
+        .into_iter()
+        .map(|keyframe| {
+            let crop_x = (keyframe.crop_x as f32 * scale).round() as u32;
+            CropKeyframe {
+                t: keyframe.t,
+                crop_x: crop_x & !1,
+            }
+        })
+        .collect();
     if keyframes.is_empty() {
         return Err(format!("{} has no video frames to track", video.display()));
     }
     Ok(TrackedVideo {
         keyframes,
-        frame_width: frame_w,
-        frame_height: frame_h,
+        frame_width: source_w,
+        frame_height: source_h,
     })
 }
 
@@ -584,6 +685,10 @@ pub struct KeyframeSampler {
     center_x: u32,
     index: u64,
     keyframes: Vec<CropKeyframe>,
+    /// When above zero, sample by time: one keyframe per this many
+    /// seconds instead of every [`DETECT_EVERY_N_FRAMES`] frames.
+    pub sample_interval: f32,
+    last_sample_t: f32,
 }
 
 impl KeyframeSampler {
@@ -595,6 +700,8 @@ impl KeyframeSampler {
             center_x: center_crop_x(frame_w, frame_h),
             index: 0,
             keyframes: Vec::new(),
+            sample_interval: 0.0,
+            last_sample_t: f32::NEG_INFINITY,
         }
     }
 
@@ -604,7 +711,12 @@ impl KeyframeSampler {
     pub fn push_frame(&mut self, t: f32, rgba: &[u8], detector: Option<&FaceDetector>) {
         let index = self.index;
         self.index += 1;
-        if !index.is_multiple_of(u64::from(DETECT_EVERY_N_FRAMES)) {
+        if self.sample_interval > 0.0 {
+            if t - self.last_sample_t < self.sample_interval {
+                return;
+            }
+            self.last_sample_t = t;
+        } else if !index.is_multiple_of(u64::from(DETECT_EVERY_N_FRAMES)) {
             return;
         }
         let crop_x = match detector {
@@ -860,9 +972,11 @@ mod tests {
         assert_eq!(tracked.frame_width, video.width);
         assert_eq!(tracked.frame_height, video.height);
         let expected_x = center_crop_x(video.width, video.height);
-        assert!(keyframes
-            .iter()
-            .all(|keyframe| keyframe.crop_x == expected_x));
+        assert!(
+            keyframes
+                .iter()
+                .all(|keyframe| keyframe.crop_x == expected_x)
+        );
         assert!(keyframes.windows(2).all(|pair| pair[1].t >= pair[0].t));
     }
 }
