@@ -15,9 +15,11 @@ use std::time::Duration;
 use clipcut_speech::transcribe::Segment;
 use serde::{Deserialize, Serialize};
 
-/// Model Gemini yang dipakai untuk memilih momen. Flash cukup cepat dan
-/// murah untuk tugas ini.
-pub const GEMINI_MODEL: &str = "gemini-2.5-flash";
+/// Model Gemini bawaan untuk memilih momen dan transkripsi, dipakai
+/// bila Pengaturan tidak menyebut model lain. gemini-2.5-flash sudah
+/// ditutup untuk pengguna baru (HTTP 404), jadi bawaannya model yang
+/// menggantikannya.
+pub const DEFAULT_GEMINI_MODEL: &str = "gemini-3.5-flash-lite";
 
 /// Environment variable tempat kunci API Gemini dibaca.
 pub const GEMINI_API_KEY_ENV: &str = "CLIPCUT_GEMINI_API_KEY";
@@ -167,8 +169,9 @@ pub fn parse_moments_response(text: &str, duration_seconds: f64) -> Result<Vec<M
 /// Kirim prompt ke Gemini dan kembalikan teks jawaban pertama.
 /// Kunci API dikirim lewat header x-goog-api-key, bukan di URL, supaya
 /// tidak muncul di log.
-fn fetch_gemini(prompt: &str, api_key: &str) -> Result<String, String> {
-    let url = format!("{GEMINI_API_BASE}/{GEMINI_MODEL}:generateContent");
+fn fetch_gemini(prompt: &str, api_key: &str, model: Option<&str>) -> Result<String, String> {
+    let model = clipcut_speech::tts::normalize_gemini_model(model, DEFAULT_GEMINI_MODEL);
+    let url = format!("{GEMINI_API_BASE}/{model}:generateContent");
     let body = serde_json::json!({
         "contents": [{ "parts": [{ "text": prompt }] }],
         "generationConfig": {
@@ -223,10 +226,11 @@ pub fn pick_moments(
     segments: &[Segment],
     duration_seconds: f64,
     settings_key: Option<&str>,
+    model: Option<&str>,
 ) -> Result<Vec<Moment>, String> {
     let api_key = gemini_api_key_from(settings_key)?;
     pick_moments_with(segments, duration_seconds, |prompt| {
-        fetch_gemini(prompt, &api_key)
+        fetch_gemini(prompt, &api_key, model)
     })
 }
 
@@ -362,7 +366,8 @@ mod tests {
     fn missing_api_key_fails_with_clear_error() {
         let saved = std::env::var(GEMINI_API_KEY_ENV).ok();
         unsafe { std::env::remove_var(GEMINI_API_KEY_ENV) };
-        let error = pick_moments(&two_segments(), 60.0, None).expect_err("missing key should fail");
+        let error =
+            pick_moments(&two_segments(), 60.0, None, None).expect_err("missing key should fail");
         if let Some(key) = saved {
             unsafe { std::env::set_var(GEMINI_API_KEY_ENV, key) };
         }

@@ -238,8 +238,6 @@ impl TranscriptionEngine {
     }
 }
 
-/// Model Gemini untuk transkripsi, sama dengan model momen.
-pub const GEMINI_TRANSCRIBE_MODEL: &str = "gemini-2.5-flash";
 /// Panjang maksimum satu potongan audio per permintaan Gemini (detik).
 /// WAV 16 kHz mono 16-bit = 32 KB/detik, jadi 5 menit sekitar 9,6 MB
 /// mentah (sekitar 12,8 MB base64), di bawah batas inline Gemini.
@@ -385,6 +383,7 @@ fn gemini_response_text(body: &serde_json::Value) -> Result<String, String> {
 /// Transkripsi satu potongan WAV lewat Gemini.
 fn gemini_transcribe_chunk(
     api_key: &str,
+    model: &str,
     wav: &[u8],
     offset_seconds: f64,
 ) -> Result<Vec<Segment>, String> {
@@ -396,9 +395,8 @@ fn gemini_transcribe_chunk(
         ]}],
         "generationConfig": {"response_mime_type": "application/json", "temperature": 0.0}
     });
-    let url = format!(
-        "https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_TRANSCRIBE_MODEL}:generateContent"
-    );
+    let url =
+        format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent");
     let agent = ureq::AgentBuilder::new()
         .timeout(std::time::Duration::from_secs(300))
         .build();
@@ -431,7 +429,10 @@ pub fn transcribe_segment_gemini(
     input: &Path,
     srt_path: &Path,
     api_key: &str,
+    model: Option<&str>,
 ) -> Result<Transcription, String> {
+    let model =
+        clipcut_speech::tts::normalize_gemini_model(model, crate::moments::DEFAULT_GEMINI_MODEL);
     if api_key.trim().is_empty() {
         return Err("kunci API Gemini belum diisi di Pengaturan > Auto Clip".to_string());
     }
@@ -445,7 +446,12 @@ pub fn transcribe_segment_gemini(
     let mut segments = Vec::new();
     for (start, end, offset) in gemini_chunk_ranges(total_samples, SAMPLE_RATE) {
         let chunk = wav_bytes(&pcm[start * 2..end * 2]);
-        segments.extend(gemini_transcribe_chunk(api_key.trim(), &chunk, offset)?);
+        segments.extend(gemini_transcribe_chunk(
+            api_key.trim(),
+            &model,
+            &chunk,
+            offset,
+        )?);
     }
     segments.sort_by(|a, b| a.start.total_cmp(&b.start));
     if segments.is_empty() {
