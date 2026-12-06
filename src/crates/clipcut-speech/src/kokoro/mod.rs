@@ -1465,10 +1465,10 @@ impl Kokoro {
 pub(crate) mod tests {
     use super::*;
 
-    /// The installed model's folder: `CONCAT_KOKORO_DIR`, or the app's own
+    /// The installed model's folder: `CLIPCUT_KOKORO_DIR`, or the app's own
     /// data folder.
     pub(crate) fn installed_dir() -> PathBuf {
-        if let Some(dir) = std::env::var_os("CONCAT_KOKORO_DIR") {
+        if let Some(dir) = clipcut_log::env::var_os("CLIPCUT_KOKORO_DIR") {
             return PathBuf::from(dir);
         }
         let dirs = clipcut_host::AppDirs::locate().expect("the app's folders");
@@ -1476,7 +1476,7 @@ pub(crate) mod tests {
     }
 
     /// The twenty-second paragraph's time with each network named in
-    /// `CONCAT_KOKORO_NETWORKS` (comma-separated paths), on the CPU and on
+    /// `CLIPCUT_KOKORO_NETWORKS` (comma-separated paths), on the CPU and on
     /// the accelerator.
     #[test]
     #[ignore = "needs the downloaded model and the exports to compare"]
@@ -1484,7 +1484,7 @@ pub(crate) mod tests {
         let dir = installed_dir();
         let go = AtomicBool::new(false);
         let paragraph = PARAGRAPH;
-        let networks = std::env::var("CONCAT_KOKORO_NETWORKS").unwrap_or_default();
+        let networks = clipcut_log::env::var("CLIPCUT_KOKORO_NETWORKS").unwrap_or_default();
         for network in networks.split(',').filter(|n| !n.is_empty()) {
             for accelerate in [false, true] {
                 let options = Options {
