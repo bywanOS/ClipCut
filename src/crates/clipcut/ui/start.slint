@@ -740,15 +740,21 @@ component CreateTile inherits Pressable {
     in property <string> title;
     in property <string> note;
     in property <bool> primary;
+    /// the brand gradient, orange to magenta to purple: Auto Clip
+    in property <bool> brand;
 
     // The main action is the light card - the page's ink turned into a
     // surface, the way the website's one light pill is - and the rest are
     // flat cards, no outline, lifting a step under the pointer.
-    property <color> ink: root.primary ? Theme.launch-page : Theme.fg;
+    property <color> ink: root.brand ? #ffffff
+        : root.primary ? Theme.launch-page : Theme.fg;
 
     label: root.title;
     radius: 22px;
-    background: root.primary
+    background: root.brand ? (root.lit || root.down
+            ? @linear-gradient(90deg, #fb923c 0%, #e879f9 55%, #a78bfa 100%)
+            : @linear-gradient(90deg, #f97316 0%, #d946ef 55%, #7c3aed 100%))
+        : root.primary
         ? (root.down ? Theme.fg.with-alpha(0.82) : root.lit ? Theme.fg.with-alpha(0.9) : Theme.fg)
         : (root.lit ? Theme.launch-raised : Theme.launch-panel);
     opacity: root.enabled ? 1.0 : 0.45;
@@ -766,14 +772,15 @@ component CreateTile inherits Pressable {
                 width: 42px;
                 height: 42px;
                 border-radius: self.width / 2;
-                background: root.primary ? root.ink.with-alpha(0.1) : Theme.launch-field;
+                background: root.brand ? #ffffff.with-alpha(0.18)
+                    : root.primary ? root.ink.with-alpha(0.1) : Theme.launch-field;
 
                 Icon {
                     x: (parent.width - self.width) / 2;
                     y: (parent.height - self.height) / 2;
                     glyph: root.glyph;
                     size: 19px;
-                    weight: root.primary ? 2.3 : 1.9;
+                    weight: root.primary || root.brand ? 2.3 : 1.9;
                     tint: root.ink;
                 }
             }
@@ -794,7 +801,8 @@ component CreateTile inherits Pressable {
 
             Text {
                 text: root.note;
-                color: root.primary ? root.ink.with-alpha(0.72) : Theme.fg-dim;
+                color: root.brand ? #ffffff.with-alpha(0.85)
+                    : root.primary ? root.ink.with-alpha(0.72) : Theme.fg-dim;
                 font-size: Theme.fs;
                 overflow: elide;
             }
@@ -1306,13 +1314,19 @@ component SideButton inherits Pressable {
     in property <Glyph> glyph;
     in property <string> title;
     in property <bool> primary;
+    /// the brand gradient, orange to magenta to purple: Auto Clip
+    in property <bool> brand;
 
-    property <color> ink: root.primary ? Theme.launch-page : Theme.fg;
+    property <color> ink: root.brand ? #ffffff
+        : root.primary ? Theme.launch-page : Theme.fg;
 
     label: root.title;
     radius: 12px;
     height: 44px;
-    background: root.primary
+    background: root.brand ? (root.lit || root.down
+            ? @linear-gradient(90deg, #fb923c 0%, #e879f9 55%, #a78bfa 100%)
+            : @linear-gradient(90deg, #f97316 0%, #d946ef 55%, #7c3aed 100%))
+        : root.primary
         ? (root.down ? Theme.fg.with-alpha(0.82) : root.lit ? Theme.fg.with-alpha(0.9) : Theme.fg)
         : (root.lit || root.down ? Theme.launch-field : Theme.launch-raised);
     opacity: root.enabled ? 1.0 : 0.45;
@@ -1330,7 +1344,7 @@ component SideButton inherits Pressable {
             Icon {
                 glyph: root.glyph;
                 size: 16px;
-                weight: root.primary ? 2.3 : 1.9;
+                weight: root.primary || root.brand ? 2.3 : 1.9;
                 tint: root.ink;
             }
         }
@@ -1773,6 +1787,7 @@ component WideHome inherits Rectangle {
     callback compose();
     callback open();
     callback import-capcut();
+    callback auto-clip();
     callback open-recent(path: string);
     callback forget-recent(path: string);
     callback reveal-recent(path: string);
@@ -1802,7 +1817,7 @@ component WideHome inherits Rectangle {
         border-radius: 18px;
         background: Theme.launch-panel;
 
-        property <int> verbs: root.capcut ? 3 : 2;
+        property <int> verbs: root.capcut ? 4 : 3;
         property <length> verbs-h: self.verbs * 44px + (self.verbs - 1) * 8px;
         property <length> links-h: Links.desk.length * 34px;
         property <length> news-h: 156px;
@@ -1834,6 +1849,14 @@ component WideHome inherits Rectangle {
                 title: I18n.t("start.importCapcut");
                 enabled: !root.busy;
                 clicked => { root.import-capcut(); }
+            }
+
+            SideButton {
+                brand: true;
+                glyph: Glyph.auto-clip;
+                title: I18n.t("autoClip.title");
+                enabled: !root.busy;
+                clicked => { root.auto-clip(); }
             }
 
             Rectangle { vertical-stretch: 1; }
@@ -2016,6 +2039,7 @@ component NarrowHome inherits Rectangle {
     callback compose();
     callback open();
     callback import-capcut();
+    callback auto-clip();
     callback open-settings();
     callback open-recent(path: string);
     callback forget-recent(path: string);
@@ -2113,6 +2137,18 @@ component NarrowHome inherits Rectangle {
                 clicked => { root.compose(); }
             }
 
+            Rectangle { height: 12px; }
+
+            CreateTile {
+                height: 72px;
+                brand: true;
+                glyph: Glyph.auto-clip;
+                title: I18n.t("autoClip.title");
+                note: I18n.t("start.autoClipNote");
+                enabled: !root.busy;
+                clicked => { root.auto-clip(); }
+            }
+
             Rectangle { height: 32px; }
 
             SectionHead {
@@ -2205,6 +2241,8 @@ export component StartScreen inherits Rectangle {
     callback open();
     /// Make a project of a CapCut draft, picked from CapCut's drafts.
     callback import-capcut();
+    /// Open Auto Clip, without a project first.
+    callback auto-clip();
     callback open-recent(path: string);
     callback forget-recent(path: string);
     callback reveal-recent(path: string);
@@ -2232,6 +2270,7 @@ export component StartScreen inherits Rectangle {
         compose => { root.compose(); }
         open => { root.open(); }
         import-capcut => { root.import-capcut(); }
+        auto-clip => { root.auto-clip(); }
         open-recent(path) => { root.open-recent(path); }
         forget-recent(path) => { root.forget-recent(path); }
         reveal-recent(path) => { root.reveal-recent(path); }
@@ -2252,6 +2291,7 @@ export component StartScreen inherits Rectangle {
         compose => { root.compose(); }
         open => { root.open(); }
         import-capcut => { root.import-capcut(); }
+        auto-clip => { root.auto-clip(); }
         open-settings => { root.open-settings(); }
         open-recent(path) => { root.open-recent(path); }
         forget-recent(path) => { root.forget-recent(path); }
