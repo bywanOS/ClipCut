@@ -286,7 +286,7 @@ impl Default for Policy {
                 // crash (#762).
                 Try {
                     label: "drawing on the CPU",
-                    env: vec![("CONCAT_GPU", "software")],
+                    env: vec![("CLIPCUT_GPU", "software")],
                     after: Death::in_graphics,
                 },
             ],
@@ -906,7 +906,7 @@ mod tests {
         let policy = Policy::default();
         assert_eq!(policy.tries.len(), 2);
         assert!(policy.tries[0].env.is_empty());
-        assert_eq!(policy.tries[1].env, vec![("CONCAT_GPU", "software")]);
+        assert_eq!(policy.tries[1].env, vec![("CLIPCUT_GPU", "software")]);
         assert_eq!(Policy::once().tries.len(), 1);
     }
 
@@ -924,7 +924,7 @@ mod tests {
     }
 
     /// How the stand-in worker below is told to behave.
-    const PLAY: &str = "CONCAT_WORKER_TEST_PLAY";
+    const PLAY: &str = "CLIPCUT_WORKER_TEST_PLAY";
 
     /// The stand-in's job: counts to its request, and does what [`PLAY`]
     /// says when it reaches 2 - unless drawing "on the CPU", the second
@@ -939,7 +939,7 @@ mod tests {
 
         fn run(request: u32, context: &Context<u32>) -> Result<String, Halt> {
             let play = std::env::var(PLAY).unwrap_or_default();
-            let second = std::env::var("CONCAT_GPU").is_ok_and(|gpu| gpu == "software");
+            let second = clipcut_log::env::var("CLIPCUT_GPU").is_ok_and(|gpu| gpu == "software");
             for step in 0..request {
                 if step == 2 && !second {
                     match play.as_str() {
