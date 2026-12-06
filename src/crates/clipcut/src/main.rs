@@ -81,7 +81,7 @@ fn main() -> Result<(), slint::PlatformError> {
     if let Ok(Launch::Mcp(mode)) = launch {
         let mode = mode
             .or_else(|| {
-                std::env::var("CONCAT_MCP_MODE")
+                clipcut_log::env::var("CLIPCUT_MCP_MODE")
                     .ok()
                     .and_then(|word| clipcut_mcp::Mode::parse(&word))
             })

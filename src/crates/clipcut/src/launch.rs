@@ -28,7 +28,7 @@ pub enum Launch {
     /// Serve the ClipCut API to an AI agent as an MCP server on standard
     /// input and output, with no window: what an agent's configuration
     /// names (docs/MCP.md). The mode, when given: through the window's
-    /// server, on its own, or whichever is there; `CONCAT_MCP_MODE`
+    /// server, on its own, or whichever is there; `CLIPCUT_MCP_MODE`
     /// otherwise, and `auto` without that.
     Mcp(Option<clipcut_mcp::Mode>),
     /// Print the ClipCut API's whole contract as JSON Schema and exit:

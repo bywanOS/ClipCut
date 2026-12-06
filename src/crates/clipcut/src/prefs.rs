@@ -474,7 +474,7 @@ pub struct Preferences {
     /// words are empty. None starts titles in the bundled face.
     pub title_look: Option<TitleLook>,
     /// What the log records, by the name clipcut_host::logs reads: `info`
-    /// unless the Settings sheet was asked for more or less. CONCAT_LOG in
+    /// unless the Settings sheet was asked for more or less. CLIPCUT_LOG in
     /// the environment overrides it for one run.
     pub log_level: Option<String>,
     /// How the voiceover panel was last set up.

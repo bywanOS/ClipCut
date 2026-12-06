@@ -397,7 +397,7 @@ pub const MACOS: bool = cfg!(target_os = "macos");
 /// Set when the start found only a software adapter (Microsoft Basic
 /// Render Driver, llvmpipe) though nothing asked for one: the machine has
 /// no graphics driver ClipCut can draw with. A safe start's or the
-/// person's own CONCAT_GPU=software is not this; those have notices of
+/// person's own CLIPCUT_GPU=software is not this; those have notices of
 /// their own.
 static NO_DRIVER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -427,7 +427,7 @@ pub fn select_backend(
 ) -> Result<Option<Gpu>, PlatformError> {
     // Software asked for before anything was found - a safe start, or the
     // person - rather than the only adapter there is.
-    let chosen = std::env::var("CONCAT_GPU")
+    let chosen = clipcut_log::env::var("CLIPCUT_GPU")
         .is_ok_and(|value| value.trim().eq_ignore_ascii_case("software"));
     // The device the renderer and the monitor share. Taken first, because
     // the backend is selected with it.
@@ -439,14 +439,14 @@ pub fn select_backend(
     // the export with it (#480, #503). Skia's own CPU rasteriser draws the
     // window instead - with no device to lose, and faster than Skia's GPU
     // path run on a CPU - and the monitor composites on a device of its
-    // own, on the software adapter too (CONCAT_GPU, which the compositor
+    // own, on the software adapter too (CLIPCUT_GPU, which the compositor
     // reads), handing the window pixels as it does with no GPU at all.
     // A Mac asked to draw in software has no software adapter to find
     // (`Gpu::acquire` comes back empty), and Slint's own choice would be
     // Skia on Metal again - the device that would not open (#600). Skia's
     // own rasteriser draws the window instead, as on WARP.
     let asked = cfg!(target_vendor = "apple")
-        && std::env::var("CONCAT_GPU")
+        && clipcut_log::env::var("CLIPCUT_GPU")
             .is_ok_and(|value| value.trim().eq_ignore_ascii_case("software"));
     let software = asked || gpu.as_ref().is_some_and(Gpu::is_software);
     if asked {
@@ -465,7 +465,7 @@ pub fn select_backend(
         // SAFETY: the process is single-threaded at this point - the
         // backend, the engine's threads and the window all come after
         // this function - so nothing reads the environment concurrently.
-        unsafe { std::env::set_var("CONCAT_GPU", "software") };
+        unsafe { std::env::set_var("CLIPCUT_GPU", "software") };
         gpu = None;
     } else if gpu.is_none() {
         log::warn!("gpu: wanted a GPU and found no adapter; the monitor composites on the CPU");

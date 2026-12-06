@@ -77,12 +77,12 @@ impl Gpu {
         descriptor.backend_options.dx12.shader_compiler =
             wgpu::Dx12Compiler::from_env().unwrap_or(wgpu::Dx12Compiler::Fxc);
         let instance = wgpu::Instance::new(descriptor);
-        // CONCAT_GPU=software opens the software rasteriser - WARP on
+        // CLIPCUT_GPU=software opens the software rasteriser - WARP on
         // Windows, lavapipe on Linux - in place of the GPU: the way round a
         // driver that draws the whole window as coloured dots (#389, #242),
         // and the way to tell that it is the driver. The window works on
         // WARP; see `is_software`.
-        let software = std::env::var("CONCAT_GPU")
+        let software = clipcut_log::env::var("CLIPCUT_GPU")
             .is_ok_and(|value| value.trim().eq_ignore_ascii_case("software"));
         if software {
             log::warn!("gpu: the software rasteriser draws the window in place of the GPU");

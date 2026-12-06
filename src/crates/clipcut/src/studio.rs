@@ -2925,7 +2925,7 @@ impl Studio {
             start.location = location.to_owned();
         }
         // The remembered log level, unless this run's environment named
-        // one: CONCAT_LOG is the louder ask.
+        // one: CLIPCUT_LOG is the louder ask.
         if clipcut_host::logs::environment_level().is_none()
             && let Some(level) = prefs
                 .log_level

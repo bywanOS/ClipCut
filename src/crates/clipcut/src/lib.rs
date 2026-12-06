@@ -3504,15 +3504,15 @@ fn safe_start() -> (Option<clipcut_host::jobs::Tripwire>, bool) {
     // the CPU, and nothing in the log saying why, could not be told apart
     // from a driver that would not open.
     let how = "drawing in software";
-    match std::env::var("CONCAT_GPU") {
+    match clipcut_log::env::var("CLIPCUT_GPU") {
         // Set before ClipCut started: it wins over the setting either way.
         Ok(value) if value.trim().eq_ignore_ascii_case("software") => {
-            log::info!("start: {how} · CONCAT_GPU=software was set in the environment");
+            log::info!("start: {how} · CLIPCUT_GPU=software was set in the environment");
         }
         Ok(value) => {
             if preferences.draws_in_software() {
                 log::info!(
-                    "start: CONCAT_GPU={} set in the environment wins over the setting that would draw in software",
+                    "start: CLIPCUT_GPU={} set in the environment wins over the setting that would draw in software",
                     value.trim()
                 );
             }
@@ -3531,10 +3531,10 @@ fn safe_start() -> (Option<clipcut_host::jobs::Tripwire>, bool) {
         }
         Err(_) => {}
     }
-    if preferences.draws_in_software() && std::env::var_os("CONCAT_GPU").is_none() {
+    if preferences.draws_in_software() && clipcut_log::env::var_os("CLIPCUT_GPU").is_none() {
         // SAFETY: on a desk the process is single-threaded here, as for the
         // scale above.
-        unsafe { std::env::set_var("CONCAT_GPU", "software") };
+        unsafe { std::env::set_var("CLIPCUT_GPU", "software") };
     }
     // Said on every launch it holds, not only the first: the person on
     // the CPU is the one who wants to know why the window is slow.
@@ -3542,7 +3542,7 @@ fn safe_start() -> (Option<clipcut_host::jobs::Tripwire>, bool) {
     (Some(clipcut_host::jobs::Tripwire::arm(&mark)), safe)
 }
 
-/// `concat --software`: Settings > General's GPU switch turned off before
+/// `clipcut --software`: Settings > General's GPU switch turned off before
 /// the window opens, so this launch and every one after it draws in
 /// software - the way into a window that a driver draws as coloured
 /// squares, where the switch itself cannot be seen. The switch turns it
