@@ -68,13 +68,13 @@ step() {
 }
 
 cd "$repo/src"
-step "compositor tests" env CONCAT_REQUIRE_GPU=1 cargo test -p clipcut-render --lib
-step "effects within budget" env CONCAT_REQUIRE_GPU=1 cargo test -p clipcut-render --lib \
+step "compositor tests" env CLIPCUT_REQUIRE_GPU=1 cargo test -p clipcut-render --lib
+step "effects within budget" env CLIPCUT_REQUIRE_GPU=1 cargo test -p clipcut-render --lib \
   every_shader_package_draws_a_4k_frame_within_its_budget -- --nocapture
 step "worker runtime" cargo test -p clipcut-worker
 step "app build" cargo build --profile quick --bin clipcut
 step "export" cargo run --profile quick --bin clipcut -- --smoke-export "$clip"
-step "export, first worker crashes" env CONCAT_TEST_EXPORT_WORKER_ABORT=1 \
+step "export, first worker crashes" env CLIPCUT_TEST_EXPORT_WORKER_ABORT=1 \
   cargo run --profile quick --bin clipcut -- --smoke-export "$clip"
 
 echo

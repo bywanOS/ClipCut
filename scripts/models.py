@@ -53,21 +53,21 @@ TABLES = {
 # version to fill in. Installers and binaries, never an archive of a
 # folder - a person downloads the thing they run.
 BUNDLES = [
-    ("macos", "arm64", "dmg", "Concat-{v}-macos-arm64.dmg"),
-    ("macos", "x86_64", "dmg", "Concat-{v}-macos-x86_64.dmg"),
-    ("linux", "x86_64", "deb", "Concat-{v}-linux-x86_64.deb"),
-    ("linux", "x86_64", "rpm", "Concat-{v}-linux-x86_64.rpm"),
-    ("linux", "x86_64", "appimage", "Concat-{v}-x86_64.AppImage"),
-    ("linux", "x86_64", "pacman", "Concat-{v}-linux-x86_64.pkg.tar.zst"),
-    ("linux", "aarch64", "deb", "Concat-{v}-linux-aarch64.deb"),
-    ("linux", "aarch64", "rpm", "Concat-{v}-linux-aarch64.rpm"),
-    ("linux", "aarch64", "appimage", "Concat-{v}-aarch64.AppImage"),
-    ("linux", "aarch64", "pacman", "Concat-{v}-linux-aarch64.pkg.tar.zst"),
-    ("windows", "x86_64", "setup", "Concat-{v}-windows-x86_64-setup.exe"),
-    ("windows", "x86_64", "msi", "Concat-{v}-windows-x86_64.msi"),
-    ("windows", "aarch64", "setup", "Concat-{v}-windows-aarch64-setup.exe"),
-    ("windows", "aarch64", "msi", "Concat-{v}-windows-aarch64.msi"),
-    ("android", "arm64", "apk", "Concat-{v}-android-arm64.apk"),
+    ("macos", "arm64", "dmg", "ClipCut-{v}-macos-arm64.dmg"),
+    ("macos", "x86_64", "dmg", "ClipCut-{v}-macos-x86_64.dmg"),
+    ("linux", "x86_64", "deb", "ClipCut-{v}-linux-x86_64.deb"),
+    ("linux", "x86_64", "rpm", "ClipCut-{v}-linux-x86_64.rpm"),
+    ("linux", "x86_64", "appimage", "ClipCut-{v}-x86_64.AppImage"),
+    ("linux", "x86_64", "pacman", "ClipCut-{v}-linux-x86_64.pkg.tar.zst"),
+    ("linux", "aarch64", "deb", "ClipCut-{v}-linux-aarch64.deb"),
+    ("linux", "aarch64", "rpm", "ClipCut-{v}-linux-aarch64.rpm"),
+    ("linux", "aarch64", "appimage", "ClipCut-{v}-aarch64.AppImage"),
+    ("linux", "aarch64", "pacman", "ClipCut-{v}-linux-aarch64.pkg.tar.zst"),
+    ("windows", "x86_64", "setup", "ClipCut-{v}-windows-x86_64-setup.exe"),
+    ("windows", "x86_64", "msi", "ClipCut-{v}-windows-x86_64.msi"),
+    ("windows", "aarch64", "setup", "ClipCut-{v}-windows-aarch64-setup.exe"),
+    ("windows", "aarch64", "msi", "ClipCut-{v}-windows-aarch64.msi"),
+    ("android", "arm64", "apk", "ClipCut-{v}-android-arm64.apk"),
 ]
 
 
