@@ -122,7 +122,7 @@ pub enum SettingsMsg {
     /// Tombol perbarui tools: perbarui yt-dlp di latar belakang.
     AutoClipUpdateTools,
     /// Pekerja pembaruan tools selesai.
-    AutoClipToolsUpdated(Result<concat_clip::download::YtDlpUpdate, String>),
+    AutoClipToolsUpdated(Result<clipcut_clip::download::YtDlpUpdate, String>),
     ModelRemove(String),
     /// A failed download's way round: open the model's first source in
     /// the browser, which the network may let through where it did not
@@ -682,7 +682,7 @@ impl SettingsPane {
                     self.auto_clip_tools_updating = true;
                     self.auto_clip_tools_message = crate::i18n::t("settings.autoClipToolsUpdating");
                     spawn_long(
-                        concat_clip::download::update_yt_dlp,
+                        clipcut_clip::download::update_yt_dlp,
                         |studio, _, _, result| {
                             studio.handle(Msg::Settings(SettingsMsg::AutoClipToolsUpdated(result)))
                         },
@@ -1354,7 +1354,7 @@ impl SettingsPane {
             .unwrap_or_default()
             .to_owned();
         let whisper_present = !whisper_model.is_empty();
-        let yunet_present = concat_clip::face::resolve_yunet_model_with(
+        let yunet_present = clipcut_clip::face::resolve_yunet_model_with(
             studio
                 .prefs
                 .yunet_model_path

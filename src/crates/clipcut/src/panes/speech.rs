@@ -700,10 +700,10 @@ impl SpeechPane {
                 // The many-voices model in a process of its own where the
                 // machine can start one, as captions are: its runtime
                 // failing there costs the read and never the editor.
-                // CONCAT_SPEAK_IN_PROCESS keeps it here.
+                // CLIPCUT_SPEAK_IN_PROCESS keeps it here.
                 let spoken = match apart
                     .then(|| {
-                        std::env::var_os("CONCAT_SPEAK_IN_PROCESS")
+                        clipcut_log::env::var_os("CLIPCUT_SPEAK_IN_PROCESS")
                             .is_none()
                             .then(std::env::current_exe)
                             .and_then(Result::ok)

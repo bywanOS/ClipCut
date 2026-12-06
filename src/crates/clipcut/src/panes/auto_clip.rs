@@ -2,7 +2,7 @@
 //!
 //! The editor window does not call the API dispatcher for this - the Export
 //! sheet does not call it for export either. Instead this pane claims the
-//! window-side one-at-a-time [`Clipper`] slot, then runs the `concat-clip`
+//! window-side one-at-a-time [`Clipper`] slot, then runs the `clipcut-clip`
 //! pipeline on the foreground lane through [`spawn_clip`], reporting each
 //! stage back to the window with [`on_ui`], exactly like export reports its
 //! progress. The stages themselves are unchanged: download the YouTube
@@ -17,10 +17,10 @@
 
 use std::path::{Path, PathBuf};
 
+use clipcut_clip::face::{DEFAULT_POV_ALPHA, TrackOptions};
 use clipcut_doc::commands::Command;
 use clipcut_doc::model::Color;
 use clipcut_speech::JobStage;
-use concat_clip::face::{DEFAULT_POV_ALPHA, TrackOptions};
 
 use crate::host::{on_ui, spawn_clip, spawn_long};
 use crate::i18n::t;
@@ -113,9 +113,9 @@ pub struct ClipDone {
     /// Video segmen yang diproses (untuk pratinjau).
     pub segment: PathBuf,
     /// Momen/klip yang dibuat.
-    pub clips: Vec<concat_clip::moments::Moment>,
+    pub clips: Vec<clipcut_clip::moments::Moment>,
     /// Keyframe crop face tracking untuk pratinjau 9:16.
-    pub crop_keyframes: Vec<concat_clip::face::CropKeyframe>,
+    pub crop_keyframes: Vec<clipcut_clip::face::CropKeyframe>,
 }
 
 /// The Auto Clip pane: the dialog's fields and the job's state.
@@ -169,11 +169,11 @@ pub struct AutoClipPane {
     /// Which transcription engine the user picked: 0 for Whisper, 1 for Gemini.
     pub transcription_engine: i32,
     /// The clips the finished job produced, for the preview list.
-    pub result_clips: Vec<concat_clip::moments::Moment>,
+    pub result_clips: Vec<clipcut_clip::moments::Moment>,
     /// The processed segment file, for previewing the selected clip.
     pub segment_path: String,
     /// Face-tracking crop keyframes for the 9:16 preview.
-    pub crop_keyframes: Vec<concat_clip::face::CropKeyframe>,
+    pub crop_keyframes: Vec<clipcut_clip::face::CropKeyframe>,
     /// Which result clip is selected for preview.
     pub selected_clip: i32,
     /// The rendered preview image file for the selected clip.
@@ -515,7 +515,7 @@ impl AutoClipPane {
                     is_pov,
                     alpha,
                     channel_name,
-                    concat_clip::download::DownloadOptions {
+                    clipcut_clip::download::DownloadOptions {
                         max_height: RESOLUTION_HEIGHTS
                             .get(resolution_index.max(0) as usize)
                             .copied()
@@ -609,7 +609,7 @@ fn run_clip(
     is_pov: bool,
     alpha: f32,
     channel_name: Option<String>,
-    download_options: concat_clip::download::DownloadOptions,
+    download_options: clipcut_clip::download::DownloadOptions,
 ) -> Result<ClipDone, String> {
     use std::sync::atomic::Ordering;
     let cancelled = || cancel.load(Ordering::Relaxed);
@@ -619,7 +619,7 @@ fn run_clip(
     let segment = if source_kind == 1 {
         report_progress("prepare-local", 0.0);
         let save_dir = output.parent().map(|p| p.to_path_buf()).unwrap_or_default();
-        concat_clip::download::prepare_local_segment(
+        clipcut_clip::download::prepare_local_segment(
             std::path::Path::new(&local_path),
             &save_dir,
             parse_time(&start),
@@ -627,7 +627,7 @@ fn run_clip(
         )?
     } else {
         report_progress("download", 0.0);
-        concat_clip::download::download_youtube_segment(
+        clipcut_clip::download::download_youtube_segment(
             &url,
             if start.trim().is_empty() {
                 None
@@ -644,7 +644,7 @@ fn run_clip(
             Path::new("ffmpeg"),
             download_options,
             |progress| {
-                if let concat_clip::download::DownloadProgress::Percent(percent) = progress {
+                if let clipcut_clip::download::DownloadProgress::Percent(percent) = progress {
                     report_progress("download", percent / 100.0);
                 }
             },
@@ -663,7 +663,7 @@ fn run_clip(
             .map(|k| k.trim().to_string())
             .filter(|k| !k.is_empty())
             .ok_or_else(|| t("autoClip.geminiKeyRequired"))?;
-        concat_clip::transcribe::transcribe_segment_gemini(
+        clipcut_clip::transcribe::transcribe_segment_gemini(
             &segment,
             &srt_path,
             &gemini_key,
@@ -672,7 +672,7 @@ fn run_clip(
     } else {
         report_progress("transcribe", 0.0);
         let model_id = clip_auto_model(&dirs).map_err(|_| t("autoClip.whisperModelMissing"))?;
-        concat_clip::transcribe::transcribe_segment(
+        clipcut_clip::transcribe::transcribe_segment(
             &segment,
             &srt_path,
             &dirs,
@@ -690,13 +690,13 @@ fn run_clip(
     let (gemini_api_key, yunet_model_path, gemini_model) = clip_auto_settings(&dirs);
     let yunet_model = yunet_model_path.as_deref().map(std::path::Path::new);
     report_progress("moments", 0.0);
-    let moments = concat_clip::moments::pick_moments(
+    let moments = clipcut_clip::moments::pick_moments(
         &transcription.segments,
         transcription.duration_seconds,
         gemini_api_key.as_deref(),
         gemini_model.as_deref(),
     )?;
-    concat_clip::moments::save_moments(&moments_path, &moments)?;
+    clipcut_clip::moments::save_moments(&moments_path, &moments)?;
     if cancelled() {
         return Err(t("autoClip.cancelled"));
     }
@@ -704,11 +704,11 @@ fn run_clip(
     // first (Klipku's `install_tools` behaviour), reporting progress the
     // same way as the other stages; a failed download falls back to the
     // static center crop inside `track_video`.
-    let yunet_model = concat_clip::face::ensure_yunet_model_with(yunet_model, |progress| {
+    let yunet_model = clipcut_clip::face::ensure_yunet_model_with(yunet_model, |progress| {
         report_progress(progress.stage, progress.progress);
     });
     report_progress("track", 0.0);
-    let tracked = concat_clip::face::track_video(
+    let tracked = clipcut_clip::face::track_video(
         &segment,
         &TrackOptions { pov: is_pov, alpha },
         yunet_model.as_deref(),
@@ -717,16 +717,17 @@ fn run_clip(
         return Err(t("autoClip.cancelled"));
     }
     report_progress("project", 0.0);
-    let project = concat_clip::project::build_project(concat_clip::project::BuildProjectParams {
-        segment: &segment,
-        segments: &transcription.segments,
-        moments: &moments,
-        keyframes: &tracked.keyframes,
-        duration_seconds: transcription.duration_seconds,
-        source_width: tracked.frame_width,
-        source_height: tracked.frame_height,
-        channel_name: channel_name.as_deref(),
-    })?;
+    let project =
+        clipcut_clip::project::build_project(clipcut_clip::project::BuildProjectParams {
+            segment: &segment,
+            segments: &transcription.segments,
+            moments: &moments,
+            keyframes: &tracked.keyframes,
+            duration_seconds: transcription.duration_seconds,
+            source_width: tracked.frame_width,
+            source_height: tracked.frame_height,
+            channel_name: channel_name.as_deref(),
+        })?;
     Ok(ClipDone {
         project,
         moments: moments.len(),
@@ -769,7 +770,7 @@ impl AutoClipPane {
         spawn_long(
             move || {
                 let path =
-                    concat_clip::preview::extract_preview_frame(&segment, at, &keyframes, &out)
+                    clipcut_clip::preview::extract_preview_frame(&segment, at, &keyframes, &out)
                         .ok();
                 (index, path)
             },

@@ -632,9 +632,9 @@ impl CaptionsPane {
                 };
                 // In a process of its own where the machine can start one:
                 // whisper failing there costs the captions one run and never
-                // the editor (#673, #736, #715). CONCAT_TRANSCRIBE_IN_PROCESS
+                // the editor (#673, #736, #715). CLIPCUT_TRANSCRIBE_IN_PROCESS
                 // keeps it here.
-                if std::env::var_os("CONCAT_TRANSCRIBE_IN_PROCESS").is_none()
+                if clipcut_log::env::var_os("CLIPCUT_TRANSCRIBE_IN_PROCESS").is_none()
                     && let Ok(program) = std::env::current_exe()
                     && let Some(heard) =
                         clipcut_speech::apart::transcribe(&program, &dirs, &request, report)

@@ -555,9 +555,9 @@ impl ExportPane {
                 // editor (#868, #824); a crash in the driver costs one
                 // try, drawn again on the CPU (#762). The
                 // titles are painted there too. Where no helper starts - a
-                // sandbox that forbids it - or when CONCAT_EXPORT_IN_PROCESS
+                // sandbox that forbids it - or when CLIPCUT_EXPORT_IN_PROCESS
                 // is set, the export runs here.
-                if std::env::var_os("CONCAT_EXPORT_IN_PROCESS").is_none()
+                if clipcut_log::env::var_os("CLIPCUT_EXPORT_IN_PROCESS").is_none()
                     && let Ok(program) = std::env::current_exe()
                 {
                     let apart = clipcut_host::export_apart::Order::new(
