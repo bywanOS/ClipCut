@@ -141,6 +141,11 @@ export struct SettingsData {
     install-transferred: string,
     /// The Gemini API key, or empty when none is set.
     auto-clip-gemini-key: string,
+    /// The Gemini model moments and transcription call, as typed;
+    /// empty is the default model.
+    auto-clip-gemini-model: string,
+    /// The Gemini TTS model, as typed; empty is the default.
+    auto-clip-gemini-tts-model: string,
     /// The Groq API key, or empty when none is set.
     auto-clip-groq-key: string,
     /// The YuNet model file, by path, or empty when none is set.
@@ -760,6 +765,10 @@ export component SettingsDialog inherits Sheet {
     callback focus-keys();
     /// The Gemini key, as typed.
     callback gemini-key-edited(text: string);
+    /// The Gemini model name, as typed.
+    callback gemini-model-edited(text: string);
+    /// The Gemini TTS model name, as typed.
+    callback gemini-tts-model-edited(text: string);
     /// The Groq key, as typed.
     callback groq-key-edited(text: string);
     /// The YuNet model path, as typed.
@@ -1910,6 +1919,19 @@ export component SettingsDialog inherits Sheet {
 
                 DialogSection {
                     ruled: false;
+                    title: I18n.t("settings.geminiModel");
+                    hint: I18n.t("settings.geminiModelHint");
+
+                    Field {
+                        value: root.data.auto-clip-gemini-model;
+                        placeholder: "gemini-3.5-flash-lite";
+                        technical: true;
+                        edited(text) => { root.gemini-model-edited(text); }
+                    }
+                }
+
+                DialogSection {
+                    ruled: false;
                     title: I18n.t("settings.groqApiKey");
                     hint: I18n.t("settings.groqApiKeyHint");
 
@@ -1958,6 +1980,19 @@ export component SettingsDialog inherits Sheet {
                         options: [I18n.t("settings.ttsKokoro"), I18n.t("settings.ttsGemini")];
                         current: root.data.auto-clip-tts-engine;
                         changed(index) => { root.tts-engine-changed(index); }
+                    }
+                }
+
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.geminiTtsModel");
+                    hint: I18n.t("settings.geminiTtsModelHint");
+
+                    Field {
+                        value: root.data.auto-clip-gemini-tts-model;
+                        placeholder: "gemini-2.5-flash-preview-tts";
+                        technical: true;
+                        edited(text) => { root.gemini-tts-model-edited(text); }
                     }
                 }
 
@@ -2153,6 +2188,8 @@ export component SettingsWindow inherits Window {
     callback model-open-link(id: string);
     callback model-choose-file(id: string);
     callback gemini-key-edited(text: string);
+    callback gemini-model-edited(text: string);
+    callback gemini-tts-model-edited(text: string);
     callback groq-key-edited(text: string);
     callback yunet-model-edited(text: string);
     callback yunet-model-choose-file();
@@ -2222,6 +2259,8 @@ export component SettingsWindow inherits Window {
             model-open-link(id) => { root.model-open-link(id); }
             model-choose-file(id) => { root.model-choose-file(id); }
             gemini-key-edited(text) => { root.gemini-key-edited(text); }
+            gemini-model-edited(text) => { root.gemini-model-edited(text); }
+            gemini-tts-model-edited(text) => { root.gemini-tts-model-edited(text); }
             groq-key-edited(text) => { root.groq-key-edited(text); }
             yunet-model-edited(text) => { root.yunet-model-edited(text); }
             yunet-model-choose-file() => { root.yunet-model-choose-file(); }
