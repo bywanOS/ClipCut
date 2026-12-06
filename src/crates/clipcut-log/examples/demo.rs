@@ -16,7 +16,8 @@ use std::time::Duration;
 fn main() {
     let folder = std::env::temp_dir().join("clipcut-log-demo");
     let (filter, _) = clipcut_log::Filter::parse(
-        &std::env::var(clipcut_log::LEVEL_VARIABLE).unwrap_or_else(|_| "all=debug".to_owned()),
+        &clipcut_log::env::var(clipcut_log::LEVEL_VARIABLE)
+            .unwrap_or_else(|_| "all=debug".to_owned()),
     );
     let opened = clipcut_log::open(clipcut_log::Config {
         folder: Some(folder),
