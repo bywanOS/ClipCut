@@ -9,8 +9,8 @@
 # environment; the files are named relative to the staged folder, which
 # is where nfpm is run from:
 #
-#   cd stage/ClipCut-0.2.13-linux-x86_64
-#   VERSION=0.2.13 NFPM_ARCH=amd64 nfpm package -f ../../assets/linux/nfpm.yaml -p deb -t ..
+#   cd stage/ClipCut-0.11.0-linux-x86_64
+#   VERSION=0.11.0 NFPM_ARCH=amd64 nfpm package -f ../../assets/linux/nfpm.yaml -p deb -t ..
 name: clipcut
 arch: ${NFPM_ARCH}
 platform: linux
