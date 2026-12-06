@@ -24,8 +24,8 @@ fn gpu() -> Option<WgpuCompositor> {
         // machine that says it must run and has no adapter is a broken
         // setup, not a skip.
         assert!(
-            std::env::var_os("CONCAT_REQUIRE_GPU").is_none(),
-            "CONCAT_REQUIRE_GPU is set and no GPU adapter is usable"
+            clipcut_log::env::var_os("CLIPCUT_REQUIRE_GPU").is_none(),
+            "CLIPCUT_REQUIRE_GPU is set and no GPU adapter is usable"
         );
         eprintln!("no usable GPU adapter; skipping");
     }
@@ -33,15 +33,15 @@ fn gpu() -> Option<WgpuCompositor> {
 }
 
 /// [`gpu`], for the suites that draw every package or a wide blur: skipped
-/// on a software adapter unless `CONCAT_REQUIRE_GPU` is set, as the effect
+/// on a software adapter unless `CLIPCUT_REQUIRE_GPU` is set, as the effect
 /// cards are (clipcut-host's cards.rs). On Windows' WARP each of them ran
 /// past five minutes, every compile going through FXC and every pixel
 /// through the CPU, and never finished. Linux's lavapipe runs them under
-/// `CONCAT_REQUIRE_GPU`, and a real GPU always does.
+/// `CLIPCUT_REQUIRE_GPU`, and a real GPU always does.
 fn heavy_gpu() -> Option<WgpuCompositor> {
     let gpu = gpu()?;
-    if gpu.on_software_adapter() && std::env::var_os("CONCAT_REQUIRE_GPU").is_none() {
-        eprintln!("a software adapter only, and CONCAT_REQUIRE_GPU is not set; skipping");
+    if gpu.on_software_adapter() && clipcut_log::env::var_os("CLIPCUT_REQUIRE_GPU").is_none() {
+        eprintln!("a software adapter only, and CLIPCUT_REQUIRE_GPU is not set; skipping");
         return None;
     }
     Some(gpu)
@@ -2809,7 +2809,7 @@ fn a_background_is_wiped_with_its_picture() {
     );
 }
 
-/// `CONCAT_GPU_BUDGET` lifts the gates for a driver that misreads its
+/// `CLIPCUT_GPU_BUDGET` lifts the gates for a driver that misreads its
 /// budget, moves them to a percent, and leaves anything else alone.
 #[test]
 fn the_budget_override_reads_off_and_a_percent_and_refuses_the_rest() {
@@ -3096,7 +3096,7 @@ fn an_exports_planar_frames_survive_on_the_software_adapter() {
     }
 }
 
-/// `CONCAT_GPU_BUDGET` still reads as it did: off lifts both gates, a
+/// `CLIPCUT_GPU_BUDGET` still reads as it did: off lifts both gates, a
 /// percentage moves the creation gate there and the loss gate four points
 /// above, and anything else is no choice at all.
 #[test]
