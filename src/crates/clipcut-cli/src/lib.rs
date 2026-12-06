@@ -710,11 +710,9 @@ fn render_project(
                 total,
                 stage,
                 ..
-            } => {
-                if total > 0 {
-                    eprint!("\r{stage}: {frame}/{total} frames");
-                    let _ = std::io::stderr().flush();
-                }
+            } if total > 0 => {
+                eprint!("\r{stage}: {frame}/{total} frames");
+                let _ = std::io::stderr().flush();
             }
             clipcut_api::Event::ExportDone { output, .. } => {
                 *outcome.lock().expect("the outcome lock") = Some(Ok(output));
