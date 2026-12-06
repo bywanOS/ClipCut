@@ -360,7 +360,9 @@ export component AutoClipDialog inherits Rectangle {
         padding-left: root.inset-left + 16px;
         padding-right: root.inset-right + 16px;
         spacing: 12px;
-        alignment: start;
+        // No alignment: start here — it would give PaneScroll its preferred
+        // height (0) instead of letting vertical-stretch absorb the space
+        // between the pinned header and footer, collapsing the body.
 
         HorizontalLayout {
             spacing: 12px;
