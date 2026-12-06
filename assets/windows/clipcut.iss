@@ -5,8 +5,8 @@
 ; person double-clicks, and it puts ClipCut in the Start menu and can take
 ; it out again. Everything it needs is handed in on the command line:
 ;
-;   iscc /DVersion=0.2.13 /DArch=x64compatible /DSuffix=x86_64 ^
-;        /DStage=C:\...\stage\ClipCut-0.2.13-windows-x86_64 /DOut=C:\...\stage ^
+;   iscc /DVersion=0.11.0 /DArch=x64compatible /DSuffix=x86_64 ^
+;        /DStage=C:\...\stage\ClipCut-0.11.0-windows-x86_64 /DOut=C:\...\stage ^
 ;        assets\windows\clipcut.iss
 ;
 ; Arch is Inno's own word for the machine: x64compatible for the x86_64

@@ -8,9 +8,9 @@
   Group Policy, Intune, winget - and it installs for the machine, into
   Program Files, with a Start menu entry and a clean uninstall. Handed in:
 
-    wix build -arch x64 -d Version=0.2.13 -d Root=C:\...\ClipCut
-              -d Stage=C:\...\stage\ClipCut-0.2.13-windows-x86_64
-              -o stage\ClipCut-0.2.13-windows-x86_64.msi assets\windows\clipcut.wxs
+    wix build -arch x64 -d Version=0.11.0 -d Root=C:\...\ClipCut
+              -d Stage=C:\...\stage\ClipCut-0.11.0-windows-x86_64
+              -o stage\ClipCut-0.11.0-windows-x86_64.msi assets\windows\clipcut.wxs
 
   Root is the repository: WiX resolves a source path against where it is
   run from, not against this file.
