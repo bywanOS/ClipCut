@@ -78,7 +78,7 @@ enum Command {
         socket: Option<PathBuf>,
         /// The token every connection presents first. Minted when not
         /// given, and printed either way.
-        #[arg(long, env = "CONCAT_API_TOKEN")]
+        #[arg(long, env = "CLIPCUT_API_TOKEN")]
         token: Option<String>,
         /// A folder the API may write under: created projects, exports,
         /// preview files. Repeatable. Your home when none is given; `/`
@@ -156,6 +156,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         log::logger().flush();
         std::process::exit(status);
     }
+    // clap reads CLIPCUT_API_TOKEN itself; adopt the old CONCAT_ spelling
+    // first so setups from before the rename keep working.
+    clipcut_log::env::adopt_legacy("CLIPCUT_API_TOKEN");
     let command = Cli::parse().command;
     if matches!(command, Command::Api { .. } | Command::Serve { .. })
         && let Ok(program) = std::env::current_exe()
