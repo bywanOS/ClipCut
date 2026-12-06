@@ -22,7 +22,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use clipcut_core::Halt;
 use clipcut_host::models::SourcePreference;
-use clipcut_host::updates::{self, Fixed, Installed, Release, Standing, Version};
+use clipcut_host::updates::{
+    self, Fixed, Installed, PackageKind, PackageSource, Release, Standing, Version,
+};
 use slint::{ModelRc, SharedString, VecModel};
 
 use crate::close_window;
@@ -98,15 +100,52 @@ pub enum SettingsMsg {
     ModelActivated(String),
     ModelDownload(String),
     ModelCancel(String),
-    /// The Gemini key's row: the key to read moments with.
-    AutoClipGeminiKeyEdited(String),
-    /// The Gemini model's row: the model moments and Gemini
-    /// transcription call, as typed; blank is the default.
-    AutoClipGeminiModelEdited(String),
+    /// The AI provider's row: 0 Gemini, 1 OpenRouter, 2 Groq.
+    AiProviderChanged(i32),
+    /// The chosen provider's key, as typed.
+    AiKeyEdited(String),
+    /// The chosen provider's model, as typed; blank is its default.
+    AiModelEdited(String),
+    /// "Muat dari API key": fetch the chosen provider's model list.
+    AiLoadModels,
+    /// The fetched model list, or why it could not be had.
+    AiModelsLoaded(Result<Vec<String>, String>),
+    /// A model picked from the fetched list.
+    AiModelChosen(i32),
     /// The Gemini TTS model's row, as typed; blank is the default.
     AutoClipGeminiTtsModelEdited(String),
-    /// The Groq key's row: the key to transcribe with in future.
-    AutoClipGroqKeyEdited(String),
+    /// The watermark kind's row: 0 none, 1 text, 2 image.
+    WatermarkTypeChanged(i32),
+    WatermarkTextEdited(String),
+    WatermarkImageEdited(String),
+    WatermarkImageChooseFile,
+    WatermarkImageChosen {
+        path: std::path::PathBuf,
+    },
+    WatermarkPositionChanged(i32),
+    WatermarkOpacityChanged(i32),
+    /// The cookies browser's row: 0 none, 1 Chrome, 2 Edge,
+    /// 3 Firefox, 4 Brave.
+    CookiesSourceChanged(i32),
+    /// Tes cookies: prove the source with yt-dlp.
+    CookiesTest,
+    /// What the test proved (the video id YouTube answered with),
+    /// or why it failed.
+    CookiesTested(Result<String, String>),
+    OutputFolderEdited(String),
+    OutputFolderChoose,
+    OutputFolderChosen {
+        path: std::path::PathBuf,
+    },
+    /// Tes mesin: every tool Auto Clip leans on, checked for real.
+    MachineTest,
+    /// Tes mesin's lines: (tool, present, detail - a version, a
+    /// model, or why not).
+    MachineTested(Vec<(String, bool, String)>),
+    /// Open the folder update packages are downloaded into.
+    OpenUpdatesFolder,
+    /// Dukung Kreator: open the creator's page in the browser.
+    SupportCreator,
     /// The YuNet model's row: the file the face tracker reads.
     AutoClipYunetModelEdited(String),
     /// The YuNet model's row: pick the file.
@@ -162,14 +201,15 @@ pub enum SettingsMsg {
         fetched: f32,
         total: f32,
     },
-    /// The switch's worker is done: what it did, or why not.
+    /// The switch's worker is done: what it did, where the package
+    /// landed and which road it came by - or why not.
     InstallFinished {
         version: Version,
-        result: Result<Installed, Halt>,
+        result: Result<(Installed, std::path::PathBuf, PackageSource), Halt>,
     },
 }
 
-/// The Version page's index in the column of pages.
+/// The Mesin & Update page's index in the column of pages.
 const VERSION_PAGE: i32 = 6;
 
 /// Whether a tool by that name is on PATH: a file by that name in one of
@@ -346,6 +386,19 @@ pub struct SettingsPane {
     install_cancel: Arc<AtomicBool>,
     pub auto_clip_tools_updating: bool,
     pub auto_clip_tools_message: String,
+    /// The model list "Muat dari API key" fetched for the provider
+    /// that was chosen when it was pressed.
+    pub ai_models: Vec<String>,
+    pub ai_model_choice: usize,
+    pub ai_models_loading: bool,
+    pub ai_models_status: String,
+    pub cookies_testing: bool,
+    pub cookies_status: String,
+    pub machine_testing: bool,
+    pub machine_report: String,
+    /// Tes mesin has run once this run: opening Mesin & Update runs
+    /// it, the button runs it again.
+    machine_checked: bool,
 }
 
 impl SettingsPane {
@@ -399,6 +452,9 @@ impl SettingsPane {
                 // without a press; the button looks again.
                 if index == VERSION_PAGE && !self.checked {
                     self.check_updates();
+                }
+                if index == VERSION_PAGE && !self.machine_checked {
+                    self.machine_test(studio);
                 }
             }
             SettingsMsg::ShortcutCapture(id) => self.capturing = Some(id),
@@ -612,28 +668,224 @@ impl SettingsPane {
                     self.download(&id, studio);
                 }
             }
-            SettingsMsg::AutoClipGeminiKeyEdited(key) => {
-                // The key is stored, never logged: a blank key means no key.
+            SettingsMsg::AiProviderChanged(index) => {
+                let provider = ai_provider_at(index);
+                log::info!("settings: AI provider {provider}");
+                studio.prefs.ai_provider = Some(provider.to_owned());
+                studio.prefs.save(&studio.host.dirs);
+                // The fetched list was the old provider's; it goes
+                // with the provider rather than posing as this one's.
+                self.ai_models.clear();
+                self.ai_model_choice = 0;
+                self.ai_models_status.clear();
+            }
+            SettingsMsg::AiKeyEdited(key) => {
+                // The key is stored, never logged: a blank key means
+                // no key. It lives in the settings file - no system
+                // credential store is wired yet, and the page says so.
                 let key = key.trim();
-                studio.prefs.gemini_api_key = (!key.is_empty()).then_some(key.to_owned());
+                let value = (!key.is_empty()).then_some(key.to_owned());
+                match ai_provider(&studio.prefs) {
+                    "openrouter" => studio.prefs.openrouter_api_key = value,
+                    "groq" => studio.prefs.groq_api_key = value,
+                    _ => studio.prefs.gemini_api_key = value,
+                }
                 studio.prefs.save(&studio.host.dirs);
             }
-            SettingsMsg::AutoClipGeminiModelEdited(model) => {
+            SettingsMsg::AiModelEdited(model) => {
                 // A model name is not a secret; blank means the default.
                 let model = model.trim();
-                studio.prefs.gemini_model = (!model.is_empty()).then_some(model.to_owned());
+                let value = (!model.is_empty()).then_some(model.to_owned());
+                match ai_provider(&studio.prefs) {
+                    "openrouter" => studio.prefs.openrouter_model = value,
+                    "groq" => studio.prefs.groq_model = value,
+                    _ => studio.prefs.gemini_model = value,
+                }
                 studio.prefs.save(&studio.host.dirs);
+            }
+            SettingsMsg::AiLoadModels => {
+                if !self.ai_models_loading {
+                    let provider = ai_provider(&studio.prefs).to_owned();
+                    let key = ai_key(&studio.prefs).unwrap_or_default().to_owned();
+                    if key.is_empty() && provider != "openrouter" {
+                        self.ai_models_status = t("settings.aiModelsNeedKey");
+                    } else {
+                        self.ai_models_loading = true;
+                        self.ai_models_status = t("settings.aiModelsLoading");
+                        spawn_long(
+                            move || fetch_ai_models(&provider, &key),
+                            |studio, _, _, result| {
+                                studio.handle(Msg::Settings(SettingsMsg::AiModelsLoaded(result)))
+                            },
+                        );
+                    }
+                }
+            }
+            SettingsMsg::AiModelsLoaded(result) => {
+                self.ai_models_loading = false;
+                match result {
+                    Ok(models) => {
+                        self.ai_models_status = tf("settings.aiModelsLoaded", &[&models.len()]);
+                        // The dropdown starts on the model already
+                        // chosen, when the list carries it.
+                        let chosen = ai_model(&studio.prefs).unwrap_or_default();
+                        self.ai_model_choice =
+                            models.iter().position(|model| model == chosen).unwrap_or(0);
+                        self.ai_models = models;
+                    }
+                    Err(error) => {
+                        self.ai_models.clear();
+                        self.ai_models_status = tf("settings.aiModelsFailed", &[&error]);
+                    }
+                }
+            }
+            SettingsMsg::AiModelChosen(index) => {
+                let index = (index.max(0) as usize).min(self.ai_models.len().saturating_sub(1));
+                if let Some(model) = self.ai_models.get(index).cloned() {
+                    self.ai_model_choice = index;
+                    log::info!("settings: AI model {model}");
+                    match ai_provider(&studio.prefs) {
+                        "openrouter" => studio.prefs.openrouter_model = Some(model),
+                        "groq" => studio.prefs.groq_model = Some(model),
+                        _ => studio.prefs.gemini_model = Some(model),
+                    }
+                    studio.prefs.save(&studio.host.dirs);
+                }
             }
             SettingsMsg::AutoClipGeminiTtsModelEdited(model) => {
                 let model = model.trim();
                 studio.prefs.gemini_tts_model = (!model.is_empty()).then_some(model.to_owned());
                 studio.prefs.save(&studio.host.dirs);
             }
-            SettingsMsg::AutoClipGroqKeyEdited(key) => {
-                // The key is stored, never logged: a blank key means no key.
-                let key = key.trim();
-                studio.prefs.groq_api_key = (!key.is_empty()).then_some(key.to_owned());
+            SettingsMsg::WatermarkTypeChanged(index) => {
+                let kind = watermark_type_at(index);
+                log::info!("settings: Watermark {kind}");
+                studio.prefs.watermark_type = Some(kind.to_owned());
                 studio.prefs.save(&studio.host.dirs);
+            }
+            SettingsMsg::WatermarkTextEdited(text) => {
+                let text = text.trim();
+                studio.prefs.watermark_text = (!text.is_empty()).then_some(text.to_owned());
+                studio.prefs.save(&studio.host.dirs);
+            }
+            SettingsMsg::WatermarkImageEdited(path) => {
+                let path = path.trim();
+                studio.prefs.watermark_image_path = (!path.is_empty()).then_some(path.to_owned());
+                studio.prefs.save(&studio.host.dirs);
+            }
+            SettingsMsg::WatermarkImageChooseFile => {
+                crate::host::pick_files_then(
+                    t("settings.chooseWatermarkImage"),
+                    Some((t("settings.images"), &["png", "jpg", "jpeg", "webp"])),
+                    move |studio, _, _, paths| {
+                        if let Some(path) = paths.into_iter().next() {
+                            studio
+                                .handle(Msg::Settings(SettingsMsg::WatermarkImageChosen { path }));
+                        }
+                    },
+                );
+            }
+            SettingsMsg::WatermarkImageChosen { path } => {
+                studio.prefs.watermark_image_path = Some(path.to_string_lossy().into_owned());
+                studio.prefs.save(&studio.host.dirs);
+            }
+            SettingsMsg::WatermarkPositionChanged(index) => {
+                let position = watermark_position_at(index);
+                studio.prefs.watermark_position = Some(position.to_owned());
+                studio.prefs.save(&studio.host.dirs);
+            }
+            SettingsMsg::WatermarkOpacityChanged(index) => {
+                studio.prefs.watermark_opacity = Some(watermark_opacity_at(index));
+                studio.prefs.save(&studio.host.dirs);
+            }
+            SettingsMsg::CookiesSourceChanged(index) => {
+                let source = cookies_source_at(index);
+                log::info!("settings: Cookies source {source}");
+                studio.prefs.cookies_source = Some(source.to_owned());
+                studio.prefs.save(&studio.host.dirs);
+                self.cookies_status.clear();
+            }
+            SettingsMsg::CookiesTest => {
+                if !self.cookies_testing {
+                    let source = cookies_source(&studio.prefs).to_owned();
+                    if source == "none" {
+                        self.cookies_status = t("settings.cookiesTestNone");
+                    } else {
+                        self.cookies_testing = true;
+                        self.cookies_status = t("settings.cookiesTesting");
+                        spawn_long(
+                            move || test_cookies(&source),
+                            |studio, _, _, result| {
+                                studio.handle(Msg::Settings(SettingsMsg::CookiesTested(result)))
+                            },
+                        );
+                    }
+                }
+            }
+            SettingsMsg::CookiesTested(result) => {
+                self.cookies_testing = false;
+                let source = cookies_source(&studio.prefs).to_owned();
+                self.cookies_status = match result {
+                    Ok(id) => tf("settings.cookiesTestOk", &[&source, &id]),
+                    Err(error) => tf("settings.cookiesTestFailed", &[&source, &error]),
+                };
+            }
+            SettingsMsg::OutputFolderEdited(path) => {
+                let path = path.trim();
+                studio.prefs.auto_clip_output_folder =
+                    (!path.is_empty()).then_some(path.to_owned());
+                studio.prefs.save(&studio.host.dirs);
+            }
+            SettingsMsg::OutputFolderChoose => {
+                let start = studio
+                    .prefs
+                    .auto_clip_output_folder
+                    .clone()
+                    .unwrap_or_default();
+                crate::host::after_dialog(
+                    move || platform::pick_folder(&t("settings.chooseOutputFolder"), &start),
+                    |studio, _, _, path| {
+                        studio.handle(Msg::Settings(SettingsMsg::OutputFolderChosen { path }));
+                    },
+                );
+            }
+            SettingsMsg::OutputFolderChosen { path } => {
+                studio.prefs.auto_clip_output_folder = Some(path.to_string_lossy().into_owned());
+                studio.prefs.save(&studio.host.dirs);
+            }
+            SettingsMsg::MachineTest => self.machine_test(studio),
+            SettingsMsg::MachineTested(lines) => {
+                self.machine_testing = false;
+                self.machine_report = lines
+                    .iter()
+                    .map(|(label, present, detail)| {
+                        if detail.is_empty() {
+                            let state = if *present {
+                                t("settings.present")
+                            } else {
+                                t("settings.absent")
+                            };
+                            format!("{label}: {state}")
+                        } else {
+                            format!("{label}: {detail}")
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n");
+            }
+            SettingsMsg::OpenUpdatesFolder => {
+                let folder = updates::folder(&studio.host.dirs);
+                let _ = std::fs::create_dir_all(&folder);
+                if let Err(error) = platform::open_link(&folder.to_string_lossy()) {
+                    studio.notify(&error, true);
+                }
+            }
+            SettingsMsg::SupportCreator => {
+                // The Donate card on bywan.my.id is the support
+                // route; no other address is invented here.
+                if let Err(error) = platform::open_link("https://bywan.my.id") {
+                    studio.notify(&error, true);
+                }
             }
             SettingsMsg::AutoClipYunetModelEdited(path) => {
                 let path = path.trim();
@@ -810,18 +1062,20 @@ impl SettingsPane {
             SettingsMsg::InstallFinished { version, result } => {
                 self.install = None;
                 match result {
-                    Ok(Installed::InstallerRunning) => {
+                    Ok((Installed::InstallerRunning, _path, source)) => {
                         log::info!(
                             "update: the installer for {version} is running · ClipCut closes for it"
                         );
+                        self.update_status = update_source_line(source, version);
                         studio.notify(&tf("settings.installerOpened", &[&version]), false);
                         quit_for_switch("for an update", || {});
                     }
-                    Ok(Installed::Replaced) => {
+                    Ok((Installed::Replaced, _path, source)) => {
                         // The bundle on disk is already the new build; what
                         // is left is to start it, and that waits on the
                         // project being saved.
                         log::info!("update: {version} is in place · ClipCut starts it");
+                        self.update_status = update_source_line(source, version);
                         studio.notify(&tf("settings.versionInstalled", &[&version]), false);
                         quit_for_switch("for an update", move || {
                             if let Err(error) = updates::relaunch() {
@@ -831,8 +1085,27 @@ impl SettingsPane {
                             }
                         });
                     }
-                    Ok(Installed::Opened) => {
-                        studio.notify(&tf("settings.packageOpened", &[&version]), false);
+                    Ok((Installed::Opened, path, source)) => {
+                        // The manual road, said plainly: the package
+                        // is downloaded (checked or not, as the
+                        // status line says) and nothing replaced
+                        // this build. The folder opens on it.
+                        let folder = path
+                            .parent()
+                            .map(|folder| folder.to_string_lossy().into_owned())
+                            .unwrap_or_default();
+                        self.update_status = format!(
+                            "{} {}",
+                            update_source_line(source, version),
+                            tf("settings.packageManualNote", &[&folder])
+                        );
+                        studio.notify(
+                            &tf("settings.packageDownloaded", &[&version, &folder]),
+                            false,
+                        );
+                        if let Err(error) = platform::reveal(&path.to_string_lossy()) {
+                            log::warn!("update: could not show {}: {error}", path.display());
+                        }
                     }
                     // A cancel is a choice, not a failure worth a toast.
                     Err(Halt::Cancelled) => {
@@ -873,8 +1146,14 @@ impl SettingsPane {
         let Some(release) = self.releases.get(self.version_choice).cloned() else {
             return;
         };
-        let kind = match updates::installed_as() {
-            Ok(kind) => kind,
+        // A Flatpak or a store build is updated by its keeper; every
+        // other build can at least download the release's package -
+        // an installer to run, or an archive to open by hand. A
+        // portable build is not refused any more: refusing it was
+        // what left "download once, update in-app" untrue.
+        let installed = match updates::installed_as() {
+            Ok(kind) => Some(kind),
+            Err(Fixed::NotFromPackage) => None,
             Err(why) => {
                 studio.notify(&fixed_note(why), true);
                 return;
@@ -886,14 +1165,14 @@ impl SettingsPane {
         let folder = updates::folder(&studio.host.dirs);
         let version = release.version;
         log::info!(
-            "update: switching to {version} · its {} package",
-            kind.key()
+            "update: switching to {version} · installed as {}",
+            installed.map_or("portable", PackageKind::key)
         );
         spawn_long(
             move || {
-                let result = updates::fetch_package(&release, kind)
+                let result = updates::fetch_package_any(&release, installed)
                     .map_err(Halt::Failed)
-                    .and_then(|package| {
+                    .and_then(|(package, kind, source)| {
                         let mut report = |received: u64, total: u64| {
                             let msg = SettingsMsg::InstallProgress {
                                 fetched: received as f32 / 1_000_000.0,
@@ -901,9 +1180,11 @@ impl SettingsPane {
                             };
                             on_ui(move |studio, _, _| studio.handle(Msg::Settings(msg)));
                         };
-                        updates::download_package(&package, &folder, &cancel, &mut report)
-                    })
-                    .and_then(|path| updates::install(&path, kind).map_err(Halt::Failed));
+                        let path =
+                            updates::download_package(&package, &folder, &cancel, &mut report)?;
+                        let done = updates::install(&path, kind).map_err(Halt::Failed)?;
+                        Ok((done, path, source))
+                    });
                 (version, result)
             },
             |studio, _, _, (version, result)| {
@@ -912,6 +1193,43 @@ impl SettingsPane {
                     result,
                 }));
             },
+        );
+    }
+
+    /// Tes mesin: ffmpeg, ffprobe, yt-dlp, the YuNet model, the
+    /// Whisper model and the API keys, each checked for real on a
+    /// worker. Key presence only - a key itself never leaves the
+    /// preferences.
+    fn machine_test(&mut self, studio: &Studio) {
+        if self.machine_testing {
+            return;
+        }
+        self.machine_testing = true;
+        self.machine_checked = true;
+        let yunet_path = studio.prefs.yunet_model_path.clone();
+        let whisper = installed(&self.transcribers)
+            .first()
+            .map(|model| model.id.clone());
+        let keys = (
+            studio
+                .prefs
+                .gemini_api_key
+                .as_deref()
+                .is_some_and(|key| !key.trim().is_empty()),
+            studio
+                .prefs
+                .openrouter_api_key
+                .as_deref()
+                .is_some_and(|key| !key.trim().is_empty()),
+            studio
+                .prefs
+                .groq_api_key
+                .as_deref()
+                .is_some_and(|key| !key.trim().is_empty()),
+        );
+        spawn_long(
+            move || machine_lines(yunet_path, whisper, keys),
+            |studio, _, _, lines| studio.handle(Msg::Settings(SettingsMsg::MachineTested(lines))),
         );
     }
 
@@ -1459,26 +1777,38 @@ impl SettingsPane {
             .into(),
             can_install: self.install.is_none()
                 && !self.releases.is_empty()
-                && updates::installed_as().is_ok(),
-            install_note: updates::installed_as()
-                .err()
-                .map(fixed_note)
+                && !matches!(
+                    updates::installed_as(),
+                    Err(Fixed::Flatpak) | Err(Fixed::Store)
+                ),
+            install_note: match updates::installed_as() {
+                Ok(_) => t("settings.updateNoteInstaller"),
+                Err(Fixed::NotFromPackage) => t("settings.updateNoteManual"),
+                Err(why) => fixed_note(why),
+            }
+            .into(),
+            ai_provider: ai_provider_index(&studio.prefs),
+            ai_key: ai_key(&studio.prefs).unwrap_or_default().to_owned().into(),
+            ai_model: ai_model(&studio.prefs)
                 .unwrap_or_default()
+                .to_owned()
                 .into(),
-            auto_clip_gemini_key: studio
-                .prefs
-                .gemini_api_key
-                .clone()
-                .unwrap_or_default()
-                .into(),
-            auto_clip_gemini_model: studio.prefs.gemini_model.clone().unwrap_or_default().into(),
+            ai_model_placeholder: ai_default_model(ai_provider(&studio.prefs)).into(),
+            ai_models: ModelRc::from(Rc::new(VecModel::from(
+                self.ai_models
+                    .iter()
+                    .map(|model| SharedString::from(model.as_str()))
+                    .collect::<Vec<_>>(),
+            ))),
+            ai_model_choice: self.ai_model_choice as i32,
+            ai_models_loading: self.ai_models_loading,
+            ai_models_status: self.ai_models_status.clone().into(),
             auto_clip_gemini_tts_model: studio
                 .prefs
                 .gemini_tts_model
                 .clone()
                 .unwrap_or_default()
                 .into(),
-            auto_clip_groq_key: studio.prefs.groq_api_key.clone().unwrap_or_default().into(),
             auto_clip_yunet_model: studio
                 .prefs
                 .yunet_model_path
@@ -1504,7 +1834,317 @@ impl SettingsPane {
             },
             auto_clip_tools_updating: self.auto_clip_tools_updating,
             auto_clip_tools_message: self.auto_clip_tools_message.clone().into(),
+            theme_preset: theme_preset_index(&studio.prefs),
+            watermark_type: watermark_type_index(&studio.prefs),
+            watermark_text: studio
+                .prefs
+                .watermark_text
+                .clone()
+                .unwrap_or_default()
+                .into(),
+            watermark_image: studio
+                .prefs
+                .watermark_image_path
+                .clone()
+                .unwrap_or_default()
+                .into(),
+            watermark_position: watermark_position_index(&studio.prefs),
+            watermark_opacity: watermark_opacity_index(&studio.prefs),
+            cookies_source: cookies_source_index(&studio.prefs),
+            cookies_testing: self.cookies_testing,
+            cookies_status: self.cookies_status.clone().into(),
+            output_folder: studio
+                .prefs
+                .auto_clip_output_folder
+                .clone()
+                .unwrap_or_default()
+                .into(),
+            machine_testing: self.machine_testing,
+            machine_report: self.machine_report.clone().into(),
+            update_folder: updates::folder(&studio.host.dirs)
+                .to_string_lossy()
+                .into_owned()
+                .into(),
         }
+    }
+}
+
+/// The AI provider the preferences name, as its stable id; Gemini
+/// when none or an unknown one is named. The ids match
+/// `clipcut_clip::options::AiProvider`'s.
+fn ai_provider(prefs: &prefs::Preferences) -> &'static str {
+    match prefs.ai_provider.as_deref() {
+        Some("openrouter") => "openrouter",
+        Some("groq") => "groq",
+        _ => "gemini",
+    }
+}
+
+fn ai_provider_at(index: i32) -> &'static str {
+    match index {
+        1 => "openrouter",
+        2 => "groq",
+        _ => "gemini",
+    }
+}
+
+fn ai_provider_index(prefs: &prefs::Preferences) -> i32 {
+    match ai_provider(prefs) {
+        "openrouter" => 1,
+        "groq" => 2,
+        _ => 0,
+    }
+}
+
+/// The chosen provider's key, when one is set.
+fn ai_key(prefs: &prefs::Preferences) -> Option<&str> {
+    match ai_provider(prefs) {
+        "openrouter" => prefs.openrouter_api_key.as_deref(),
+        "groq" => prefs.groq_api_key.as_deref(),
+        _ => prefs.gemini_api_key.as_deref(),
+    }
+    .filter(|key| !key.trim().is_empty())
+}
+
+/// The chosen provider's model, as typed, when one is set.
+fn ai_model(prefs: &prefs::Preferences) -> Option<&str> {
+    match ai_provider(prefs) {
+        "openrouter" => prefs.openrouter_model.as_deref(),
+        "groq" => prefs.groq_model.as_deref(),
+        _ => prefs.gemini_model.as_deref(),
+    }
+    .filter(|model| !model.trim().is_empty())
+}
+
+/// The model a provider calls when Settings names none - the field's
+/// placeholder, and the same defaults the moments picker uses.
+fn ai_default_model(provider: &str) -> &'static str {
+    match provider {
+        "openrouter" => "google/gemini-2.5-flash",
+        "groq" => "llama-3.3-70b-versatile",
+        _ => "gemini-3.5-flash-lite",
+    }
+}
+
+/// The chosen provider's model list, fetched with its key by
+/// clipcut-clip's provider road - the same one moment picking uses,
+/// so the list and the call can never disagree about a model id.
+/// Runs on a worker; the key is never logged.
+fn fetch_ai_models(provider: &str, key: &str) -> Result<Vec<String>, String> {
+    let models = clipcut_clip::provider::list_models(
+        clipcut_clip::options::AiProvider::from_id(provider),
+        key,
+    )?;
+    if models.is_empty() {
+        return Err("the provider listed no models for this key".to_owned());
+    }
+    Ok(models)
+}
+
+fn watermark_type_at(index: i32) -> &'static str {
+    match index {
+        1 => "text",
+        2 => "image",
+        _ => "none",
+    }
+}
+
+fn watermark_type_index(prefs: &prefs::Preferences) -> i32 {
+    match prefs.watermark_type.as_deref() {
+        Some("text") => 1,
+        Some("image") => 2,
+        _ => 0,
+    }
+}
+
+fn watermark_position_at(index: i32) -> &'static str {
+    match index {
+        0 => "top-left",
+        1 => "top-right",
+        2 => "bottom-left",
+        4 => "center",
+        _ => "bottom-right",
+    }
+}
+
+fn watermark_position_index(prefs: &prefs::Preferences) -> i32 {
+    match prefs.watermark_position.as_deref() {
+        Some("top-left") => 0,
+        Some("top-right") => 1,
+        Some("bottom-left") => 2,
+        Some("center") => 4,
+        _ => 3,
+    }
+}
+
+/// Opacity rows: 25, 50, 75 and 100 percent.
+fn watermark_opacity_at(index: i32) -> f32 {
+    match index {
+        0 => 0.25,
+        1 => 0.5,
+        3 => 1.0,
+        _ => 0.75,
+    }
+}
+
+fn watermark_opacity_index(prefs: &prefs::Preferences) -> i32 {
+    match prefs.watermark_opacity {
+        Some(opacity) if opacity <= 0.375 => 0,
+        Some(opacity) if opacity <= 0.625 => 1,
+        Some(opacity) if opacity >= 0.875 => 3,
+        _ => 2,
+    }
+}
+
+/// The Klipku preset's row: the remembered preset, or the palette
+/// alone - light reads as Studio Light, dark as Obsidian Dark.
+fn theme_preset_index(prefs: &prefs::Preferences) -> i32 {
+    match prefs.theme_preset.as_deref() {
+        Some("glass") => 1,
+        Some("studio") => 2,
+        Some("obsidian") => 0,
+        _ if prefs.dark == Some(false) => 2,
+        _ => 0,
+    }
+}
+
+fn cookies_source(prefs: &prefs::Preferences) -> &'static str {
+    match prefs.cookies_source.as_deref() {
+        Some("chrome") => "chrome",
+        Some("edge") => "edge",
+        Some("firefox") => "firefox",
+        Some("brave") => "brave",
+        _ => "none",
+    }
+}
+
+fn cookies_source_at(index: i32) -> &'static str {
+    match index {
+        1 => "chrome",
+        2 => "edge",
+        3 => "firefox",
+        4 => "brave",
+        _ => "none",
+    }
+}
+
+fn cookies_source_index(prefs: &prefs::Preferences) -> i32 {
+    match cookies_source(prefs) {
+        "chrome" => 1,
+        "edge" => 2,
+        "firefox" => 3,
+        "brave" => 4,
+        _ => 0,
+    }
+}
+
+/// Tes cookies, for real: yt-dlp reads the browser's cookies and
+/// answers a YouTube search with them. That proves the cookies can
+/// be read on this machine and YouTube answers with them - not that
+/// every video will download, and the page's wording keeps the two
+/// apart. Returns the video id YouTube answered with.
+fn test_cookies(source: &str) -> Result<String, String> {
+    let mut command = std::process::Command::new("yt-dlp");
+    command.args([
+        "--cookies-from-browser",
+        source,
+        "--simulate",
+        "--no-warnings",
+        "--socket-timeout",
+        "15",
+        "--print",
+        "%(id)s",
+        "ytsearch1:clipcut",
+    ]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000);
+    }
+    let output = command
+        .output()
+        .map_err(|error| format!("yt-dlp could not be run: {error}"))?;
+    if output.status.success() {
+        let id = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+        if !id.is_empty() {
+            return Ok(id);
+        }
+        return Err("yt-dlp answered with no video".to_owned());
+    }
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let detail = stderr
+        .lines()
+        .map(str::trim)
+        .rfind(|line| !line.is_empty())
+        .unwrap_or("yt-dlp failed")
+        .to_owned();
+    Err(detail)
+}
+
+/// Tes mesin's checks, on a worker: each tool run for its version,
+/// the models looked for where Auto Clip looks, the keys counted
+/// present or absent and never shown.
+fn machine_lines(
+    yunet_path: Option<String>,
+    whisper: Option<String>,
+    keys: (bool, bool, bool),
+) -> Vec<(String, bool, String)> {
+    let version = |program: &str, arg: &str| -> (bool, String) {
+        let mut command = std::process::Command::new(program);
+        command.arg(arg);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(0x0800_0000);
+        }
+        match command.output() {
+            Ok(output) if output.status.success() => {
+                let text = String::from_utf8_lossy(&output.stdout);
+                let first = text.lines().next().unwrap_or_default().trim().to_owned();
+                (true, first)
+            }
+            Ok(output) => (false, format!("{program} {arg} answered {}", output.status)),
+            Err(error) => (false, format!("{program} could not be run: {error}")),
+        }
+    };
+    let (ffmpeg_ok, ffmpeg) = version("ffmpeg", "-version");
+    let (ffprobe_ok, ffprobe) = version("ffprobe", "-version");
+    let (ytdlp_ok, ytdlp) = match clipcut_clip::download::yt_dlp_version() {
+        Ok(version) => (true, version),
+        Err(error) => (false, error),
+    };
+    let yunet = clipcut_clip::face::resolve_yunet_model_with(
+        yunet_path.as_deref().map(std::path::Path::new),
+    );
+    vec![
+        ("ffmpeg".to_owned(), ffmpeg_ok, ffmpeg),
+        ("ffprobe".to_owned(), ffprobe_ok, ffprobe),
+        ("yt-dlp".to_owned(), ytdlp_ok, ytdlp),
+        (
+            "YuNet".to_owned(),
+            yunet.is_some(),
+            yunet
+                .map(|path| path.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+        ),
+        (
+            "Whisper".to_owned(),
+            whisper.is_some(),
+            whisper.unwrap_or_default(),
+        ),
+        ("Gemini API key".to_owned(), keys.0, String::new()),
+        ("OpenRouter API key".to_owned(), keys.1, String::new()),
+        ("Groq API key".to_owned(), keys.2, String::new()),
+    ]
+}
+
+/// What the update's road was, in words: which source named the
+/// package and whether its SHA-256 was checked before use.
+fn update_source_line(source: PackageSource, version: Version) -> String {
+    match source {
+        PackageSource::Manifest => tf("settings.updateSourceManifest", &[&version]),
+        PackageSource::AssetVerified => tf("settings.updateSourceAssetVerified", &[&version]),
+        PackageSource::AssetUnverified => tf("settings.updateSourceAssetUnverified", &[&version]),
     }
 }
 
@@ -1687,6 +2327,44 @@ mod tests {
             })
             .contains("404")
         );
+    }
+
+    #[test]
+    fn batch6_rows_round_trip_through_their_ids() {
+        for index in 0..3 {
+            assert_eq!(
+                ai_provider_index(&prefs::Preferences {
+                    ai_provider: Some(ai_provider_at(index).to_owned()),
+                    ..Default::default()
+                }),
+                index
+            );
+        }
+        for index in 0..5 {
+            assert_eq!(
+                cookies_source_index(&prefs::Preferences {
+                    cookies_source: Some(cookies_source_at(index).to_owned()),
+                    ..Default::default()
+                }),
+                index
+            );
+            assert_eq!(
+                watermark_position_index(&prefs::Preferences {
+                    watermark_position: Some(watermark_position_at(index).to_owned()),
+                    ..Default::default()
+                }),
+                index
+            );
+        }
+        for index in 0..4 {
+            assert_eq!(
+                watermark_opacity_index(&prefs::Preferences {
+                    watermark_opacity: Some(watermark_opacity_at(index)),
+                    ..Default::default()
+                }),
+                index
+            );
+        }
     }
 
     #[test]
