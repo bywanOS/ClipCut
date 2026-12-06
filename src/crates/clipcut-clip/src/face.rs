@@ -310,7 +310,11 @@ pub fn resolve_yunet_model_with(settings_path: Option<&Path>) -> Option<PathBuf>
 /// the tests exercise, so they do not have to touch the process environment.
 pub fn resolve_yunet_model_from(value: Option<&std::ffi::OsStr>) -> Option<PathBuf> {
     let path = PathBuf::from(value?);
-    if path.is_file() { Some(path) } else { None }
+    if path.is_file() {
+        Some(path)
+    } else {
+        None
+    }
 }
 
 /// The path the auto-downloaded YuNet model lives at: `models/` under the
@@ -972,11 +976,9 @@ mod tests {
         assert_eq!(tracked.frame_width, video.width);
         assert_eq!(tracked.frame_height, video.height);
         let expected_x = center_crop_x(video.width, video.height);
-        assert!(
-            keyframes
-                .iter()
-                .all(|keyframe| keyframe.crop_x == expected_x)
-        );
+        assert!(keyframes
+            .iter()
+            .all(|keyframe| keyframe.crop_x == expected_x));
         assert!(keyframes.windows(2).all(|pair| pair[1].t >= pair[0].t));
     }
 }
