@@ -14,7 +14,7 @@ Everything runs on your machine. Install it, drop in footage, cut. The AI models
 
 ## ClipCut additions
 
-- **Auto Clip (concat-clip):** paste a YouTube URL, ClipCut downloads the segment with yt-dlp, transcribes it with Whisper, and reframes it to 9:16 with Smart POV face tracking (YuNet). The result opens as an editable ClipCut project, not just a finished MP4. See `src/crates/concat-clip/` and `config/models.toml`.
+- **Auto Clip (clipcut-clip):** paste a YouTube URL, ClipCut downloads the segment with yt-dlp, transcribes it with Whisper, and reframes it to 9:16 with Smart POV face tracking (YuNet). The result opens as an editable ClipCut project, not just a finished MP4. See `src/crates/clipcut-clip/` and `config/models.toml`.
 
 ## Highlights
 

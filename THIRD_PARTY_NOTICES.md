@@ -113,7 +113,7 @@ predominantly MIT/Apache-2.0/BSD licensed. The Skia renderer crate,
 `i-slint-renderer-skia`, is built from a patched copy in
 `src/patches/i-slint-renderer-skia`; its changes are listed in
 `src/patches/README.md` and marked `Concat:` in the source.
-`cargo tree -p concat` gives the resolved set of any given build.
+`cargo tree -p clipcut` gives the resolved set of any given build.
 
 ## Fonts
 
