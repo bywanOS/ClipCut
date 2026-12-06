@@ -39,7 +39,7 @@ const GREETING: &str = "clipcut-probe 1";
 
 /// The environment variable that names, comma between them, the encoders
 /// a helper is not to open: the ones that took an earlier helper down.
-pub const SKIP: &str = "CONCAT_PROBE_SKIP";
+pub const SKIP: &str = "CLIPCUT_PROBE_SKIP";
 
 /// How long a helper may say nothing before it is taken for hung: a
 /// phone's slowest encoder opens in a second or two.
@@ -188,7 +188,7 @@ mod tests {
     use super::*;
 
     /// How the stand-in helper below is told to behave.
-    const PLAY: &str = "CONCAT_PROBE_TEST_HELPER";
+    const PLAY: &str = "CLIPCUT_PROBE_TEST_HELPER";
 
     /// Not a test of anything: the helper the tests below start, which is
     /// this test binary run again for this one test with [`PLAY`] set. It
