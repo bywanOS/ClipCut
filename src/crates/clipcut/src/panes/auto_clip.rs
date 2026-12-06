@@ -190,6 +190,12 @@ pub struct ClipFail {
     pub cancelled: bool,
 }
 
+impl std::fmt::Display for ClipFail {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
 /// The Auto Clip pane: the dialog's fields and the job's state.
 #[derive(Debug, Clone)]
 pub struct AutoClipPane {
@@ -706,6 +712,9 @@ impl AutoClipPane {
                 .to_owned(),
             subtitle_language: LANGUAGE_CODES[self.subtitle_language_index.clamp(0, 11) as usize]
                 .to_owned(),
+            // Replaced from Settings > Tampilan & Watermark prefs when
+            // the job starts; the dialog itself has no watermark fields.
+            watermark: ClipOptions::default().watermark,
         }
         .sanitized()
     }
