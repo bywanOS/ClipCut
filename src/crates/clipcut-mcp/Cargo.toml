@@ -7,6 +7,8 @@ license.workspace = true
 description = "ClipCut for AI agents: an MCP server over stdio whose tools are the ClipCut API's methods, with schemas generated from its request types."
 
 [dependencies]
+# env: CLIPCUT_* variables with the old CONCAT_* spelling as fallback.
+clipcut-log.workspace = true
 # The one source of editing semantics. `schema` gives each request and each
 # edit command its JSON Schema, which is what a tool's arguments are.
 clipcut-api = { workspace = true, features = ["schema"] }
