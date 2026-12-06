@@ -1317,7 +1317,7 @@ impl Api {
                 stage: "download".to_owned(),
                 fraction: 0.0,
             });
-            let outcome = concat_clip::download::download_youtube_segment(
+            let outcome = clipcut_clip::download::download_youtube_segment(
                 &url,
                 if start.trim().is_empty() {
                     None
@@ -1332,9 +1332,9 @@ impl Api {
                 &output_path,
                 std::path::Path::new("yt-dlp"),
                 std::path::Path::new("ffmpeg"),
-                concat_clip::download::DownloadOptions::default(),
+                clipcut_clip::download::DownloadOptions::default(),
                 |progress| {
-                    if let concat_clip::download::DownloadProgress::Percent(percent) = progress {
+                    if let clipcut_clip::download::DownloadProgress::Percent(percent) = progress {
                         events(Event::ClipProgress {
                             job: job.clone(),
                             path: path.clone(),
@@ -1398,7 +1398,7 @@ impl Api {
                     });
                 }
             };
-            let transcription = match concat_clip::transcribe::transcribe_segment(
+            let transcription = match clipcut_clip::transcribe::transcribe_segment(
                 &output_path,
                 &srt_path,
                 &dirs,
@@ -1421,7 +1421,7 @@ impl Api {
                 stage: "moments".to_owned(),
                 fraction: 0.0,
             });
-            let moments = match concat_clip::moments::pick_moments(
+            let moments = match clipcut_clip::moments::pick_moments(
                 &transcription.segments,
                 transcription.duration_seconds,
                 gemini_api_key.as_deref(),
@@ -1437,7 +1437,7 @@ impl Api {
                 }
             };
             let moments_path = srt_path.with_extension("moments.json");
-            if let Err(message) = concat_clip::moments::save_moments(&moments_path, &moments) {
+            if let Err(message) = clipcut_clip::moments::save_moments(&moments_path, &moments) {
                 return Event::ClipFailed {
                     job,
                     path,
@@ -1451,25 +1451,26 @@ impl Api {
             // behaviour), so POV tracking "just works"; when the download
             // fails, the static center crop is used instead, so this stage
             // never fails the job for a missing model.
-            let yunet_model = concat_clip::face::ensure_yunet_model_with(yunet_model, |progress| {
-                events(Event::ClipProgress {
-                    job: job.clone(),
-                    path: path.clone(),
-                    stage: progress.stage.to_owned(),
-                    fraction: progress.progress,
+            let yunet_model =
+                clipcut_clip::face::ensure_yunet_model_with(yunet_model, |progress| {
+                    events(Event::ClipProgress {
+                        job: job.clone(),
+                        path: path.clone(),
+                        stage: progress.stage.to_owned(),
+                        fraction: progress.progress,
+                    });
                 });
-            });
             events(Event::ClipProgress {
                 job: job.clone(),
                 path: path.clone(),
                 stage: "track".to_owned(),
                 fraction: 0.0,
             });
-            let tracked = match concat_clip::face::track_video(
+            let tracked = match clipcut_clip::face::track_video(
                 &output_path,
-                &concat_clip::face::TrackOptions {
+                &clipcut_clip::face::TrackOptions {
                     pov: true,
-                    alpha: concat_clip::face::DEFAULT_POV_ALPHA,
+                    alpha: clipcut_clip::face::DEFAULT_POV_ALPHA,
                 },
                 yunet_model.as_deref(),
             ) {
@@ -1482,13 +1483,13 @@ impl Api {
                     };
                 }
             };
-            let concat_clip::face::TrackedVideo {
+            let clipcut_clip::face::TrackedVideo {
                 keyframes,
                 frame_width,
                 frame_height,
             } = tracked;
             let keyframes_path = srt_path.with_extension("keyframes.json");
-            if let Err(message) = concat_clip::face::save_keyframes(&keyframes_path, &keyframes) {
+            if let Err(message) = clipcut_clip::face::save_keyframes(&keyframes_path, &keyframes) {
                 return Event::ClipFailed {
                     job,
                     path,
@@ -1505,8 +1506,8 @@ impl Api {
                 stage: "project".to_owned(),
                 fraction: 0.0,
             });
-            let project_path = match concat_clip::project::build_project(
-                concat_clip::project::BuildProjectParams {
+            let project_path = match clipcut_clip::project::build_project(
+                clipcut_clip::project::BuildProjectParams {
                     segment: &output_path,
                     segments: &transcription.segments,
                     moments: &moments,

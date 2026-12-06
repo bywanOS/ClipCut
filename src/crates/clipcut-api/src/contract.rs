@@ -3,7 +3,7 @@
 
 //! The whole contract as one JSON document: every request, what each
 //! method replies with, every event a job raises and every error, with
-//! one shared `$defs` of the types they carry. `concat --schema` prints
+//! one shared `$defs` of the types they carry. `clipcut --schema` prints
 //! it, every release carries it, and the developer docs are built from
 //! it, so the reference cannot drift from the build it describes.
 
