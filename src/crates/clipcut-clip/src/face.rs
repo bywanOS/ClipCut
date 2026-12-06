@@ -53,25 +53,36 @@ impl FaceDetector {
         frame_w: u32,
         frame_h: u32,
     ) -> Option<(f32, f32, f32, f32)> {
+        self.detect_faces(rgb_frame, frame_w, frame_h)
+            .into_iter()
+            .max_by(|a, b| a.score.total_cmp(&b.score))
+            .map(|face| (face.x, face.y, face.w, face.h))
+    }
+
+    /// Every face above the score threshold, best first, with
+    /// near-duplicate boxes (the same face reported twice) removed.
+    /// Coordinates are frame pixels. The two-person split layout and
+    /// the Auto analysis need all faces, not just the best one.
+    pub fn detect_faces(&self, rgb_frame: &[u8], frame_w: u32, frame_h: u32) -> Vec<FaceBox> {
         let input_tensor = self.prepare_input(rgb_frame, frame_w, frame_h);
 
         let outputs = match self.model.run(tvec!(input_tensor.into())) {
             Ok(out) => out,
-            Err(_) => return None,
+            Err(_) => return Vec::new(),
         };
         if outputs.is_empty() {
-            return None;
+            return Vec::new();
         }
 
         let output_tensor = &outputs[0];
         let shape = output_tensor.shape();
         let data = match output_tensor.to_array_view::<f32>() {
             Ok(arr) => arr,
-            Err(_) => return None,
+            Err(_) => return Vec::new(),
         };
 
-        let mut best_face: Option<(f32, f32, f32, f32)> = None;
-        let mut best_score = 0.5f32; // Threshold
+        let mut faces: Vec<FaceBox> = Vec::new();
+        let threshold = 0.5f32;
 
         // YuNet output [1, N, 15] atau [N, 15]: x, y, w, h, ..., score di index 14
         if shape.len() == 3 && shape[0] == 1 && shape[2] >= 15 {
@@ -83,14 +94,14 @@ impl FaceDetector {
                     data[[0, i, 3]],
                     data[[0, i, 14]],
                 );
-                if score > best_score {
-                    best_score = score;
-                    best_face = Some((
-                        (x / self.input_width as f32) * frame_w as f32,
-                        (y / self.input_height as f32) * frame_h as f32,
-                        (w / self.input_width as f32) * frame_w as f32,
-                        (h / self.input_height as f32) * frame_h as f32,
-                    ));
+                if score > threshold {
+                    faces.push(FaceBox {
+                        x: (x / self.input_width as f32) * frame_w as f32,
+                        y: (y / self.input_height as f32) * frame_h as f32,
+                        w: (w / self.input_width as f32) * frame_w as f32,
+                        h: (h / self.input_height as f32) * frame_h as f32,
+                        score,
+                    });
                 }
             }
         } else if shape.len() == 2 && shape[1] >= 15 {
@@ -102,19 +113,19 @@ impl FaceDetector {
                     data[[i, 3]],
                     data[[i, 14]],
                 );
-                if score > best_score {
-                    best_score = score;
-                    best_face = Some((
-                        (x / self.input_width as f32) * frame_w as f32,
-                        (y / self.input_height as f32) * frame_h as f32,
-                        (w / self.input_width as f32) * frame_w as f32,
-                        (h / self.input_height as f32) * frame_h as f32,
-                    ));
+                if score > threshold {
+                    faces.push(FaceBox {
+                        x: (x / self.input_width as f32) * frame_w as f32,
+                        y: (y / self.input_height as f32) * frame_h as f32,
+                        w: (w / self.input_width as f32) * frame_w as f32,
+                        h: (h / self.input_height as f32) * frame_h as f32,
+                        score,
+                    });
                 }
             }
         }
 
-        best_face
+        dedupe_faces(faces)
     }
 
     fn prepare_input(&self, rgb_frame: &[u8], src_w: u32, src_h: u32) -> Tensor {
@@ -144,6 +155,92 @@ impl FaceDetector {
 
         Tensor::from_shape(&[1, 3, dest_h as usize, dest_w as usize], &tensor_data).unwrap()
     }
+}
+
+/// One detected face: bounding box in frame pixels plus the YuNet
+/// score (0..=1).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct FaceBox {
+    /// Left edge, frame pixels.
+    pub x: f32,
+    /// Top edge, frame pixels.
+    pub y: f32,
+    /// Width, frame pixels.
+    pub w: f32,
+    /// Height, frame pixels.
+    pub h: f32,
+    /// Detection score 0..=1.
+    pub score: f32,
+}
+
+impl FaceBox {
+    /// Centre x in frame pixels.
+    pub fn centre_x(&self) -> f32 {
+        self.x + self.w / 2.0
+    }
+
+    /// Centre y in frame pixels.
+    pub fn centre_y(&self) -> f32 {
+        self.y + self.h / 2.0
+    }
+
+    /// The face's area as a share of the frame's area.
+    pub fn area_share(&self, frame_w: u32, frame_h: u32) -> f32 {
+        if frame_w == 0 || frame_h == 0 {
+            return 0.0;
+        }
+        (self.w * self.h) / (frame_w as f32 * frame_h as f32)
+    }
+
+    fn iou(&self, other: &FaceBox) -> f32 {
+        let x = self.x.max(other.x);
+        let y = self.y.max(other.y);
+        let right = (self.x + self.w).min(other.x + other.w);
+        let bottom = (self.y + self.h).min(other.y + other.h);
+        if right <= x || bottom <= y {
+            return 0.0;
+        }
+        let overlap = (right - x) * (bottom - y);
+        let union = self.w * self.h + other.w * other.h - overlap;
+        if union <= 0.0 {
+            0.0
+        } else {
+            overlap / union
+        }
+    }
+}
+
+/// Sort faces best-first and drop near-duplicates (IoU over 0.4 with a
+/// better-scoring box): YuNet can report one face several times, and
+/// the split layout must not split one person into two.
+pub fn dedupe_faces(mut faces: Vec<FaceBox>) -> Vec<FaceBox> {
+    faces.retain(|face| face.w > 0.0 && face.h > 0.0 && face.score.is_finite());
+    faces.sort_by(|a, b| b.score.total_cmp(&a.score));
+    let mut kept: Vec<FaceBox> = Vec::new();
+    for face in faces {
+        if kept.iter().all(|other| face.iou(other) <= 0.4) {
+            kept.push(face);
+        }
+    }
+    kept
+}
+
+/// What the tracker saw at one sampled moment: every face, the cursor
+/// when found, and the Auto analysis screen score. Coordinates are
+/// source frame pixels (the same space as [`TrackedVideo`]'s frame
+/// size), times are source seconds.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TrackSample {
+    /// Sample time, source seconds.
+    pub t: f32,
+    /// All faces above threshold, best first. Empty when face
+    /// detection did not run or found none.
+    pub faces: Vec<FaceBox>,
+    /// Cursor tip `(x, y)` in source pixels, when detected.
+    pub cursor: Option<(f32, f32)>,
+    /// 0 = talking head, 1 = screen/tutorial (see
+    /// [`crate::analysis::screen_score`]).
+    pub screen_score: f32,
 }
 
 pub struct POVTracker {
@@ -261,13 +358,17 @@ pub const YUNET_MODEL_URL: &str = "https://github.com/opencv/opencv_zoo/raw/main
 pub struct TrackedVideo {
     /// One crop keyframe per sampled moment, in time order.
     pub keyframes: Vec<CropKeyframe>,
+    /// Per-sample faces/cursor/screen score, in time order, in source
+    /// pixels. On the no-decode fast path these carry no faces or
+    /// cursor (nothing was looked at), only the sample times.
+    pub samples: Vec<TrackSample>,
     /// The decoded frame's width in pixels.
     pub frame_width: u32,
     /// The decoded frame's height in pixels.
     pub frame_height: u32,
 }
 
-/// How [`track_video`] should follow faces.
+/// How [`track_video`] should follow faces and the cursor.
 #[derive(Debug, Clone, Copy)]
 pub struct TrackOptions {
     /// Ask for YuNet POV tracking when a model is available. With no model
@@ -275,6 +376,10 @@ pub struct TrackOptions {
     pub pov: bool,
     /// EMA smoothing for the tracker, 0.05 = smooth / cinematic (Klipku default).
     pub alpha: f32,
+    /// Also detect the arrow cursor in each sampled frame (Cursor and
+    /// Auto formats). Cursor detection needs decoded frames even when
+    /// face tracking is off or has no model.
+    pub cursor: bool,
 }
 
 impl Default for TrackOptions {
@@ -282,7 +387,30 @@ impl Default for TrackOptions {
         Self {
             pov: false,
             alpha: DEFAULT_POV_ALPHA,
+            cursor: false,
         }
+    }
+}
+
+impl TrackOptions {
+    /// The tracking a format needs: face formats track faces, Cursor
+    /// and Auto also track the cursor, BlurBg/Landscape need neither
+    /// (the whole source is shown, so nothing is decoded).
+    pub fn for_format(format: crate::options::FormatMode, alpha: f32) -> TrackOptions {
+        use crate::options::FormatMode;
+        TrackOptions {
+            pov: matches!(
+                format,
+                FormatMode::Face | FormatMode::Gaming | FormatMode::Square | FormatMode::Auto
+            ),
+            alpha,
+            cursor: matches!(format, FormatMode::Cursor | FormatMode::Auto),
+        }
+    }
+
+    /// Whether tracking has to decode frames at all.
+    pub fn needs_decode(&self) -> bool {
+        self.pov || self.cursor
     }
 }
 
@@ -530,7 +658,7 @@ pub fn track_video_with(
         .as_ref()
         .and_then(|info| info.video.as_ref().map(|stream| stream.frame_rate));
 
-    let Some(detector) = detector else {
+    if detector.is_none() && !options.cursor {
         // Fast path: no decoding, keyframes straight from the probe.
         let stream = info
             .and_then(|info| info.video)
@@ -553,12 +681,22 @@ pub fn track_video_with(
             t = (t + SAMPLE_INTERVAL_SECONDS).min(duration);
         }
         on_progress(1.0);
+        let samples = keyframes
+            .iter()
+            .map(|keyframe| TrackSample {
+                t: keyframe.t,
+                faces: Vec::new(),
+                cursor: None,
+                screen_score: 0.0,
+            })
+            .collect();
         return Ok(TrackedVideo {
             keyframes,
+            samples,
             frame_width: stream.width,
             frame_height: stream.height,
         });
-    };
+    }
 
     // Source size first, so the decode can be scaled down.
     let (source_w, source_h) = match info.as_ref().and_then(|info| info.video.as_ref()) {
@@ -598,6 +736,7 @@ pub fn track_video_with(
     }
     let mut sampler = KeyframeSampler::new(frame_w, frame_h, options.alpha);
     sampler.sample_interval = SAMPLE_INTERVAL_SECONDS;
+    sampler.detect_cursor = options.cursor;
     let mut index: u64 = 0;
     loop {
         if cancelled() {
@@ -613,7 +752,7 @@ pub fn track_video_with(
             break;
         };
         let t = frame_time(&decoder, frame_rate.as_ref(), index);
-        sampler.push_frame(t, frame.pixels(), Some(&detector));
+        sampler.push_frame(t, frame.pixels(), detector.as_ref());
         if let Some(duration) = duration {
             on_progress((t / duration).clamp(0.0, 1.0));
         }
@@ -621,8 +760,9 @@ pub fn track_video_with(
     }
     on_progress(1.0);
     let scale = source_w as f32 / frame_w as f32;
-    let keyframes: Vec<CropKeyframe> = sampler
-        .finish()
+    let scale_y = source_h as f32 / frame_h as f32;
+    let (raw_keyframes, raw_samples) = sampler.finish_all();
+    let keyframes: Vec<CropKeyframe> = raw_keyframes
         .into_iter()
         .map(|keyframe| {
             let crop_x = (keyframe.crop_x as f32 * scale).round() as u32;
@@ -635,8 +775,30 @@ pub fn track_video_with(
     if keyframes.is_empty() {
         return Err(format!("{} has no video frames to track", video.display()));
     }
+    // Samples were collected in decoded pixels; the project builder
+    // works in source pixels.
+    let samples = raw_samples
+        .into_iter()
+        .map(|sample| TrackSample {
+            t: sample.t,
+            faces: sample
+                .faces
+                .into_iter()
+                .map(|face| FaceBox {
+                    x: face.x * scale,
+                    y: face.y * scale_y,
+                    w: face.w * scale,
+                    h: face.h * scale_y,
+                    score: face.score,
+                })
+                .collect(),
+            cursor: sample.cursor.map(|(x, y)| (x * scale, y * scale_y)),
+            screen_score: sample.screen_score,
+        })
+        .collect();
     Ok(TrackedVideo {
         keyframes,
+        samples,
         frame_width: source_w,
         frame_height: source_h,
     })
@@ -693,6 +855,10 @@ pub struct KeyframeSampler {
     /// seconds instead of every [`DETECT_EVERY_N_FRAMES`] frames.
     pub sample_interval: f32,
     last_sample_t: f32,
+    /// Also look for the arrow cursor in sampled frames.
+    pub detect_cursor: bool,
+    samples: Vec<TrackSample>,
+    previous_sampled: Option<Vec<u8>>,
 }
 
 impl KeyframeSampler {
@@ -706,6 +872,9 @@ impl KeyframeSampler {
             keyframes: Vec::new(),
             sample_interval: 0.0,
             last_sample_t: f32::NEG_INFINITY,
+            detect_cursor: false,
+            samples: Vec::new(),
+            previous_sampled: None,
         }
     }
 
@@ -723,20 +892,66 @@ impl KeyframeSampler {
         } else if !index.is_multiple_of(u64::from(DETECT_EVERY_N_FRAMES)) {
             return;
         }
+        let faces = match detector {
+            Some(detector) => rgba_to_rgb24(rgba, self.frame_w, self.frame_h)
+                .map(|rgb| detector.detect_faces(&rgb, self.frame_w, self.frame_h))
+                .unwrap_or_default(),
+            None => Vec::new(),
+        };
+        let best = faces.first().map(|face| (face.x, face.y, face.w, face.h));
         let crop_x = match detector {
-            Some(detector) => {
-                let face = rgba_to_rgb24(rgba, self.frame_w, self.frame_h)
-                    .and_then(|rgb| detector.detect_face(&rgb, self.frame_w, self.frame_h));
-                self.tracker.update(face, self.frame_w)
-            }
+            Some(_) => self.tracker.update(best, self.frame_w),
             None => self.center_x,
         };
         self.keyframes.push(CropKeyframe { t, crop_x });
+        // Per-sample data for the layout builder: all faces, the
+        // cursor (shape first, motion against the previous sampled
+        // frame as fallback) and the Auto screen score.
+        let cursor = if self.detect_cursor {
+            crate::cursor::detect_cursor(rgba, self.frame_w, self.frame_h)
+                .or_else(|| {
+                    self.previous_sampled.as_deref().and_then(|previous| {
+                        crate::cursor::detect_cursor_motion(
+                            previous,
+                            rgba,
+                            self.frame_w,
+                            self.frame_h,
+                        )
+                    })
+                })
+                .map(|hit| (hit.x, hit.y))
+        } else {
+            None
+        };
+        if self.detect_cursor {
+            self.previous_sampled = Some(rgba.to_vec());
+        }
+        let largest_share = faces
+            .iter()
+            .map(|face| face.area_share(self.frame_w, self.frame_h))
+            .fold(0.0f32, f32::max);
+        let screen_score = crate::analysis::screen_score(
+            largest_share,
+            cursor.is_some(),
+            crate::cursor::edge_density(rgba, self.frame_w, self.frame_h),
+        );
+        self.samples.push(TrackSample {
+            t,
+            faces,
+            cursor,
+            screen_score,
+        });
     }
 
     /// The keyframes collected so far, in time order.
     pub fn finish(self) -> Vec<CropKeyframe> {
         self.keyframes
+    }
+
+    /// The keyframes and the per-sample faces/cursor/scores, in time
+    /// order. Sample coordinates are in the sampler's frame pixels.
+    pub fn finish_all(self) -> (Vec<CropKeyframe>, Vec<TrackSample>) {
+        (self.keyframes, self.samples)
     }
 }
 
@@ -948,6 +1163,7 @@ mod tests {
         let options = TrackOptions {
             pov: true,
             alpha: DEFAULT_POV_ALPHA,
+            cursor: false,
         };
         // No model file: the request fails with the reason the caller logs
         // before falling back to the static center crop.
@@ -980,5 +1196,36 @@ mod tests {
             .iter()
             .all(|keyframe| keyframe.crop_x == expected_x));
         assert!(keyframes.windows(2).all(|pair| pair[1].t >= pair[0].t));
+        assert_eq!(tracked.samples.len(), keyframes.len());
+        assert!(tracked.samples.iter().all(|sample| sample.faces.is_empty()));
+    }
+
+    #[test]
+    fn dedupe_keeps_two_people_and_drops_the_same_face_twice() {
+        let face = |x: f32, score: f32| FaceBox {
+            x,
+            y: 100.0,
+            w: 200.0,
+            h: 200.0,
+            score,
+        };
+        let kept = dedupe_faces(vec![face(100.0, 0.9), face(110.0, 0.8), face(900.0, 0.7)]);
+        assert_eq!(kept.len(), 2);
+        assert_eq!(kept[0].score, 0.9);
+        assert_eq!(kept[1].x, 900.0);
+    }
+
+    #[test]
+    fn track_options_follow_the_format() {
+        use crate::options::FormatMode;
+        let auto = TrackOptions::for_format(FormatMode::Auto, 0.05);
+        assert!(auto.pov && auto.cursor && auto.needs_decode());
+        let cursor = TrackOptions::for_format(FormatMode::Cursor, 0.05);
+        assert!(!cursor.pov && cursor.cursor && cursor.needs_decode());
+        let face = TrackOptions::for_format(FormatMode::Face, 0.05);
+        assert!(face.pov && !face.cursor);
+        for format in [FormatMode::BlurBg, FormatMode::Landscape] {
+            assert!(!TrackOptions::for_format(format, 0.05).needs_decode());
+        }
     }
 }

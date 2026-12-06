@@ -10,11 +10,16 @@
 //! - Threads, bukan async. Semua fungsi di sini sync.
 //! - Jangan bikin crate ini depend ke UI (Slint/Tauri).
 
+pub mod analysis;
+pub mod cursor;
 pub mod download;
 pub mod face;
+pub mod history;
 pub mod moments;
+pub mod options;
 pub mod preview;
 pub mod project;
+pub mod provider;
 pub mod transcribe;
 
 use std::path::PathBuf;

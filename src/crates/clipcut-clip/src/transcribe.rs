@@ -39,6 +39,22 @@ pub fn transcribe_segment(
     model_id: &str,
     progress: impl FnMut(JobStage) + Send + 'static,
 ) -> Result<Transcription, String> {
+    transcribe_segment_with_language(input, srt_path, dirs, transcriber, model_id, None, progress)
+}
+
+/// [`transcribe_segment`] with the spoken language named (a Whisper
+/// language code like `"id"` or `"en"`; `None`/blank is auto-detect).
+/// Naming it skips Whisper's language detection, which can mishear
+/// short or mixed-language audio.
+pub fn transcribe_segment_with_language(
+    input: &Path,
+    srt_path: &Path,
+    dirs: &AppDirs,
+    transcriber: &Transcriber,
+    model_id: &str,
+    language: Option<&str>,
+    progress: impl FnMut(JobStage) + Send + 'static,
+) -> Result<Transcription, String> {
     let audio_path = temporary_audio_path();
     let duration = extract_whisper_wav(input, &audio_path)?;
     let audio = RemoveOnDrop::new(audio_path);
@@ -48,7 +64,10 @@ pub fn transcribe_segment(
         source_start: 0.0,
         window: duration,
         model_id: model_id.to_owned(),
-        language: None,
+        language: language
+            .map(str::trim)
+            .filter(|language| !language.is_empty())
+            .map(str::to_owned),
     };
     let segments = transcriber
         .transcribe(dirs, &request, progress)
@@ -380,17 +399,36 @@ fn gemini_response_text(body: &serde_json::Value) -> Result<String, String> {
     Ok(text)
 }
 
+/// The Gemini transcription prompt. A named language (code or name)
+/// is given as a hint; without one the model is told the speech is
+/// likely Indonesian, as before.
+pub fn gemini_transcribe_prompt(language: Option<&str>) -> String {
+    let hint = match language
+        .map(str::trim)
+        .filter(|language| !language.is_empty())
+    {
+        Some(language) => {
+            format!("The speech is in the language \"{language}\"; transcribe it in that language.")
+        }
+        None => "The speech is likely Indonesian, possibly mixed with English.".to_owned(),
+    };
+    format!(
+        "Transcribe this audio exactly as spoken. {hint} Keep the original language and wording, do not translate. Return only JSON in this shape: {{\"segments\":[{{\"start\":0.0,\"end\":2.5,\"text\":\"...\"}}]}} where start and end are seconds from the start of this audio clip. Split into short caption-sized segments of at most about 6 seconds each, covering all speech in order."
+    )
+}
+
 /// Transkripsi satu potongan WAV lewat Gemini.
 fn gemini_transcribe_chunk(
     api_key: &str,
     model: &str,
     wav: &[u8],
     offset_seconds: f64,
+    language: Option<&str>,
 ) -> Result<Vec<Segment>, String> {
-    let prompt = "Transcribe this audio exactly as spoken. The speech is likely Indonesian, possibly mixed with English; keep the original language and wording, do not translate. Return only JSON in this shape: {\"segments\":[{\"start\":0.0,\"end\":2.5,\"text\":\"...\"}]} where start and end are seconds from the start of this audio clip. Split into short caption-sized segments of at most about 6 seconds each, covering all speech in order.";
+    let prompt = gemini_transcribe_prompt(language);
     let payload = serde_json::json!({
         "contents": [{"parts": [
-            {"text": prompt},
+            {"text": prompt.as_str()},
             {"inline_data": {"mime_type": "audio/wav", "data": base64_encode(wav)}}
         ]}],
         "generationConfig": {"response_mime_type": "application/json", "temperature": 0.0}
@@ -431,6 +469,18 @@ pub fn transcribe_segment_gemini(
     api_key: &str,
     model: Option<&str>,
 ) -> Result<Transcription, String> {
+    transcribe_segment_gemini_with_language(input, srt_path, api_key, model, None)
+}
+
+/// [`transcribe_segment_gemini`] with the spoken language named as a
+/// prompt hint (`None`/blank keeps the likely-Indonesian default).
+pub fn transcribe_segment_gemini_with_language(
+    input: &Path,
+    srt_path: &Path,
+    api_key: &str,
+    model: Option<&str>,
+    language: Option<&str>,
+) -> Result<Transcription, String> {
     let model =
         clipcut_speech::tts::normalize_gemini_model(model, crate::moments::DEFAULT_GEMINI_MODEL);
     if api_key.trim().is_empty() {
@@ -451,6 +501,7 @@ pub fn transcribe_segment_gemini(
             &model,
             &chunk,
             offset,
+            language,
         )?);
     }
     segments.sort_by(|a, b| a.start.total_cmp(&b.start));
@@ -605,6 +656,16 @@ mod tests {
         assert_eq!(base64_encode(b"fo"), "Zm8=");
         assert_eq!(base64_encode(b"foo"), "Zm9v");
         assert_eq!(base64_encode(b"hello world"), "aGVsbG8gd29ybGQ=");
+    }
+
+    #[test]
+    fn gemini_prompt_carries_the_language_hint() {
+        let named = gemini_transcribe_prompt(Some("en"));
+        assert!(named.contains("\"en\""), "{named}");
+        assert!(!named.contains("likely Indonesian"));
+        let auto = gemini_transcribe_prompt(None);
+        assert!(auto.contains("likely Indonesian"));
+        assert_eq!(gemini_transcribe_prompt(Some("  ")), auto);
     }
 
     #[test]

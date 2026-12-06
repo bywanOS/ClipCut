@@ -60,12 +60,15 @@ fn is_bot_block_error(error: &str) -> bool {
 /// `start_time` / `end_time` format "mm:ss", contoh "01:30".
 /// Opsi unduhan dari dialog Auto Clip: batas resolusi klien web dan
 /// cookies browser untuk melewati gerbang bot YouTube.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DownloadOptions {
     /// Batas tinggi video (mis. 720 untuk 720p); `None` = kualitas terbaik.
     pub max_height: Option<u32>,
-    /// Tambahkan `--cookies-from-browser chrome` ke argumen yt-dlp.
+    /// Tambahkan `--cookies-from-browser <browser>` ke argumen yt-dlp.
     pub cookies_from_browser: bool,
+    /// Which browser's cookies (Settings > YouTube & Folder); `None`
+    /// with the toggle on keeps the old Chrome default.
+    pub cookies_browser: Option<String>,
 }
 
 /// Kemajuan unduhan yang diteruskan ke pemanggil: pesan tahap (klien web /
@@ -180,7 +183,7 @@ pub fn download_youtube_segment(
         yt_dlp_path,
         ffmpeg_path,
         YoutubeClient::Web,
-        options,
+        options.clone(),
         &mut progress_callback,
     ) {
         Ok(()) => Ok(()),
@@ -237,7 +240,13 @@ fn download_with_client(
             cmd.args(["--download-sections", section_arg]);
         }
         if options.cookies_from_browser {
-            cmd.args(["--cookies-from-browser", "chrome"]);
+            let browser = options
+                .cookies_browser
+                .as_deref()
+                .map(str::trim)
+                .filter(|name| !name.is_empty() && *name != "none")
+                .unwrap_or("chrome");
+            cmd.args(["--cookies-from-browser", browser]);
         }
         cmd.args([
             "--force-keyframes-at-cuts",

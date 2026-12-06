@@ -250,6 +250,248 @@ pub fn pick_moments_with(
     parse_moments_response(&text, duration_seconds)
 }
 
+/// Prompt for [`pick_moments_with_options`]: the focus text, clip
+/// count and duration bounds from the dialog, in the prompt itself
+/// (they are also enforced afterwards by [`enforce_moments`], because
+/// models drift).
+pub fn build_moments_prompt_with_options(
+    segments: &[Segment],
+    duration_seconds: f64,
+    options: &crate::options::ClipOptions,
+) -> String {
+    let options = options.clone().sanitized();
+    let mut prompt = String::new();
+    prompt.push_str("Kamu adalah editor video yang memilih momen terbaik dari sebuah video.\n");
+    prompt.push_str("Di bawah ini adalah transkrip ucapan lengkap dengan stempel waktu.\n");
+    prompt.push_str(&format!(
+        "Durasi segmen: {duration_seconds:.1} detik. Pilih tepat {} momen terbaik, masing-masing berdurasi {:.0} sampai {:.0} detik.\n",
+        options.clip_count, options.min_clip_seconds, options.max_clip_seconds
+    ));
+    let focus = options.focus_prompt.trim();
+    if focus.is_empty() {
+        prompt.push_str(
+            "Pilih momen yang paling berpotensi viral: menarik, lucu, informatif, atau emosional, dengan pembuka yang langsung menarik perhatian.\n",
+        );
+    } else {
+        prompt.push_str(&format!(
+            "Fokus pencarian momen dari pengguna: {focus}\nPilih hanya momen yang sesuai fokus itu; momen di luar fokus jangan dipilih walau menarik.\n"
+        ));
+    }
+    if options.compilation {
+        prompt.push_str(
+            "Momen-momen ini akan digabung menjadi satu klip kompilasi, jadi pilih momen yang saling melengkapi dan urutannya enak ditonton berurutan.\n",
+        );
+    }
+    prompt.push_str("Balas HANYA dengan array JSON, tanpa penjelasan lain. Setiap momen adalah objek dengan kunci:\n");
+    prompt.push_str("- \"start\": awal momen dalam detik (angka, boleh desimal)\n");
+    prompt.push_str("- \"end\": akhir momen dalam detik (angka, boleh desimal)\n");
+    prompt.push_str("- \"title\": judul singkat momen dalam Bahasa Indonesia\n");
+    prompt
+        .push_str("- \"reason\": alasan singkat dalam Bahasa Indonesia kenapa momen ini dipilih\n");
+    prompt.push_str("- \"score\": skor 0 sampai 1, makin tinggi makin layak dijadikan klip\n");
+    prompt.push_str(
+        "Waktu harus berada di dalam durasi segmen dan start harus lebih kecil dari end. Momen tidak boleh tumpang tindih.\n\n",
+    );
+    prompt.push_str("Transkrip:\n");
+    for segment in segments {
+        prompt.push_str(&format!(
+            "[{} - {}] {}\n",
+            format_timestamp(segment.start),
+            format_timestamp(segment.end),
+            segment.text.trim()
+        ));
+    }
+    prompt
+}
+
+/// Enforce the dialog's clip count and duration bounds on whatever
+/// the model returned: keep the best-scored `clip_count` moments,
+/// trim over-long ones to `max_clip_seconds`, extend short ones
+/// toward `min_clip_seconds` (forward first, then backward), and drop
+/// moments that mostly overlap a better one. When the whole segment
+/// is shorter than the minimum, moments are kept as they are — there
+/// is nothing to extend into. Result is in time order.
+pub fn enforce_moments(
+    moments: Vec<Moment>,
+    duration_seconds: f64,
+    options: &crate::options::ClipOptions,
+) -> Vec<Moment> {
+    let options = options.clone().sanitized();
+    let mut moments = validate_moments(moments, duration_seconds);
+    moments.sort_by(|a, b| b.score.total_cmp(&a.score));
+    let mut kept: Vec<Moment> = Vec::new();
+    for mut moment in moments {
+        if kept.len() >= options.clip_count {
+            break;
+        }
+        if moment.end - moment.start > options.max_clip_seconds {
+            moment.end = moment.start + options.max_clip_seconds;
+        }
+        if moment.end - moment.start < options.min_clip_seconds
+            && duration_seconds >= options.min_clip_seconds
+        {
+            moment.end = (moment.start + options.min_clip_seconds).min(duration_seconds);
+            if moment.end - moment.start < options.min_clip_seconds {
+                moment.start = (moment.end - options.min_clip_seconds).max(0.0);
+            }
+        }
+        // Mostly the same stretch as a better moment: drop it.
+        let overlaps_better = kept.iter().any(|other| {
+            let overlap = (moment.end.min(other.end) - moment.start.max(other.start)).max(0.0);
+            let shorter = (moment.end - moment.start).min(other.end - other.start);
+            shorter > 0.0 && overlap / shorter > 0.5
+        });
+        if !overlaps_better {
+            kept.push(moment);
+        }
+    }
+    kept.sort_by(|a, b| a.start.total_cmp(&b.start));
+    kept
+}
+
+/// Pick moments with the batch-6 options through any provider.
+/// `api_key` is the provider's key from Settings (never logged);
+/// an empty `model` uses the provider default. The compilation flag
+/// is honoured by the project builder, not here: the same moments
+/// come back either way, only their arrangement differs.
+pub fn pick_moments_with_options(
+    segments: &[Segment],
+    duration_seconds: f64,
+    provider: crate::options::AiProvider,
+    api_key: &str,
+    model: &str,
+    options: &crate::options::ClipOptions,
+) -> Result<Vec<Moment>, String> {
+    pick_moments_options_with(segments, duration_seconds, options, |prompt| {
+        crate::provider::chat_completion(provider, api_key, model, prompt)
+    })
+}
+
+/// [`pick_moments_with_options`] with the provider call injected, so
+/// tests can stub the model reply.
+pub fn pick_moments_options_with(
+    segments: &[Segment],
+    duration_seconds: f64,
+    options: &crate::options::ClipOptions,
+    fetch: impl FnOnce(&str) -> Result<String, String>,
+) -> Result<Vec<Moment>, String> {
+    if segments.is_empty() {
+        return Ok(Vec::new());
+    }
+    let prompt = build_moments_prompt_with_options(segments, duration_seconds, options);
+    let text = fetch(&prompt)?;
+    let moments = parse_moments_response(&text, duration_seconds)?;
+    Ok(enforce_moments(moments, duration_seconds, options))
+}
+
+/// Segments per translation request: enough context for natural
+/// lines, small enough that one reply stays reliable.
+const TRANSLATE_CHUNK: usize = 40;
+
+/// Prompt asking for subtitle lines translated to `target_language`
+/// (a language code or name, as the dialog holds it), as a JSON array
+/// of `{"i": index, "text": "..."}` so lines map back exactly.
+pub fn build_translation_prompt(texts: &[&str], target_language: &str) -> String {
+    let mut prompt = format!(
+        "Terjemahkan baris subtitle berikut ke bahasa {target_language}. Pertahankan makna dan nada aslinya, buat singkat seperti subtitle. Balas HANYA dengan array JSON berisi objek {{\"i\": nomor baris, \"text\": hasil terjemahan}}, satu objek per baris, tanpa penjelasan lain.\n\n"
+    );
+    for (index, text) in texts.iter().enumerate() {
+        prompt.push_str(&format!("{index}: {}\n", text.trim()));
+    }
+    prompt
+}
+
+/// Parse a translation reply into texts by line index. Lines the
+/// model skipped come back as `None` so the caller keeps the
+/// original instead of losing a caption.
+pub fn parse_translation_response(
+    text: &str,
+    expected: usize,
+) -> Result<Vec<Option<String>>, String> {
+    let json = strip_code_fences(text);
+    let value: serde_json::Value = serde_json::from_str(json)
+        .map_err(|error| format!("translation returned invalid JSON: {error}"))?;
+    let array = match &value {
+        serde_json::Value::Array(items) => items,
+        serde_json::Value::Object(map) => {
+            match map.get("lines").or_else(|| map.get("translations")) {
+                Some(serde_json::Value::Array(items)) => items,
+                _ => return Err("translation returned JSON without a lines array".to_owned()),
+            }
+        }
+        _ => return Err("translation returned JSON without a lines array".to_owned()),
+    };
+    let mut lines: Vec<Option<String>> = vec![None; expected];
+    for (position, item) in array.iter().enumerate() {
+        // Accept {"i": n, "text": "..."} and plain strings in order.
+        let (index, text) = match item {
+            serde_json::Value::Object(map) => {
+                let index = map
+                    .get("i")
+                    .or_else(|| map.get("index"))
+                    .and_then(|index| index.as_u64())
+                    .map(|index| index as usize)
+                    .unwrap_or(position);
+                let text = map.get("text").and_then(|text| text.as_str());
+                (index, text)
+            }
+            serde_json::Value::String(text) => (position, Some(text.as_str())),
+            _ => continue,
+        };
+        if let (Some(slot), Some(text)) = (lines.get_mut(index), text) {
+            let text = text.trim();
+            if !text.is_empty() {
+                *slot = Some(text.to_owned());
+            }
+        }
+    }
+    Ok(lines)
+}
+
+/// Translate subtitle segments to `target_language` through a
+/// provider, preserving every timing. Word timings are cleared:
+/// they belong to the original words, and the caption builder
+/// re-estimates them evenly over each segment. Lines the model
+/// skips keep their original text.
+pub fn translate_segments(
+    segments: &[Segment],
+    target_language: &str,
+    provider: crate::options::AiProvider,
+    api_key: &str,
+    model: &str,
+) -> Result<Vec<Segment>, String> {
+    translate_segments_with(segments, target_language, |prompt| {
+        crate::provider::chat_completion(provider, api_key, model, prompt)
+    })
+}
+
+/// [`translate_segments`] with the provider call injected for tests.
+pub fn translate_segments_with(
+    segments: &[Segment],
+    target_language: &str,
+    mut fetch: impl FnMut(&str) -> Result<String, String>,
+) -> Result<Vec<Segment>, String> {
+    if target_language.trim().is_empty() || segments.is_empty() {
+        return Ok(segments.to_vec());
+    }
+    let mut translated = Vec::with_capacity(segments.len());
+    for chunk in segments.chunks(TRANSLATE_CHUNK) {
+        let texts: Vec<&str> = chunk.iter().map(|segment| segment.text.as_str()).collect();
+        let prompt = build_translation_prompt(&texts, target_language.trim());
+        let reply = fetch(&prompt)?;
+        let lines = parse_translation_response(&reply, chunk.len())?;
+        for (segment, line) in chunk.iter().zip(lines) {
+            translated.push(Segment {
+                start: segment.start,
+                end: segment.end,
+                text: line.unwrap_or_else(|| segment.text.clone()),
+                words: Vec::new(),
+            });
+        }
+    }
+    Ok(translated)
+}
+
 /// Tulis momen sebagai JSON ke path, di sebelah file SRT.
 pub fn save_moments(path: &Path, moments: &[Moment]) -> Result<(), String> {
     let json = serde_json::to_string_pretty(moments)
@@ -397,6 +639,131 @@ mod tests {
         if let Some(key) = saved {
             unsafe { std::env::set_var(GEMINI_API_KEY_ENV, key) };
         }
+    }
+
+    fn options() -> crate::options::ClipOptions {
+        crate::options::ClipOptions {
+            focus_prompt: "momen dia marah".to_owned(),
+            clip_count: 2,
+            min_clip_seconds: 30.0,
+            max_clip_seconds: 60.0,
+            ..crate::options::ClipOptions::default()
+        }
+    }
+
+    #[test]
+    fn options_prompt_carries_focus_count_and_duration() {
+        let prompt = build_moments_prompt_with_options(&two_segments(), 600.0, &options());
+        assert!(prompt.contains("momen dia marah"), "{prompt}");
+        assert!(prompt.contains("tepat 2 momen"), "{prompt}");
+        assert!(prompt.contains("30 sampai 60 detik"), "{prompt}");
+        let viral = build_moments_prompt_with_options(
+            &two_segments(),
+            600.0,
+            &crate::options::ClipOptions::default(),
+        );
+        assert!(viral.contains("viral"), "{viral}");
+    }
+
+    #[test]
+    fn enforce_trims_extends_drops_and_keeps_the_best() {
+        let moment = |start: f64, end: f64, score: f32| Moment {
+            start,
+            end,
+            title: format!("{start}"),
+            reason: String::new(),
+            score,
+        };
+        let kept = enforce_moments(
+            vec![
+                moment(0.0, 200.0, 0.9),   // trimmed to 60
+                moment(300.0, 310.0, 0.8), // extended to 30
+                moment(10.0, 50.0, 0.7),   // overlaps the best: dropped
+                moment(500.0, 545.0, 0.6), // over the count of 2: dropped
+            ],
+            600.0,
+            &options(),
+        );
+        assert_eq!(kept.len(), 2);
+        assert_eq!((kept[0].start, kept[0].end), (0.0, 60.0));
+        assert_eq!((kept[1].start, kept[1].end), (300.0, 330.0));
+    }
+
+    #[test]
+    fn enforce_extends_backwards_at_the_end_and_keeps_short_segments() {
+        let moment = Moment {
+            start: 590.0,
+            end: 600.0,
+            title: "ujung".to_owned(),
+            reason: String::new(),
+            score: 0.9,
+        };
+        let kept = enforce_moments(vec![moment.clone()], 600.0, &options());
+        assert_eq!((kept[0].start, kept[0].end), (570.0, 600.0));
+        // A segment shorter than the minimum keeps its moment as-is.
+        let kept = enforce_moments(
+            vec![Moment {
+                start: 0.0,
+                end: 10.0,
+                ..moment
+            }],
+            10.0,
+            &options(),
+        );
+        assert_eq!((kept[0].start, kept[0].end), (0.0, 10.0));
+    }
+
+    #[test]
+    fn options_pick_enforces_the_reply() {
+        let reply = r#"[{"start":0,"end":200,"title":"A","score":0.9},{"start":300,"end":320,"title":"B","score":0.8},{"start":400,"end":440,"title":"C","score":0.7}]"#;
+        let moments = pick_moments_options_with(&two_segments(), 600.0, &options(), |prompt| {
+            assert!(prompt.contains("momen dia marah"));
+            Ok(reply.to_owned())
+        })
+        .expect("pick");
+        assert_eq!(moments.len(), 2);
+        assert_eq!(moments[0].end - moments[0].start, 60.0);
+        assert_eq!(moments[1].end - moments[1].start, 30.0);
+    }
+
+    #[test]
+    fn translation_preserves_timings_and_keeps_skipped_lines() {
+        let segments = vec![
+            segment(1.0, 3.0, "Halo dunia"),
+            segment(3.0, 5.0, "Apa kabar"),
+            segment(5.0, 7.0, "Sampai jumpa"),
+        ];
+        let translated = translate_segments_with(&segments, "en", |prompt| {
+            assert!(prompt.contains("bahasa en"));
+            assert!(prompt.contains("0: Halo dunia"));
+            Ok(r#"[{"i":0,"text":"Hello world"},{"i":2,"text":"See you"}]"#.to_owned())
+        })
+        .expect("translate");
+        assert_eq!(translated[0].text, "Hello world");
+        assert_eq!(
+            translated[1].text, "Apa kabar",
+            "skipped line keeps the original"
+        );
+        assert_eq!(translated[2].text, "See you");
+        for (before, after) in segments.iter().zip(&translated) {
+            assert_eq!((before.start, before.end), (after.start, after.end));
+            assert!(after.words.is_empty());
+        }
+        // No target language: untouched, no provider call.
+        let same =
+            translate_segments_with(&segments, " ", |_| panic!("must not fetch")).expect("no-op");
+        assert_eq!(same, segments);
+    }
+
+    #[test]
+    fn translation_parse_accepts_plain_strings_and_fences() {
+        let lines =
+            parse_translation_response("```json\n[\"satu\", \"dua\"]\n```", 3).expect("parse");
+        assert_eq!(
+            lines,
+            vec![Some("satu".to_owned()), Some("dua".to_owned()), None]
+        );
+        assert!(parse_translation_response("bukan json", 1).is_err());
     }
 
     #[test]
