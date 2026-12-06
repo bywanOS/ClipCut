@@ -225,7 +225,7 @@ if (-not $exportFailed) {
 # the debug layer, hardware coding and logging making no difference; these
 # say whether that holds, and what the unoptimised shaders cost. A plain
 # frame is drawn by the CPU in WARP's place, being faster
-# (cpu_draws_instead in clipcut-export); CONCAT_WARP_DRAWS=all keeps every
+# (cpu_draws_instead in clipcut-export); CLIPCUT_WARP_DRAWS=all keeps every
 # frame on WARP, as the lines that look for the shader need, and as the
 # line to measure the CPU's frames against.
 # Only "every frame on WARP" fails the step, as the first run above does:
@@ -271,9 +271,9 @@ function Probe-Export($what, [hashtable]$extra, [switch]$mustLast) {
 
 Say "the export again under each condition (#824)"
 Probe-Export "as shipped, again" @{}
-Probe-Export "every frame on WARP" @{ CONCAT_WARP_DRAWS = "all" } -mustLast
-Probe-Export "shaders optimised" @{ CONCAT_WARP_DRAWS = "all"; CONCAT_WARP_SHADERS = "optimised" }
-Probe-Export "shaders optimised, WGPU_DEBUG" @{ CONCAT_WARP_DRAWS = "all"; CONCAT_WARP_SHADERS = "optimised"; WGPU_DEBUG = "1" }
+Probe-Export "every frame on WARP" @{ CLIPCUT_WARP_DRAWS = "all" } -mustLast
+Probe-Export "shaders optimised" @{ CLIPCUT_WARP_DRAWS = "all"; CLIPCUT_WARP_SHADERS = "optimised" }
+Probe-Export "shaders optimised, WGPU_DEBUG" @{ CLIPCUT_WARP_DRAWS = "all"; CLIPCUT_WARP_SHADERS = "optimised"; WGPU_DEBUG = "1" }
 
 if ($exportFailed) { Fail "$exportFailed" }
 
