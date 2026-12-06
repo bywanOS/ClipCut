@@ -363,6 +363,15 @@ pub struct Preferences {
     /// Mesin transkripsi Auto Clip bawaan: "whisper" atau "gemini".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub auto_clip_transcription_engine: Option<String>,
+    /// The Gemini model Auto Clip calls for moments and Gemini
+    /// transcription, as typed in Settings > Auto Clip; absent or blank
+    /// is the default model. Not a secret.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gemini_model: Option<String>,
+    /// The Gemini TTS model, as typed in Settings > Auto Clip; absent
+    /// or blank is the dedicated TTS model's own name. Not a secret.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gemini_tts_model: Option<String>,
     /// The Groq API key, for a cloud transcriber that may come later;
     /// nothing reads it yet.
     pub groq_api_key: Option<String>,

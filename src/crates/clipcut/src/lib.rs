@@ -2635,6 +2635,16 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             text.to_string(),
         )));
     }));
+    settings_window.on_gemini_model_edited(on_window!(|state, text: SharedString| {
+        state.handle(Msg::Settings(SettingsMsg::AutoClipGeminiModelEdited(
+            text.to_string(),
+        )));
+    }));
+    settings_window.on_gemini_tts_model_edited(on_window!(|state, text: SharedString| {
+        state.handle(Msg::Settings(SettingsMsg::AutoClipGeminiTtsModelEdited(
+            text.to_string(),
+        )));
+    }));
     settings_window.on_groq_key_edited(on_window!(|state, text: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::AutoClipGroqKeyEdited(
             text.to_string(),
