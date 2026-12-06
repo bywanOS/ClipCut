@@ -576,7 +576,10 @@ impl AutoClipPane {
             look.title.stroke_color = color;
         }
         if look.title.stroke_width <= 0.0 {
-            look.title.stroke_width = 3.0;
+            // Stroke width is a share of the frame height (0.012 is a
+            // typical outline); 3.0 here once meant a stroke three frames
+            // tall, which swallowed the caption text whole.
+            look.title.stroke_width = 3.0 / 1920.0;
         }
         // margin_v is pixels from the bottom of the 1080x1920 frame;
         // offset_y is the caption centre as a share of frame height.
