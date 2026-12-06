@@ -6,7 +6,13 @@ rust-version.workspace = true
 license.workspace = true
 description = "Command line driver for the ClipCut engine."
 
-# `concat` is the editor window's binary; the driver gets the suffix.
+# The library is the command line itself; the `clipcut` window binary
+# runs it for `mix` and `render`, and this crate's own program - the
+# driver, with the suffix - runs all of it.
+[lib]
+name = "clipcut_cli"
+path = "src/lib.rs"
+
 [[bin]]
 name = "clipcut-cli"
 path = "src/main.rs"
