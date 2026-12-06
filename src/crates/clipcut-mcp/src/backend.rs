@@ -12,12 +12,12 @@
 //!
 //! - [`Window`]: a JSON-RPC connection to the server the Automation page
 //!   runs. Found through the listing the window writes
-//!   (`clipcut_server::discovery`) or named by `CONCAT_API_ADDRESS` and
-//!   `CONCAT_API_TOKEN`. Goes through the window's register of open
+//!   (`clipcut_server::discovery`) or named by `CLIPCUT_API_ADDRESS` and
+//!   `CLIPCUT_API_TOKEN`. Goes through the window's register of open
 //!   projects, so the project on screen cannot be opened here and saved
 //!   over, and through its one export slot.
 //! - [`Headless`]: an [`Api`] in this process, writing under the user's
-//!   home (or `CONCAT_MCP_ROOTS`). Nothing to start first, and nothing
+//!   home (or `CLIPCUT_MCP_ROOTS`). Nothing to start first, and nothing
 //!   shared with a window: a project open in the window can be opened here
 //!   too, which is why the window's server is preferred when it is there.
 
@@ -91,20 +91,20 @@ pub fn open(mode: Mode) -> Result<Box<dyn Backend>, String> {
 /// Where the window's server is, and its token: the environment's if it
 /// names them, the window's listing otherwise.
 fn locate() -> Result<(SocketAddr, String), String> {
-    let address = std::env::var("CONCAT_API_ADDRESS")
+    let address = clipcut_log::env::var("CLIPCUT_API_ADDRESS")
         .ok()
         .filter(|text| !text.is_empty());
-    let token = std::env::var("CONCAT_API_TOKEN")
+    let token = clipcut_log::env::var("CLIPCUT_API_TOKEN")
         .ok()
         .filter(|text| !text.is_empty());
     if let (Some(address), Some(token)) = (&address, &token) {
         let address = address.parse().map_err(|_| {
-            format!("CONCAT_API_ADDRESS {address:?} is not an address like 127.0.0.1:7420")
+            format!("CLIPCUT_API_ADDRESS {address:?} is not an address like 127.0.0.1:7420")
         })?;
         return Ok((address, token.clone()));
     }
     if address.is_some() != token.is_some() {
-        return Err("CONCAT_API_ADDRESS and CONCAT_API_TOKEN go together".to_owned());
+        return Err("CLIPCUT_API_ADDRESS and CLIPCUT_API_TOKEN go together".to_owned());
     }
     let dirs = AppDirs::locate()?;
     let path = discovery::path_in(&dirs.config);
@@ -174,7 +174,7 @@ pub struct Headless {
 
 impl Headless {
     /// An API over this machine's app directories, writing under the
-    /// roots `CONCAT_MCP_ROOTS` names (the platform's path-list syntax),
+    /// roots `CLIPCUT_MCP_ROOTS` names (the platform's path-list syntax),
     /// or the user's home.
     pub fn start() -> Result<Headless, String> {
         Ok(Headless::with_api(Api::new(Arc::new(|_| {}))?))
@@ -182,7 +182,7 @@ impl Headless {
 
     /// An API made by the caller - a test's, over a scratch folder.
     pub fn with_api(mut api: Api) -> Headless {
-        let roots: Vec<PathBuf> = std::env::var_os("CONCAT_MCP_ROOTS")
+        let roots: Vec<PathBuf> = clipcut_log::env::var_os("CLIPCUT_MCP_ROOTS")
             .map(|roots| std::env::split_paths(&roots).collect())
             .filter(|roots: &Vec<PathBuf>| !roots.is_empty())
             .unwrap_or_else(clipcut_server::home_root);
