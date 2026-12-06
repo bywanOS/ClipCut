@@ -372,12 +372,70 @@ pub struct Preferences {
     /// or blank is the dedicated TTS model's own name. Not a secret.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gemini_tts_model: Option<String>,
-    /// The Groq API key, for a cloud transcriber that may come later;
-    /// nothing reads it yet.
+    /// The Groq API key, for moments through Groq. Like the other keys
+    /// it lives in this file, in clear: no system credential store is
+    /// wired yet, and Settings says so. Never logged.
     pub groq_api_key: Option<String>,
     /// The YuNet face-detection model file, by path; absent is no path in
     /// Settings, and the environment variable is tried then.
     pub yunet_model_path: Option<String>,
+    /// Which AI provider Auto Clip asks for moments: "gemini",
+    /// "openrouter" or "groq" (Settings > AI & Transkrip). Absent is
+    /// Gemini, the provider Auto Clip started with. Stored as
+    /// `aiProvider`; the ids are `clipcut_clip::options::AiProvider`'s.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ai_provider: Option<String>,
+    /// The OpenRouter API key, for moments through OpenRouter. Like the
+    /// other keys it lives in this file, in clear: no system credential
+    /// store is wired yet, and Settings says so. Never logged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub openrouter_api_key: Option<String>,
+    /// The OpenRouter model moments call, as typed in Settings;
+    /// absent or blank is the provider's default. Not a secret.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub openrouter_model: Option<String>,
+    /// The Groq model moments call, as typed in Settings; absent or
+    /// blank is the provider's default. Not a secret.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub groq_model: Option<String>,
+    /// The Klipku theme preset chosen in Settings > Tampilan &
+    /// Watermark: "obsidian", "glass" or "studio". It maps onto the
+    /// dark/light palettes the theme system has (obsidian and glass
+    /// are dark, studio is light); the preset is remembered so the
+    /// choice survives even where the palette cannot tell obsidian
+    /// and glass apart yet. Absent follows `dark` alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme_preset: Option<String>,
+    /// The watermark Auto Clip stamps on its clips: "none", "text" or
+    /// "image" (Settings > Tampilan & Watermark). Absent is none.
+    /// Read by the Auto Clip project builder through these keys.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watermark_type: Option<String>,
+    /// The watermark's words, when `watermark_type` is "text".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watermark_text: Option<String>,
+    /// The watermark's picture file, by path, when `watermark_type`
+    /// is "image".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watermark_image_path: Option<String>,
+    /// Where the watermark sits: "top-left", "top-right",
+    /// "bottom-left", "bottom-right" or "center". Absent is
+    /// bottom-right.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watermark_position: Option<String>,
+    /// How solid the watermark is, 0.0 to 1.0. Absent is 0.75.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watermark_opacity: Option<f32>,
+    /// Which browser yt-dlp takes YouTube cookies from: "none",
+    /// "chrome", "edge", "firefox" or "brave" (Settings > YouTube &
+    /// Folder). Absent is none. Stored as `cookiesSource`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cookies_source: Option<String>,
+    /// The folder Auto Clip saves into by default (Settings > YouTube
+    /// & Folder). Absent is Auto Clip's own default folder. Stored
+    /// as `autoClipOutputFolder`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_clip_output_folder: Option<String>,
     /// The interface's locale code ("de", "pt-BR", ...); absent is English.
     pub locale: Option<String>,
     /// Package ids starred in the effect libraries, in no order. One list

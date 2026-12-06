@@ -1016,7 +1016,7 @@ same_with_models! {
     same_relink: crate::ui::RelinkData => items;
     same_start: crate::ui::StartData => rate_options;
     same_captions: crate::ui::CaptionsSheetData => sources;
-    same_auto_clip: crate::ui::AutoClipData => result_clips;
+    same_auto_clip: crate::ui::AutoClipData => result_clips, audio_languages, subtitle_languages, history;
 }
 
 /// Writes `next` through `set` unless it is `same` as what `held` shows: a

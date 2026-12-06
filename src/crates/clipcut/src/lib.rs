@@ -2277,6 +2277,28 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             });
         }
     });
+    // The Klipku presets ride on the same bool: Obsidian Dark and
+    // Liquid Glass wear the dark palette (the theme system has no
+    // glass material yet), Studio Light the light one. The preset
+    // itself is remembered beside the bool, so the choice survives
+    // where the palette cannot tell obsidian and glass apart.
+    settings_window.on_theme_preset_changed({
+        move |index| {
+            let (preset, dark) = match index {
+                1 => ("glass", true),
+                2 => ("studio", false),
+                _ => ("obsidian", true),
+            };
+            log::info!("settings: Theme preset {preset}");
+            Shell::with(|shell, app| {
+                app.global::<Theme>().set_dark(dark);
+                let mut studio = shell.studio.borrow_mut();
+                studio.prefs.theme_preset = Some(preset.to_owned());
+                studio.prefs.dark = Some(dark);
+                studio.prefs.save(&studio.host.dirs);
+            });
+        }
+    });
     // The accent is the same shape of thing: one int on the Theme global,
     // remembered under the name the global lists it by.
     settings_window.on_settings_accent_changed({
@@ -2503,6 +2525,57 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     auto_clip_window.on_auto_clip_select_clip(on_window!(|state, index: i32| {
         state.handle(Msg::AutoClip(AutoClipMsg::SelectClip(index)));
     }));
+    auto_clip_window.on_auto_clip_format_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::FormatChanged(index)));
+    }));
+    auto_clip_window.on_auto_clip_facecam_share_changed(on_window!(|state, share: f32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::FacecamShareChanged(share)));
+    }));
+    auto_clip_window.on_auto_clip_focus_changed(on_window!(|state, text: SharedString| {
+        state.handle(Msg::AutoClip(AutoClipMsg::FocusChanged(text.to_string())));
+    }));
+    auto_clip_window.on_auto_clip_compilation_changed(on_window!(|state, on: bool| {
+        state.handle(Msg::AutoClip(AutoClipMsg::CompilationChanged(on)));
+    }));
+    auto_clip_window.on_auto_clip_preset_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::PresetChanged(index)));
+    }));
+    auto_clip_window.on_auto_clip_subtitles_changed(on_window!(|state, on: bool| {
+        state.handle(Msg::AutoClip(AutoClipMsg::SubtitlesChanged(on)));
+    }));
+    auto_clip_window.on_auto_clip_hook_front_changed(on_window!(|state, on: bool| {
+        state.handle(Msg::AutoClip(AutoClipMsg::HookFrontChanged(on)));
+    }));
+    auto_clip_window.on_auto_clip_hook_title_changed(on_window!(|state, on: bool| {
+        state.handle(Msg::AutoClip(AutoClipMsg::HookTitleChanged(on)));
+    }));
+    auto_clip_window.on_auto_clip_duration_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::DurationChanged(index)));
+    }));
+    auto_clip_window.on_auto_clip_clip_count_changed(on_window!(|state, count: f32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::ClipCountChanged(count)));
+    }));
+    auto_clip_window.on_auto_clip_output_resolution_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::OutputResolutionChanged(index)));
+    }));
+    auto_clip_window.on_auto_clip_audio_language_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::AudioLanguageChanged(index)));
+    }));
+    auto_clip_window.on_auto_clip_subtitle_language_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::SubtitleLanguageChanged(index)));
+    }));
+    auto_clip_window.on_auto_clip_open_result_folder(on_window!(|state| {
+        state.handle(Msg::AutoClip(AutoClipMsg::OpenResultFolder));
+    }));
+    auto_clip_window.on_auto_clip_render_again(on_window!(|state| {
+        state.handle(Msg::AutoClip(AutoClipMsg::RenderAgain));
+    }));
+    auto_clip_window.on_auto_clip_history_load(on_window!(|state, index: i32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::HistoryLoad(index)));
+    }));
+    auto_clip_window.on_auto_clip_history_delete(on_window!(|state, index: i32| {
+        state.handle(Msg::AutoClip(AutoClipMsg::HistoryDelete(index)));
+    }));
     auto_clip_window.on_auto_clip_start(on_window!(|state| {
         state.handle(Msg::AutoClip(AutoClipMsg::Start));
     }));
@@ -2630,25 +2703,70 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     settings_window.on_model_choose_file(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ModelChooseFile(id.to_string())));
     }));
-    settings_window.on_gemini_key_edited(on_window!(|state, text: SharedString| {
-        state.handle(Msg::Settings(SettingsMsg::AutoClipGeminiKeyEdited(
-            text.to_string(),
-        )));
+    settings_window.on_ai_provider_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::Settings(SettingsMsg::AiProviderChanged(index)));
     }));
-    settings_window.on_gemini_model_edited(on_window!(|state, text: SharedString| {
-        state.handle(Msg::Settings(SettingsMsg::AutoClipGeminiModelEdited(
-            text.to_string(),
-        )));
+    settings_window.on_ai_key_edited(on_window!(|state, text: SharedString| {
+        state.handle(Msg::Settings(SettingsMsg::AiKeyEdited(text.to_string())));
+    }));
+    settings_window.on_ai_model_edited(on_window!(|state, text: SharedString| {
+        state.handle(Msg::Settings(SettingsMsg::AiModelEdited(text.to_string())));
+    }));
+    settings_window.on_ai_load_models(on_window!(|state| {
+        state.handle(Msg::Settings(SettingsMsg::AiLoadModels));
+    }));
+    settings_window.on_ai_model_chosen(on_window!(|state, index: i32| {
+        state.handle(Msg::Settings(SettingsMsg::AiModelChosen(index)));
     }));
     settings_window.on_gemini_tts_model_edited(on_window!(|state, text: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::AutoClipGeminiTtsModelEdited(
             text.to_string(),
         )));
     }));
-    settings_window.on_groq_key_edited(on_window!(|state, text: SharedString| {
-        state.handle(Msg::Settings(SettingsMsg::AutoClipGroqKeyEdited(
+    settings_window.on_watermark_type_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::Settings(SettingsMsg::WatermarkTypeChanged(index)));
+    }));
+    settings_window.on_watermark_text_edited(on_window!(|state, text: SharedString| {
+        state.handle(Msg::Settings(SettingsMsg::WatermarkTextEdited(
             text.to_string(),
         )));
+    }));
+    settings_window.on_watermark_image_edited(on_window!(|state, text: SharedString| {
+        state.handle(Msg::Settings(SettingsMsg::WatermarkImageEdited(
+            text.to_string(),
+        )));
+    }));
+    settings_window.on_watermark_image_choose_file(on_window!(|state| {
+        state.handle(Msg::Settings(SettingsMsg::WatermarkImageChooseFile));
+    }));
+    settings_window.on_watermark_position_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::Settings(SettingsMsg::WatermarkPositionChanged(index)));
+    }));
+    settings_window.on_watermark_opacity_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::Settings(SettingsMsg::WatermarkOpacityChanged(index)));
+    }));
+    settings_window.on_cookies_source_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::Settings(SettingsMsg::CookiesSourceChanged(index)));
+    }));
+    settings_window.on_cookies_test(on_window!(|state| {
+        state.handle(Msg::Settings(SettingsMsg::CookiesTest));
+    }));
+    settings_window.on_output_folder_edited(on_window!(|state, text: SharedString| {
+        state.handle(Msg::Settings(SettingsMsg::OutputFolderEdited(
+            text.to_string(),
+        )));
+    }));
+    settings_window.on_output_folder_choose(on_window!(|state| {
+        state.handle(Msg::Settings(SettingsMsg::OutputFolderChoose));
+    }));
+    settings_window.on_machine_test(on_window!(|state| {
+        state.handle(Msg::Settings(SettingsMsg::MachineTest));
+    }));
+    settings_window.on_open_updates_folder(on_window!(|state| {
+        state.handle(Msg::Settings(SettingsMsg::OpenUpdatesFolder));
+    }));
+    settings_window.on_support_creator(on_window!(|state| {
+        state.handle(Msg::Settings(SettingsMsg::SupportCreator));
     }));
     settings_window.on_yunet_model_edited(on_window!(|state, text: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::AutoClipYunetModelEdited(
@@ -3229,6 +3347,22 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             if now || before {
                 Shell::with(|shell, _| shell.studio.borrow().publish_bin(&shell.models));
             }
+        },
+    );
+
+    // The Auto Clip progress panel's elapsed timer: one tick a second,
+    // but only while a job is actually running, so an idle app never
+    // republishes for it.
+    let auto_clip_tick = slint::Timer::default();
+    auto_clip_tick.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_secs(1),
+        move || {
+            Shell::with(|shell, app| {
+                if shell.studio.borrow().auto_clip.phase == AutoClipPhase::Running {
+                    shell.dispatch(&app, Msg::AutoClip(AutoClipMsg::Tick));
+                }
+            });
         },
     );
 
