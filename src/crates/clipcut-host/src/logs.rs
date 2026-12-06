@@ -68,7 +68,7 @@ fn install(
     folder: Option<PathBuf>,
     extra: Option<Box<dyn log::Log>>,
 ) -> Result<clipcut_log::Opened, String> {
-    let spec = std::env::var(LEVEL_VARIABLE).unwrap_or_default();
+    let spec = clipcut_log::env::var(LEVEL_VARIABLE).unwrap_or_default();
     let (filter, skipped) = clipcut_log::Filter::parse(&spec);
     let opened = clipcut_log::open(clipcut_log::Config {
         folder,
@@ -157,11 +157,11 @@ pub fn catch_panics() {
     clipcut_log::catch_panics();
 }
 
-/// The level `CONCAT_LOG` names for ClipCut's own crates, when it names one:
+/// The level `CLIPCUT_LOG` names for ClipCut's own crates, when it names one:
 /// a run's own ask, over the one the Settings sheet remembers.
 pub fn environment_level() -> Option<log::LevelFilter> {
     let (filter, _) =
-        clipcut_log::Filter::parse(&std::env::var(LEVEL_VARIABLE).unwrap_or_default());
+        clipcut_log::Filter::parse(&clipcut_log::env::var(LEVEL_VARIABLE).unwrap_or_default());
     filter.named().then(|| filter.own())
 }
 
@@ -177,7 +177,7 @@ pub fn level() -> log::LevelFilter {
 /// for whoever is chasing a bug with it. The crates underneath - wgpu,
 /// naga, Slint, fontdb, the decoders - stay at warnings and errors
 /// whatever the sheet says, since at Debug they bury a run in lines
-/// nobody asked for. `CONCAT_LOG` can name any of them; see
+/// nobody asked for. `CLIPCUT_LOG` can name any of them; see
 /// [`clipcut_log::Filter`].
 pub fn set_level(level: log::LevelFilter) {
     clipcut_log::set_level(level);

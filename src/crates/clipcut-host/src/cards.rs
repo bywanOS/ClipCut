@@ -409,8 +409,8 @@ fn turned(still: &Frame) -> Frame {
 /// card that fails is logged and skipped: its package shows no picture.
 ///
 /// On a software adapter - WARP, lavapipe, the Android emulator's
-/// SwiftShader, a safe start's CONCAT_GPU=software - none are drawn unless
-/// CONCAT_REQUIRE_GPU is set: there the hundred cards are every pixel
+/// SwiftShader, a safe start's CLIPCUT_GPU=software - none are drawn unless
+/// CLIPCUT_REQUIRE_GPU is set: there the hundred cards are every pixel
 /// through the CPU, an hour and more on WARP, and on CI's API 30 emulator
 /// they froze the whole device. The shelves show their names alone.
 pub fn draw_all(
@@ -424,7 +424,7 @@ pub fn draw_all(
     // safe start, or the machine without a driver, which starts as one:
     // the cards would be left undrawn on it anyway, so no whole device is
     // opened only to learn that and be thrown away.
-    let required = std::env::var_os("CONCAT_REQUIRE_GPU").is_some();
+    let required = clipcut_log::env::var_os("CLIPCUT_REQUIRE_GPU").is_some();
     if compositor.is_none() && !required && WgpuCompositor::rungs().iter().all(|rung| rung.software)
     {
         log::warn!("cards: a software adapter only; the cards are left undrawn");
@@ -435,7 +435,8 @@ pub fn draw_all(
         .or_else(WgpuCompositor::new)
         .ok_or_else(|| "no GPU or software renderer is available to draw with".to_owned())
         .and_then(|compositor| {
-            if compositor.on_software_adapter() && std::env::var_os("CONCAT_REQUIRE_GPU").is_none()
+            if compositor.on_software_adapter()
+                && clipcut_log::env::var_os("CLIPCUT_REQUIRE_GPU").is_none()
             {
                 return Err("a software adapter only; the cards are left undrawn".to_owned());
             }
@@ -528,14 +529,15 @@ mod tests {
 
     /// Every picture package has a card and every sound has none, each
     /// under a name of its own.
-    /// Draws every built-in card into `CONCAT_CARDS_OUT` on this machine's
+    /// Draws every built-in card into `CLIPCUT_CARDS_OUT` on this machine's
     /// GPU, for `scripts/bundle-cards.sh` to copy into the binary's set:
-    /// `CONCAT_CARDS_OUT=/tmp/cards cargo test -p clipcut-host --lib --
+    /// `CLIPCUT_CARDS_OUT=/tmp/cards cargo test -p clipcut-host --lib --
     /// --ignored draw_every_card`.
     #[test]
     #[ignore = "needs a GPU and writes the cards to a folder of your choosing"]
     fn draw_every_card() {
-        let dir = PathBuf::from(std::env::var("CONCAT_CARDS_OUT").expect("CONCAT_CARDS_OUT"));
+        let dir =
+            PathBuf::from(clipcut_log::env::var("CLIPCUT_CARDS_OUT").expect("CLIPCUT_CARDS_OUT"));
         let cards = cards(Catalogue::builtin(), &dir);
         let mut drawn = 0;
         draw_all(&dir, &cards, None, |batch, _| drawn += batch.len());
@@ -636,12 +638,12 @@ mod tests {
     /// work: the picture it was drawn from - the still, or the still
     /// before its screen - comes out changed, where the FFmpeg-drawn cards
     /// of old came out all but untouched for a mask, a key or a mirror. Set
-    /// `CONCAT_CARDS_DIR` to keep the cards for a look.
+    /// `CLIPCUT_CARDS_DIR` to keep the cards for a look.
     ///
     /// Over a hundred cards is an hour and more on Windows' software
     /// adapter: the CI job that ran it there was killed at ninety minutes
     /// every time. So on a software adapter the test runs only where the
-    /// job says the GPU tests must (`CONCAT_REQUIRE_GPU`, which Linux CI
+    /// job says the GPU tests must (`CLIPCUT_REQUIRE_GPU`, which Linux CI
     /// sets for its lavapipe), and skips otherwise, saying so.
     #[test]
     fn every_card_draws_and_shows_its_package_at_work() {
@@ -649,11 +651,13 @@ mod tests {
             eprintln!("no usable GPU adapter; skipping");
             return;
         };
-        if compositor.on_software_adapter() && std::env::var_os("CONCAT_REQUIRE_GPU").is_none() {
-            eprintln!("a software adapter only, and CONCAT_REQUIRE_GPU is not set; skipping");
+        if compositor.on_software_adapter()
+            && clipcut_log::env::var_os("CLIPCUT_REQUIRE_GPU").is_none()
+        {
+            eprintln!("a software adapter only, and CLIPCUT_REQUIRE_GPU is not set; skipping");
             return;
         }
-        let dir = std::env::var_os("CONCAT_CARDS_DIR")
+        let dir = clipcut_log::env::var_os("CLIPCUT_CARDS_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| scratch("draw"));
         let still = still_in(&dir).expect("the still");
@@ -696,7 +700,7 @@ mod tests {
         }
         assert!(failed.is_empty(), "\n{}", failed.join("\n"));
         assert!(idle.is_empty(), "\n{}", idle.join("\n"));
-        if std::env::var_os("CONCAT_CARDS_DIR").is_none() {
+        if clipcut_log::env::var_os("CLIPCUT_CARDS_DIR").is_none() {
             let _ = std::fs::remove_dir_all(&dir);
         }
     }

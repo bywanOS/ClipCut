@@ -2373,15 +2373,15 @@ mod tests {
 
     /// Times what a cut costs the half after it before it sounds, by hand:
     /// its own decode as before, against the copy and the stand-in now.
-    /// `CONCAT_SPLIT_PROBE` names a long recording; `CONCAT_SPLIT_AT` the
+    /// `CLIPCUT_SPLIT_PROBE` names a long recording; `CLIPCUT_SPLIT_AT` the
     /// cut, in seconds (120 by default).
     #[test]
     #[ignore = "a probe"]
     fn split_timing() {
-        let Some(path) = std::env::var_os("CONCAT_SPLIT_PROBE") else {
+        let Some(path) = clipcut_log::env::var_os("CLIPCUT_SPLIT_PROBE") else {
             return;
         };
-        let cut: f64 = std::env::var("CONCAT_SPLIT_AT")
+        let cut: f64 = clipcut_log::env::var("CLIPCUT_SPLIT_AT")
             .ok()
             .and_then(|at| at.parse().ok())
             .unwrap_or(120.0);

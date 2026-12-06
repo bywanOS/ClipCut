@@ -191,29 +191,31 @@ impl clipcut_worker::Job for Export {
         // else, the first worker dies as a crash in the driver kills it -
         // the crash handler's line naming the driver's module, then the
         // abort - and the second, drawing on the CPU, is let live.
-        let abort = std::env::var("CONCAT_TEST_EXPORT_WORKER_ABORT").ok();
+        let abort = clipcut_log::env::var("CLIPCUT_TEST_EXPORT_WORKER_ABORT").ok();
         if abort.as_deref() == Some("elsewhere") {
-            log::warn!("export: CONCAT_TEST_EXPORT_WORKER_ABORT=elsewhere; this worker aborts");
+            log::warn!("export: CLIPCUT_TEST_EXPORT_WORKER_ABORT=elsewhere; this worker aborts");
             std::process::abort();
         }
-        if abort.is_some() && !std::env::var("CONCAT_GPU").is_ok_and(|gpu| gpu == "software") {
-            log::warn!("export: CONCAT_TEST_EXPORT_WORKER_ABORT is set; this worker aborts");
+        if abort.is_some()
+            && !clipcut_log::env::var("CLIPCUT_GPU").is_ok_and(|gpu| gpu == "software")
+        {
+            log::warn!("export: CLIPCUT_TEST_EXPORT_WORKER_ABORT is set; this worker aborts");
             eprintln!(
                 "FATAL [main] crash: 0xC0000005 EXCEPTION_ACCESS_VIOLATION, reading 0x0, \
-                 in nvwgf2umx.dll+0x0 (CONCAT_TEST_EXPORT_WORKER_ABORT)"
+                 in nvwgf2umx.dll+0x0 (CLIPCUT_TEST_EXPORT_WORKER_ABORT)"
             );
             std::process::abort();
         }
         // For #917's test: a worker with this many lines to say before it
         // draws - more than any pipe holds - relayed into the log of a
         // process whose standard error nobody reads.
-        if let Some(lines) = std::env::var("CONCAT_TEST_EXPORT_WORKER_CHATTER")
+        if let Some(lines) = clipcut_log::env::var("CLIPCUT_TEST_EXPORT_WORKER_CHATTER")
             .ok()
             .and_then(|count| count.parse::<u32>().ok())
         {
             for line in 1..=lines {
                 log::info!(
-                    "export: CONCAT_TEST_EXPORT_WORKER_CHATTER line {line} of {lines},                      a line long enough that a few hundred of them fill a pipe"
+                    "export: CLIPCUT_TEST_EXPORT_WORKER_CHATTER line {line} of {lines},                      a line long enough that a few hundred of them fill a pipe"
                 );
             }
         }
@@ -312,10 +314,10 @@ pub fn serve_from(program: PathBuf) {
     let _ = PROGRAM.set(program);
 }
 
-/// The program [`serve_from`] named, unless `CONCAT_EXPORT_IN_PROCESS` is
+/// The program [`serve_from`] named, unless `CLIPCUT_EXPORT_IN_PROCESS` is
 /// set, which keeps every export in this process for a debugger.
 pub fn program() -> Option<&'static Path> {
-    if std::env::var_os("CONCAT_EXPORT_IN_PROCESS").is_some() {
+    if clipcut_log::env::var_os("CLIPCUT_EXPORT_IN_PROCESS").is_some() {
         return None;
     }
     PROGRAM.get().map(PathBuf::as_path)

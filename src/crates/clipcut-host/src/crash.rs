@@ -506,7 +506,7 @@ mod tests {
     /// left on standard error.
     #[test]
     fn a_crash_says_what_it_was_and_where() {
-        const CHILD: &str = "CONCAT_CRASH_TEST_CHILD";
+        const CHILD: &str = "CLIPCUT_CRASH_TEST_CHILD";
         if std::env::var_os(CHILD).is_some() {
             catch();
             // SAFETY: none; this is the crash.

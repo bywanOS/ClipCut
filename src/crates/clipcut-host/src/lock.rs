@@ -299,7 +299,7 @@ mod tests {
     /// child that takes the lock and waits for its input to close.
     #[test]
     fn a_second_process_is_refused_and_told_who_holds_it() {
-        if let Ok(folder) = std::env::var("CONCAT_LOCK_CHILD") {
+        if let Ok(folder) = clipcut_log::env::var("CLIPCUT_LOCK_CHILD") {
             let _lock = ProjectLock::acquire(Path::new(&folder), "window").expect("child takes it");
             println!("held");
             let mut line = String::new();
@@ -314,7 +314,7 @@ mod tests {
                 "--nocapture",
                 "--test-threads=1",
             ])
-            .env("CONCAT_LOCK_CHILD", scratch.path())
+            .env("CLIPCUT_LOCK_CHILD", scratch.path())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
