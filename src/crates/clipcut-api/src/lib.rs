@@ -232,6 +232,16 @@ impl OpenProjects {
     }
 }
 
+/// The Auto Clip settings as read from the Settings store:
+/// `(gemini_api_key, yunet_model_path, gemini_model, gemini_tts_model)`,
+/// each absent when Settings does not set it.
+type ClipAutoSettings = (
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+);
+
 /// The dispatcher: the open sessions and the services behind them.
 pub struct Api {
     dirs: AppDirs,
@@ -1357,16 +1367,17 @@ impl Api {
                     };
                 }
             };
-            let (gemini_api_key, yunet_model_path) = match Self::clip_auto_settings(&dirs) {
-                Ok(settings) => settings,
-                Err(message) => {
-                    return Event::ClipFailed {
-                        job,
-                        path,
-                        error: ApiError::failed(message),
-                    };
-                }
-            };
+            let (gemini_api_key, yunet_model_path, gemini_model, _) =
+                match Self::clip_auto_settings(&dirs) {
+                    Ok(settings) => settings,
+                    Err(message) => {
+                        return Event::ClipFailed {
+                            job,
+                            path,
+                            error: ApiError::failed(message),
+                        };
+                    }
+                };
             let yunet_model = yunet_model_path.as_deref().map(std::path::Path::new);
             let srt_path = output_path.with_extension("srt");
             let progress = {
@@ -1414,6 +1425,7 @@ impl Api {
                 &transcription.segments,
                 transcription.duration_seconds,
                 gemini_api_key.as_deref(),
+                gemini_model.as_deref(),
             ) {
                 Ok(moments) => moments,
                 Err(message) => {
@@ -1535,12 +1547,13 @@ impl Api {
         })
     }
 
-    /// Reads the clip.auto settings (the Gemini API key and the YuNet model
-    /// path) from the app's Settings store (`settings.json`). A key that is
-    /// absent is `None`; the moments and face-tracking stages fall back to
-    /// their environment variables then. Returns
-    /// `(gemini_api_key, yunet_model_path)`.
-    fn clip_auto_settings(dirs: &AppDirs) -> Result<(Option<String>, Option<String>), String> {
+    /// Reads the clip.auto settings (the Gemini API key, the YuNet model
+    /// path and the Gemini model names) from the app's Settings store
+    /// (`settings.json`). A key that is absent is `None`; the moments and
+    /// face-tracking stages fall back to their environment variables
+    /// then. Returns `(gemini_api_key, yunet_model_path, gemini_model,
+    /// gemini_tts_model)`.
+    fn clip_auto_settings(dirs: &AppDirs) -> Result<ClipAutoSettings, String> {
         let settings_path = dirs.config.join("settings.json");
         let settings = match std::fs::read(&settings_path) {
             Ok(bytes) => serde_json::from_slice::<serde_json::Value>(&bytes).map_err(|error| {
@@ -1550,7 +1563,7 @@ impl Api {
                 )
             })?,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                return Ok((None, None));
+                return Ok((None, None, None, None));
             }
             Err(error) => {
                 return Err(format!(
@@ -1565,7 +1578,12 @@ impl Api {
                 .and_then(serde_json::Value::as_str)
                 .map(str::to_owned)
         };
-        Ok((string("geminiApiKey"), string("yunetModelPath")))
+        Ok((
+            string("geminiApiKey"),
+            string("yunetModelPath"),
+            string("geminiModel"),
+            string("geminiTtsModel"),
+        ))
     }
 
     fn clip_auto_model(dirs: &AppDirs) -> Result<String, String> {
@@ -1818,9 +1836,9 @@ impl Api {
         // The Gemini key comes from Settings > Auto Clip; a settings file
         // that cannot be read here just means no Settings key is passed, and
         // the speech crate falls back to the environment variable.
-        let gemini_api_key = Self::clip_auto_settings(&self.dirs)
-            .ok()
-            .and_then(|(key, _)| key);
+        let (gemini_api_key, gemini_model) = Self::clip_auto_settings(&self.dirs)
+            .map(|(key, _, _, tts_model)| (key, tts_model))
+            .unwrap_or_default();
         let request = clipcut_speech::tts::SpeakRequest {
             model_id: model,
             voice,
@@ -1829,6 +1847,7 @@ impl Api {
             speed: speed.unwrap_or(1.0),
             project: project.clone(),
             gemini_api_key,
+            gemini_model,
         };
         let started = Started {
             job: self.jobs.mint(),
@@ -2777,14 +2796,19 @@ mod tests {
         std::fs::create_dir_all(&dirs.config).expect("creates config");
         std::fs::write(
             dirs.config.join("settings.json"),
-            r#"{"geminiApiKey": "key-from-settings", "yunetModelPath": "/models/yunet.onnx"}"#,
+            r#"{"geminiApiKey": "key-from-settings", "yunetModelPath": "/models/yunet.onnx", "geminiModel": "gemini-3.5-flash-lite", "geminiTtsModel": "gemini-2.5-flash-preview-tts"}"#,
         )
         .expect("writes settings");
 
-        let (gemini_api_key, yunet_model_path) =
+        let (gemini_api_key, yunet_model_path, gemini_model, gemini_tts_model) =
             Api::clip_auto_settings(&dirs).expect("reads settings");
         assert_eq!(gemini_api_key.as_deref(), Some("key-from-settings"));
         assert_eq!(yunet_model_path.as_deref(), Some("/models/yunet.onnx"));
+        assert_eq!(gemini_model.as_deref(), Some("gemini-3.5-flash-lite"));
+        assert_eq!(
+            gemini_tts_model.as_deref(),
+            Some("gemini-2.5-flash-preview-tts")
+        );
     }
 
     #[test]
@@ -2794,10 +2818,12 @@ mod tests {
             config: scratch.path().join("config"),
             data: scratch.path().join("data"),
         };
-        let (gemini_api_key, yunet_model_path) =
+        let (gemini_api_key, yunet_model_path, gemini_model, gemini_tts_model) =
             Api::clip_auto_settings(&dirs).expect("reads settings");
         assert_eq!(gemini_api_key, None);
         assert_eq!(yunet_model_path, None);
+        assert_eq!(gemini_model, None);
+        assert_eq!(gemini_tts_model, None);
     }
 
     fn ok(response: Response) -> Reply {
