@@ -2481,18 +2481,19 @@ pub(crate) mod tests {
     /// waiting, and asking again, as `MonitorPane::request` does - so the
     /// frames shown a second and how long each was waited for. Forward,
     /// backward, and jumps about the file, each on a cold pool. Ignored:
-    /// it needs footage. `CONCAT_SCRUB_FOOTAGE=clip.mov cargo test -p
+    /// it needs footage. `CLIPCUT_SCRUB_FOOTAGE=clip.mov cargo test -p
     /// clipcut-media --release --lib -- --ignored --nocapture scrub_feel`;
-    /// `CONCAT_SCRUB_SIZE` is the monitor's frame, 960x540 by default -
-    /// Half of a 1080p timeline - and `CONCAT_SCRUB_SOFTWARE` decodes on
+    /// `CLIPCUT_SCRUB_SIZE` is the monitor's frame, 960x540 by default -
+    /// Half of a 1080p timeline - and `CLIPCUT_SCRUB_SOFTWARE` decodes on
     /// the CPU alone.
     #[test]
     #[ignore = "a measurement, not a check"]
     fn scrub_feel() {
-        let Some(path) = std::env::var_os("CONCAT_SCRUB_FOOTAGE").map(PathBuf::from) else {
+        let Some(path) = clipcut_log::env::var_os("CLIPCUT_SCRUB_FOOTAGE").map(PathBuf::from)
+        else {
             return;
         };
-        let (width, height) = std::env::var("CONCAT_SCRUB_SIZE")
+        let (width, height) = clipcut_log::env::var("CLIPCUT_SCRUB_SIZE")
             .ok()
             .and_then(|size| {
                 let (width, height) = size.split_once('x')?;
@@ -2505,8 +2506,8 @@ pub(crate) mod tests {
             .map_or(10.0, |duration| duration.as_f64())
             .min(10.0);
         // On the platform's decoder, as the window has it, unless
-        // `CONCAT_SCRUB_SOFTWARE` says the CPU's.
-        crate::set_hardware_decode(std::env::var_os("CONCAT_SCRUB_SOFTWARE").is_none());
+        // `CLIPCUT_SCRUB_SOFTWARE` says the CPU's.
+        crate::set_hardware_decode(clipcut_log::env::var_os("CLIPCUT_SCRUB_SOFTWARE").is_none());
         let drag = std::time::Duration::from_secs(2);
         let rate = crate::probe(&path)
             .expect("footage")

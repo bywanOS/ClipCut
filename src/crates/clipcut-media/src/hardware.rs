@@ -667,19 +667,19 @@ pub fn hardware_device() -> Option<HwDevice> {
     }
 }
 
-/// Whether `CONCAT_HARDWARE_DECODE=0` switches hardware decode off for
+/// Whether `CLIPCUT_HARDWARE_DECODE=0` switches hardware decode off for
 /// the process: every reader decodes in software, whatever the
 /// preference or a reader's own policy asks, and no decode device is
 /// created at all. For CI's diagnostic runs, which set it to see whether
 /// a failure goes with the decoder on the graphics chip, and for a
 /// machine whose driver fails when one is opened; it mirrors
-/// `CONCAT_HARDWARE_ENCODE=0`. Read once.
+/// `CLIPCUT_HARDWARE_ENCODE=0`. Read once.
 fn decode_switched_off() -> bool {
     static OFF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *OFF.get_or_init(|| {
-        let off = switched_off_by(std::env::var_os("CONCAT_HARDWARE_DECODE"));
+        let off = switched_off_by(clipcut_log::env::var_os("CLIPCUT_HARDWARE_DECODE"));
         if off {
-            log::warn!("video decode in software alone, as CONCAT_HARDWARE_DECODE=0 asks");
+            log::warn!("video decode in software alone, as CLIPCUT_HARDWARE_DECODE=0 asks");
         }
         off
     })
@@ -1142,7 +1142,7 @@ mod tests {
         assert_eq!(hardware_device(), before);
     }
 
-    /// Only `CONCAT_HARDWARE_DECODE=0` switches hardware decode off.
+    /// Only `CLIPCUT_HARDWARE_DECODE=0` switches hardware decode off.
     #[test]
     fn only_zero_switches_hardware_decode_off() {
         assert!(!switched_off_by(None));

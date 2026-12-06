@@ -1086,7 +1086,7 @@ mod tests {
 /// Timings for the sound of a clip cut into a long file, by hand: what it
 /// costs to reach the first sample at the top and minutes in, through the
 /// seek as 0.2.8 made it and as it is made now, and how fast a window of
-/// it decodes. `CONCAT_AUDIO_PROBE` names the files, separated by `:`.
+/// it decodes. `CLIPCUT_AUDIO_PROBE` names the files, separated by `:`.
 #[cfg(test)]
 mod probe {
     use super::*;
@@ -1124,7 +1124,7 @@ mod probe {
     #[test]
     #[ignore = "a probe"]
     fn audio_seek_and_decode_timing() {
-        let Ok(files) = std::env::var("CONCAT_AUDIO_PROBE") else {
+        let Ok(files) = clipcut_log::env::var("CLIPCUT_AUDIO_PROBE") else {
             return;
         };
         for path in files.split(':') {

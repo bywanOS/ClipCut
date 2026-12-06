@@ -638,7 +638,7 @@ impl Family {
 }
 
 /// Whether the environment leaves `encoder_name` on, given `var` to read
-/// it. `CONCAT_HARDWARE_ENCODE=0` switches every hardware encoder off on a
+/// it. `CLIPCUT_HARDWARE_ENCODE=0` switches every hardware encoder off on a
 /// desktop, for a machine whose driver crashes when one is opened; a
 /// phone has nothing else, so it is not switched off there. NVENC is also
 /// off when `CUDA_VISIBLE_DEVICES` hides every CUDA device - set but
@@ -649,7 +649,7 @@ fn switched_on(encoder_name: &str, var: impl Fn(&str) -> Option<std::ffi::OsStri
     if !family.hardware() || cfg!(target_os = "android") {
         return true;
     }
-    if var("CONCAT_HARDWARE_ENCODE").is_some_and(|value| value.to_string_lossy().trim() == "0") {
+    if var("CLIPCUT_HARDWARE_ENCODE").is_some_and(|value| value.to_string_lossy().trim() == "0") {
         return false;
     }
     if family == Family::Nvenc
@@ -3121,7 +3121,7 @@ mod tests {
         ));
     }
 
-    /// `CONCAT_HARDWARE_ENCODE=0` leaves a desktop the CPU's encoders, and
+    /// `CLIPCUT_HARDWARE_ENCODE=0` leaves a desktop the CPU's encoders, and
     /// a `CUDA_VISIBLE_DEVICES` that hides every device takes NVENC alone
     /// out.
     #[test]
@@ -3140,15 +3140,15 @@ mod tests {
         assert!(switched_on("hevc_nvenc", env(&[])));
         assert!(switched_on(
             "libx265",
-            env(&[("CONCAT_HARDWARE_ENCODE", "0")])
+            env(&[("CLIPCUT_HARDWARE_ENCODE", "0")])
         ));
         assert_eq!(
-            switched_on("hevc_qsv", env(&[("CONCAT_HARDWARE_ENCODE", "0")])),
+            switched_on("hevc_qsv", env(&[("CLIPCUT_HARDWARE_ENCODE", "0")])),
             !desktop
         );
         assert!(switched_on(
             "hevc_qsv",
-            env(&[("CONCAT_HARDWARE_ENCODE", "1")])
+            env(&[("CLIPCUT_HARDWARE_ENCODE", "1")])
         ));
         for hidden in ["", "-1", " -1,0"] {
             let vars = [("CUDA_VISIBLE_DEVICES", hidden)];

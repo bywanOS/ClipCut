@@ -2470,30 +2470,31 @@ mod tests {
     }
 
     /// On a phone or the emulator, with a real file in
-    /// `CONCAT_DEVICE_SAMPLE`: MediaCodec decodes it to the frames the CPU
-    /// does - every frame of the first `CONCAT_DEVICE_FRAMES` (default 90)
+    /// `CLIPCUT_DEVICE_SAMPLE`: MediaCodec decodes it to the frames the CPU
+    /// does - every frame of the first `CLIPCUT_DEVICE_FRAMES` (default 90)
     /// at the same instant, within the rounding of a colour conversion -
     /// and a seek forward, back and to the very start lands on the frame
     /// the CPU's seek lands on. Prints how long each took, which on the
     /// emulator measures its software MediaCodec and nothing a phone
-    /// does. With `CONCAT_DEVICE_OUT`, writes the chip's frame at each
+    /// does. With `CLIPCUT_DEVICE_OUT`, writes the chip's frame at each
     /// seek there as a JPEG to look at.
     ///
     /// Built with `cargo test -p clipcut-media --no-run --target
     /// aarch64-linux-android`, pushed with the file to /data/local/tmp,
     /// and run there with `--ignored mediacodec`.
     #[test]
-    #[ignore = "needs Android and a sample in CONCAT_DEVICE_SAMPLE"]
+    #[ignore = "needs Android and a sample in CLIPCUT_DEVICE_SAMPLE"]
     fn mediacodec_decodes_a_real_file_as_the_cpu_does() {
         use std::time::Instant;
-        let Some(path) = std::env::var_os("CONCAT_DEVICE_SAMPLE").map(PathBuf::from) else {
+        let Some(path) = clipcut_log::env::var_os("CLIPCUT_DEVICE_SAMPLE").map(PathBuf::from)
+        else {
             return;
         };
-        let count: usize = std::env::var("CONCAT_DEVICE_FRAMES")
+        let count: usize = clipcut_log::env::var("CLIPCUT_DEVICE_FRAMES")
             .ok()
             .and_then(|count| count.parse().ok())
             .unwrap_or(90);
-        let out = std::env::var_os("CONCAT_DEVICE_OUT").map(PathBuf::from);
+        let out = clipcut_log::env::var_os("CLIPCUT_DEVICE_OUT").map(PathBuf::from);
         let chip = DecodeOptions::default().accelerated(HwDevice::MediaCodec);
         let cpu = DecodeOptions::default().in_software();
 
