@@ -241,39 +241,31 @@ fn post_json(
     headers: &[(&str, &str)],
     body: &str,
 ) -> Result<String, String> {
-    let agent = ureq::AgentBuilder::new().timeout(TIMEOUT).build();
-    let mut request = agent.post(url).set("Content-Type", "application/json");
-    for (name, value) in headers {
-        request = request.set(name, value);
-    }
-    read_response(request.send_string(body), label)
+    let agent = crate::net::agent(TIMEOUT);
+    crate::net::read_response(
+        crate::net::send_with_retry(|| {
+            let mut request = agent.post(url).set("Content-Type", "application/json");
+            for (name, value) in headers {
+                request = request.set(name, value);
+            }
+            request.send_string(body).map_err(Box::new)
+        }),
+        label,
+    )
 }
 
 fn get_json(url: &str, label: &str, headers: &[(&str, &str)]) -> Result<String, String> {
-    let agent = ureq::AgentBuilder::new().timeout(TIMEOUT).build();
-    let mut request = agent.get(url);
-    for (name, value) in headers {
-        request = request.set(name, value);
-    }
-    read_response(request.call(), label)
-}
-
-fn read_response(
-    response: Result<ureq::Response, ureq::Error>,
-    label: &str,
-) -> Result<String, String> {
-    let response = match response {
-        Ok(response) => response,
-        Err(ureq::Error::Status(code, response)) => {
-            let detail = response.into_string().unwrap_or_default();
-            let detail: String = detail.chars().take(300).collect();
-            return Err(format!("{label} API returned HTTP {code}: {detail}"));
-        }
-        Err(error) => return Err(format!("Failed to reach the {label} API: {error}")),
-    };
-    response
-        .into_string()
-        .map_err(|error| format!("Failed to read the {label} response: {error}"))
+    let agent = crate::net::agent(TIMEOUT);
+    crate::net::read_response(
+        crate::net::send_with_retry(|| {
+            let mut request = agent.get(url);
+            for (name, value) in headers {
+                request = request.set(name, value);
+            }
+            request.call().map_err(Box::new)
+        }),
+        label,
+    )
 }
 
 #[cfg(test)]

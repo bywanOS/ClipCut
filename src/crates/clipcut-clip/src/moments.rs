@@ -179,26 +179,18 @@ fn fetch_gemini(prompt: &str, api_key: &str, model: Option<&str>) -> Result<Stri
             "temperature": 0.3,
         },
     });
-    let agent = ureq::AgentBuilder::new().timeout(GEMINI_TIMEOUT).build();
-    let response = agent
-        .post(&url)
-        .set("Content-Type", "application/json")
-        .set("x-goog-api-key", api_key)
-        .send_string(&body.to_string());
-    let response = match response {
-        Ok(response) => response,
-        Err(ureq::Error::Status(code, response)) => {
-            let detail = response.into_string().unwrap_or_default();
-            let detail: String = detail.chars().take(300).collect();
-            return Err(format!("Gemini API returned HTTP {code}: {detail}"));
-        }
-        Err(error) => {
-            return Err(format!("Failed to reach the Gemini API: {error}"));
-        }
-    };
-    let text = response
-        .into_string()
-        .map_err(|error| format!("Failed to read the Gemini response: {error}"))?;
+    let agent = crate::net::agent(GEMINI_TIMEOUT);
+    let text = crate::net::read_response(
+        crate::net::send_with_retry(|| {
+            agent
+                .post(&url)
+                .set("Content-Type", "application/json")
+                .set("x-goog-api-key", api_key)
+                .send_string(&body.to_string())
+                .map_err(Box::new)
+        }),
+        "Gemini",
+    )?;
     let value: serde_json::Value = serde_json::from_str(&text)
         .map_err(|error| format!("Gemini returned invalid JSON: {error}"))?;
     let text = value

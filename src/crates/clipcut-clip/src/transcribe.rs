@@ -435,26 +435,18 @@ fn gemini_transcribe_chunk(
     });
     let url =
         format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent");
-    let agent = ureq::AgentBuilder::new()
-        .timeout(std::time::Duration::from_secs(300))
-        .build();
-    let response = agent
-        .post(&url)
-        .set("x-goog-api-key", api_key)
-        .set("Content-Type", "application/json")
-        .send_string(&payload.to_string());
-    let response = match response {
-        Ok(response) => response,
-        Err(ureq::Error::Status(code, response)) => {
-            let detail = response.into_string().unwrap_or_default();
-            let detail: String = detail.chars().take(300).collect();
-            return Err(format!("Gemini API returned HTTP {code}: {detail}"));
-        }
-        Err(error) => return Err(format!("Failed to reach the Gemini API: {error}")),
-    };
-    let text = response
-        .into_string()
-        .map_err(|e| format!("respons Gemini tidak terbaca: {e}"))?;
+    let agent = crate::net::agent(std::time::Duration::from_secs(300));
+    let text = crate::net::read_response(
+        crate::net::send_with_retry(|| {
+            agent
+                .post(&url)
+                .set("x-goog-api-key", api_key)
+                .set("Content-Type", "application/json")
+                .send_string(&payload.to_string())
+                .map_err(Box::new)
+        }),
+        "Gemini",
+    )?;
     let body: serde_json::Value =
         serde_json::from_str(&text).map_err(|e| format!("respons Gemini bukan JSON: {e}"))?;
     parse_gemini_transcript(&gemini_response_text(&body)?, offset_seconds)

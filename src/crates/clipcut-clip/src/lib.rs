@@ -16,6 +16,7 @@ pub mod download;
 pub mod face;
 pub mod history;
 pub mod moments;
+pub mod net;
 pub mod options;
 pub mod preview;
 pub mod project;
