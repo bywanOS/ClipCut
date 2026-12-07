@@ -37,6 +37,11 @@ CRATES = ROOT / "src" / "crates"
 # The repository the mirror lives on, and the engine constant that must
 # agree with this file about which release holds it.
 REPO = "jub0t/Concat"
+# App releases live on ClipCut's own repository; only the model mirror
+# above still sits on the upstream one. Bundle URLs in a release
+# manifest must name this repository or the in-app updater downloads
+# from a release that does not exist there (404, seen 2026-12-07).
+RELEASE_REPO = "bywanOS/ClipCut"
 HOST_MODELS = CRATES / "clipcut-host" / "src" / "models.rs"
 
 # Where each family's table lives in the engine, for --check.
@@ -110,8 +115,8 @@ def hf_mirror(url: str) -> str | None:
     return None
 
 
-def asset_url(release: str, file: str) -> str:
-    return f"https://github.com/{REPO}/releases/download/{release}/{file}"
+def asset_url(release: str, file: str, repo: str = REPO) -> str:
+    return f"https://github.com/{repo}/releases/download/{release}/{file}"
 
 
 def engine_id(model: dict) -> str:
@@ -335,7 +340,7 @@ def release_manifest(version: str, tag: str, bundles: pathlib.Path | None) -> di
         file = stem.format(v=version)
         entry = {
             "file": file,
-            "url": asset_url(tag, file),
+            "url": asset_url(tag, file, RELEASE_REPO),
         }
         if bundles is not None:
             path = bundles / file
