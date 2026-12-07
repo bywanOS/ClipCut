@@ -1037,18 +1037,13 @@ component WindowChromeButton inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
-    if root.glyph == Glyph.close: Image {
-        source: @image-url("../assets/icons/x.svg");
-        width: 16px;
-        height: 16px;
-        colorize: touch.has-hover && root.danger ? #ffffff : Theme.fg-muted;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-    }
-    if root.glyph != Glyph.close: Icon {
+    // Line glyph for every caption button, close included: the solid
+    // Phosphor XSquare read as a red block beside line min/max.
+    Icon {
         glyph: root.glyph;
         size: 14px;
-        tint: Theme.fg-muted;
+        weight: 1.6;
+        tint: touch.has-hover && root.danger ? #ffffff : Theme.fg-muted;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
     }

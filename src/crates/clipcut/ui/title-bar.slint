@@ -160,6 +160,8 @@ export component TitleBar inherits Rectangle {
     callback add-pane(kind: PaneKind);
     callback export-clicked();
     callback auto-clip-clicked();
+    /// Back to the launch screen (same road as File > Close project).
+    callback home-clicked();
 
     height: 32px;
     // The window's ground, not a panel's: the strip is the frame the panes
@@ -218,6 +220,36 @@ export component TitleBar inherits Rectangle {
         // Each label reports its own position rather than a fixed one: they
         // are sized from their text, so where "View" starts depends on how
         // long "File" and "Edit" are.
+        // Visible way home: File > Close project alone was undiscoverable.
+        if !root.minimal && !root.covered: VerticalLayout {
+            alignment: center;
+            home-button := Rectangle {
+                width: home-label.width + 30px;
+                height: 24px;
+                border-radius: Theme.r-sm;
+                background: home-touch.has-hover ? Theme.field : Colors.transparent;
+                animate background { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+                Image {
+                    x: 7px;
+                    y: (parent.height - self.height) / 2;
+                    width: 14px;
+                    height: 14px;
+                    source: @image-url("assets/icons/home.svg");
+                    colorize: home-touch.has-hover ? Theme.fg : Theme.fg-muted;
+                }
+                home-label := Text {
+                    x: 26px;
+                    y: (parent.height - self.height) / 2;
+                    text: I18n.t("titleBar.home");
+                    color: home-touch.has-hover ? Theme.fg : Theme.fg-muted;
+                    font-size: Theme.fs;
+                }
+                home-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.home-clicked(); }
+                }
+            }
+        }
         if !root.minimal && !root.covered: file := MenuLabel {
             label: I18n.t("titleBar.file");
             current: root.menu == 0;

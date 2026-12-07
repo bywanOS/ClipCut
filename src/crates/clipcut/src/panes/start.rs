@@ -118,7 +118,10 @@ pub fn link(name: &str) -> Option<String> {
         "discord" => "https://discord.gg/DVuPfpXfqP".to_owned(),
         // The notes for the release this build is, under the tag the
         // release workflow pushes.
-        "release-notes" => format!("{REPOSITORY}/releases/tag/v{}", env!("CARGO_PKG_VERSION")),
+        "release-notes" => format!(
+            "{REPOSITORY}/releases/tag/{}",
+            clipcut_host::updates::Version::current().tag()
+        ),
         _ => return None,
     })
 }
@@ -688,7 +691,10 @@ mod tests {
         }
         assert_eq!(
             link("release-notes").unwrap(),
-            format!("{REPOSITORY}/releases/tag/v{}", env!("CARGO_PKG_VERSION"))
+            format!(
+                "{REPOSITORY}/releases/tag/{}",
+                clipcut_host::updates::Version::current().tag()
+            )
         );
         assert_eq!(link("nowhere"), None);
     }

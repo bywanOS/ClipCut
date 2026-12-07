@@ -705,6 +705,7 @@ export component App inherits Window {
                 add-pane(kind) => { Editor.dock-add(kind); }
                 export-clicked => { root.export-clicked(); }
         auto-clip-clicked => { root.auto-clip-clicked(); }
+                home-clicked => { root.app-menu-selected("close-project"); }
             }
 
             if root.on-start: StartScreen {
