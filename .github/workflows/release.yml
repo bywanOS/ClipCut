@@ -126,6 +126,18 @@ jobs:
   publish:
     name: Publish release
     needs: [check, build, phones]
+    # Linux bundles are deferred (Windows first): a failed Linux .deb
+    # smoke test must not block publishing the bundles that did build.
+    # Publish still requires the tag check and the phone builds to have
+    # succeeded, and the desktop build to have finished rather than
+    # been cancelled; the guard step below then refuses to publish a
+    # release with no Windows installer in it.
+    if: >-
+      ${{ !cancelled()
+      && needs.check.result == 'success'
+      && needs.phones.result == 'success'
+      && needs.build.result != 'cancelled'
+      && needs.build.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -136,6 +148,18 @@ jobs:
           path: bundles
           pattern: ClipCut-*
           merge-multiple: true
+
+      # The one bundle a release must never ship without: the Windows
+      # installer the in-app updater downloads. Other platforms may be
+      # missing (deferred Linux), this one may not.
+      - name: Windows installer is present
+        run: |
+          set -euo pipefail
+          ls -l bundles
+          if ! ls bundles | grep -qiE 'setup[^/]*\.exe$'; then
+            echo "::error::No Windows *setup*.exe asset in bundles; refusing to publish."
+            exit 1
+          fi
 
       # The tree the release is cut from: the notes are read out of its
       # history, and the manifest out of its model table.
