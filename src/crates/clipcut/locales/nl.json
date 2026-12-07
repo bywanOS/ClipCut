@@ -92,7 +92,6 @@
   "autoClip.size": "Size",
   "autoClip.sizeNeedsToBeBetween": "Subtitle size is between 0.01 and 0.2.",
   "autoClip.source": "Source",
-  "autoClip.sourceKind": "Source",
   "autoClip.sourceLocal": "Local file",
   "autoClip.sourceUrl": "YouTube URL",
   "autoClip.start": "Start Auto Clip",
