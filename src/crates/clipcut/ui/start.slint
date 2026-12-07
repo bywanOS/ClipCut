@@ -740,20 +740,20 @@ component CreateTile inherits Pressable {
     in property <string> title;
     in property <string> note;
     in property <bool> primary;
-    /// the brand gradient, orange to magenta to purple: Auto Clip
+    /// solid marker yellow: Auto Clip
     in property <bool> brand;
 
     // The main action is the light card - the page's ink turned into a
     // surface, the way the website's one light pill is - and the rest are
     // flat cards, no outline, lifting a step under the pointer.
-    property <color> ink: root.brand ? #ffffff
+    property <color> ink: root.brand ? #000000
         : root.primary ? Theme.launch-page : Theme.fg;
 
     label: root.title;
     radius: 22px;
     background: root.brand ? (root.lit || root.down
-            ? @linear-gradient(90deg, #fb923c 0%, #e879f9 55%, #a78bfa 100%)
-            : @linear-gradient(90deg, #f97316 0%, #d946ef 55%, #7c3aed 100%))
+            ? #ffc800
+            : #e6b400)
         : root.primary
         ? (root.down ? Theme.fg.with-alpha(0.82) : root.lit ? Theme.fg.with-alpha(0.9) : Theme.fg)
         : (root.lit ? Theme.launch-raised : Theme.launch-panel);
@@ -772,7 +772,7 @@ component CreateTile inherits Pressable {
                 width: 42px;
                 height: 42px;
                 border-radius: self.width / 2;
-                background: root.brand ? #ffffff.with-alpha(0.18)
+                background: root.brand ? #000000.with-alpha(0.12)
                     : root.primary ? root.ink.with-alpha(0.1) : Theme.launch-field;
 
                 Icon {
@@ -801,7 +801,7 @@ component CreateTile inherits Pressable {
 
             Text {
                 text: root.note;
-                color: root.brand ? #ffffff.with-alpha(0.85)
+                color: root.brand ? #000000.with-alpha(0.75)
                     : root.primary ? root.ink.with-alpha(0.72) : Theme.fg-dim;
                 font-size: Theme.fs;
                 overflow: elide;
@@ -1314,18 +1314,18 @@ component SideButton inherits Pressable {
     in property <Glyph> glyph;
     in property <string> title;
     in property <bool> primary;
-    /// the brand gradient, orange to magenta to purple: Auto Clip
+    /// solid marker yellow: Auto Clip
     in property <bool> brand;
 
-    property <color> ink: root.brand ? #ffffff
+    property <color> ink: root.brand ? #000000
         : root.primary ? Theme.launch-page : Theme.fg;
 
     label: root.title;
     radius: 12px;
     height: 44px;
     background: root.brand ? (root.lit || root.down
-            ? @linear-gradient(90deg, #fb923c 0%, #e879f9 55%, #a78bfa 100%)
-            : @linear-gradient(90deg, #f97316 0%, #d946ef 55%, #7c3aed 100%))
+            ? #ffc800
+            : #e6b400)
         : root.primary
         ? (root.down ? Theme.fg.with-alpha(0.82) : root.lit ? Theme.fg.with-alpha(0.9) : Theme.fg)
         : (root.lit || root.down ? Theme.launch-field : Theme.launch-raised);

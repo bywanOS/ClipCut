@@ -94,13 +94,32 @@ component SourceSection inherits DialogSection {
     callback resolution-changed(index: int);
     callback cookies-changed(on: bool);
     title: I18n.t("autoClip.source");
-    DialogRow {
-        Text { text: I18n.t("autoClip.sourceKind"); color: Theme.fg; font-size: Theme.fs-prose; vertical-alignment: center; }
-        SegmentedControl {
-            options: [I18n.t("autoClip.sourceUrl"), I18n.t("autoClip.sourceLocal")];
-            current: root.data.source-kind;
-            changed(kind) => { root.source-changed(kind); }
+    // Source tabs (design v3): plain labels, marker underline on the
+    // active one, the field below in the same bar.
+    HorizontalLayout {
+        spacing: 20px;
+        for label[index] in [I18n.t("autoClip.sourceUrl"), I18n.t("autoClip.sourceLocal")]: tab := Rectangle {
+            property <bool> active: root.data.source-kind == index;
+            height: 30px;
+            VerticalLayout {
+                spacing: 4px;
+                Text {
+                    text: label;
+                    color: tab.active ? Theme.fg : Theme.fg-dim;
+                    font-size: Theme.fs-prose;
+                    font-weight: tab.active ? 700 : 400;
+                }
+                Rectangle {
+                    height: 2px;
+                    background: tab.active ? Theme.accent : Colors.transparent;
+                }
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.source-changed(index); }
+            }
         }
+        Rectangle { horizontal-stretch: 1; }
     }
     if root.data.source-kind == 1: DialogRow {
         Text { text: I18n.t("autoClip.localFile"); color: Theme.fg; font-size: Theme.fs-prose; vertical-alignment: center; }
@@ -204,6 +223,7 @@ component SourceSection inherits DialogSection {
 component FormatCard inherits Rectangle {
     in property <string> title;
     in property <string> hint;
+    in property <image> icon;
     in property <bool> selected;
     callback clicked();
     horizontal-stretch: 1;
@@ -214,6 +234,16 @@ component FormatCard inherits Rectangle {
     background: root.selected ? Theme.accent-soft
         : touch.has-hover ? Theme.field-hover : Theme.field;
     animate background { duration: 100ms; }
+    clip: true;
+    // Splice notch (design v3 signature): diagonal marker cut, top-right.
+    if root.selected: Rectangle {
+        x: parent.width - 10px;
+        y: -10px;
+        width: 20px;
+        height: 20px;
+        background: Theme.accent;
+        transform-rotation: 45deg;
+    }
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
@@ -224,6 +254,12 @@ component FormatCard inherits Rectangle {
         alignment: start;
         HorizontalLayout {
             spacing: 6px;
+            Image {
+                source: root.icon;
+                width: 20px;
+                height: 20px;
+                colorize: root.selected ? Theme.accent : Theme.fg-dim;
+            }
             Text {
                 text: root.title;
                 color: Theme.fg;
@@ -258,24 +294,28 @@ component FormatSection inherits DialogSection {
         FormatCard {
             title: I18n.t("autoClip.formatAuto");
             hint: I18n.t("autoClip.formatAutoHint");
+            icon: @image-url("../assets/icons/auto.svg");
             selected: root.data.format-index == 0;
             clicked => { root.format-changed(0); }
         }
         FormatCard {
             title: I18n.t("autoClip.formatFace");
             hint: I18n.t("autoClip.formatFaceHint");
+            icon: @image-url("../assets/icons/face.svg");
             selected: root.data.format-index == 1;
             clicked => { root.format-changed(1); }
         }
         FormatCard {
             title: I18n.t("autoClip.formatGaming");
             hint: I18n.t("autoClip.formatGamingHint");
+            icon: @image-url("../assets/icons/gaming.svg");
             selected: root.data.format-index == 2;
             clicked => { root.format-changed(2); }
         }
         FormatCard {
             title: I18n.t("autoClip.formatBlurBg");
             hint: I18n.t("autoClip.formatBlurBgHint");
+            icon: @image-url("../assets/icons/blur.svg");
             selected: root.data.format-index == 3;
             clicked => { root.format-changed(3); }
         }
@@ -285,18 +325,21 @@ component FormatSection inherits DialogSection {
         FormatCard {
             title: I18n.t("autoClip.formatSquare");
             hint: I18n.t("autoClip.formatSquareHint");
+            icon: @image-url("../assets/icons/square.svg");
             selected: root.data.format-index == 4;
             clicked => { root.format-changed(4); }
         }
         FormatCard {
             title: I18n.t("autoClip.formatLandscape");
             hint: I18n.t("autoClip.formatLandscapeHint");
+            icon: @image-url("../assets/icons/landscape.svg");
             selected: root.data.format-index == 5;
             clicked => { root.format-changed(5); }
         }
         FormatCard {
             title: I18n.t("autoClip.formatCursor");
             hint: I18n.t("autoClip.formatCursorHint");
+            icon: @image-url("../assets/icons/cursor.svg");
             selected: root.data.format-index == 6;
             clicked => { root.format-changed(6); }
         }
