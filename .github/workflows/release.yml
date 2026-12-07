@@ -93,9 +93,15 @@ jobs:
           # v0.2.1-alpha.22 both produce ClipCut-0.2.1-* files.
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-  # The engine's tests and lints, on the tagged commit: a tag on a red
-  # tree is not a release. Named, because a run started by hand is on
-  # main, and without the tag CI would test main instead.
+  # The engine's tests and lints, on the tagged commit. Named, because
+  # a run started by hand is on main, and without the tag CI would test
+  # main instead. This runs in parallel as a signal, not as a gate:
+  # Release #3 and #4 (2026-12-07) both died here when the macOS jobs
+  # were cancelled for runner capacity ("not acquired by Runner"), and
+  # with the builds gated on it the Windows installer never shipped.
+  # Windows is first, and CI #150 was already green on this tree, so a
+  # macOS capacity cancellation must not block the release; a red CI
+  # here is still visible on the run for a human to act on.
   engine:
     name: CI
     needs: check
@@ -107,7 +113,7 @@ jobs:
   # ref the run started on, and a run started by hand starts on main:
   # 0.2.6 shipped that way, 35 commits past the tag it was named for.
   build:
-    needs: [check, engine]
+    needs: [check]
     uses: ./.github/workflows/build-app.yml
     with:
       ref: ${{ needs.check.outputs.tag }}
@@ -116,7 +122,7 @@ jobs:
   # `sign` is the one thing that puts the repository's Android key into a
   # run; a pull request's build of mobile.yml never gets it.
   phones:
-    needs: [check, engine]
+    needs: [check]
     uses: ./.github/workflows/mobile.yml
     with:
       ref: ${{ needs.check.outputs.tag }}
