@@ -265,6 +265,25 @@ export component Modal inherits Rectangle {
 // the system's bars (insets, zero on a desk); its header and its body
 // stay inside them. The title is centred against the whole strip and the
 // leading corner is empty: on a Mac that is the traffic lights.
+component SheetCaptionButton inherits Rectangle {
+    in property <Glyph> glyph;
+    callback clicked();
+    width: 44px;
+    height: 40px;
+    background: touch.has-hover ? Theme.field-hover : Colors.transparent;
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Icon {
+        glyph: root.glyph;
+        size: 14px;
+        tint: Theme.fg-muted;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+    }
+}
+
 export component Sheet inherits Rectangle {
     in property <bool> open;
     in property <string> title;
@@ -277,6 +296,13 @@ export component Sheet inherits Rectangle {
     in property <length> inset-right;
 
     callback closed();
+    /// Frameless window (Windows/Linux): the sheet header carries the
+    /// caption buttons and drags the window; one close only.
+    in property <bool> own-window-buttons;
+    in property <bool> window-maximized;
+    callback begin-drag();
+    callback minimize-window();
+    callback toggle-maximize-window();
 
     /// How far down the sheet is, as a share of the window: 0 up, 1 gone.
     /// A share rather than a length, so a window resized while the sheet
@@ -306,6 +332,34 @@ export component Sheet inherits Rectangle {
 
             Rectangle {
                 height: 52px;
+                property <bool> drag-armed: false;
+                property <length> press-x: 0px;
+                property <length> press-y: 0px;
+                if root.own-window-buttons: TouchArea {
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down
+                            && event.button == PointerEventButton.left) {
+                            drag-armed = true;
+                            press-x = self.mouse-x;
+                            press-y = self.mouse-y;
+                        } else if (event.kind == PointerEventKind.up
+                            || event.kind == PointerEventKind.cancel) {
+                            drag-armed = false;
+                        }
+                    }
+                    moved => {
+                        if (drag-armed && self.pressed
+                            && (Math.abs(self.mouse-x - press-x) > 4px
+                                || Math.abs(self.mouse-y - press-y) > 4px)) {
+                            drag-armed = false;
+                            root.begin-drag();
+                        }
+                    }
+                    double-clicked => {
+                        drag-armed = false;
+                        root.toggle-maximize-window();
+                    }
+                }
 
                 Rectangle {
                     x: 0;
@@ -321,6 +375,11 @@ export component Sheet inherits Rectangle {
 
                     Rectangle { horizontal-stretch: 1; }
 
+                    if root.own-window-buttons: HorizontalLayout {
+                        spacing: 0px;
+                        SheetCaptionButton { glyph: Glyph.minus; clicked => { root.minimize-window(); } }
+                        SheetCaptionButton { glyph: root.window-maximized ? Glyph.copy : Glyph.maximize; clicked => { root.toggle-maximize-window(); } }
+                    }
                     if root.dismissable: VerticalLayout {
                         alignment: center;
                         Rectangle {
@@ -597,6 +656,9 @@ export component Progress inherits Rectangle {
     in property <bool> done;
     /// The job is running: the sheen runs along the fill.
     in property <bool> live;
+    /// Fill colour override; transparent keeps the accent. Auto Clip
+    /// pins marker yellow whatever accent the user picked elsewhere.
+    in property <color> fill: Colors.transparent;
     /// Where the fill is, 0..1: what a percentage beside the bar reads.
     out property <float> shown: Math.clamp(
         root.ceiling > root.value && root.step > 0ms
@@ -635,7 +697,7 @@ export component Progress inherits Rectangle {
         animate width { duration: 280ms; easing: ease-out; }
         height: parent.height;
         border-radius: self.height / 2;
-        background: root.done ? Theme.green : Theme.accent;
+        background: root.done ? Theme.green : (root.fill == Colors.transparent ? Theme.accent : root.fill);
         clip: true;
 
         if root.live && !root.done: Rectangle {

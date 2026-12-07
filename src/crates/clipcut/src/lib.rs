@@ -2417,6 +2417,83 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     settings_window.on_settings_closed(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::Close));
     }));
+    // Frameless secondary windows (Windows/Linux): the sheet/dialog
+    // headers draw the caption buttons and drag, so no OS title bar
+    // doubles the in-app close. macOS keeps its traffic lights.
+    settings_window.set_own_window_buttons(platform::OWN_WINDOW_BUTTONS);
+    auto_clip_window.set_own_window_buttons(platform::OWN_WINDOW_BUTTONS);
+    {
+        let weak = settings_window.as_weak();
+        settings_window.on_window_begin_drag(move || {
+            if let Some(window) = weak.upgrade() {
+                platform::begin_drag(window.window());
+            }
+        });
+    }
+    {
+        let weak = settings_window.as_weak();
+        settings_window.on_window_minimize(move || {
+            if let Some(window) = weak.upgrade() {
+                platform::minimize(window.window());
+            }
+        });
+    }
+    {
+        let weak = settings_window.as_weak();
+        settings_window.on_window_toggle_maximize(move || {
+            if let Some(window) = weak.upgrade() {
+                platform::toggle_maximize(window.window());
+                window.set_window_maximized(platform::is_maximized(window.window()));
+            }
+        });
+    }
+    {
+        let weak = settings_window.as_weak();
+        settings_window.on_window_resized(move || {
+            if let Some(window) = weak.upgrade() {
+                let maximized = platform::is_maximized(window.window());
+                if window.get_window_maximized() != maximized {
+                    window.set_window_maximized(maximized);
+                }
+            }
+        });
+    }
+    {
+        let weak = auto_clip_window.as_weak();
+        auto_clip_window.on_window_begin_drag(move || {
+            if let Some(window) = weak.upgrade() {
+                platform::begin_drag(window.window());
+            }
+        });
+    }
+    {
+        let weak = auto_clip_window.as_weak();
+        auto_clip_window.on_window_minimize(move || {
+            if let Some(window) = weak.upgrade() {
+                platform::minimize(window.window());
+            }
+        });
+    }
+    {
+        let weak = auto_clip_window.as_weak();
+        auto_clip_window.on_window_toggle_maximize(move || {
+            if let Some(window) = weak.upgrade() {
+                platform::toggle_maximize(window.window());
+                window.set_window_maximized(platform::is_maximized(window.window()));
+            }
+        });
+    }
+    {
+        let weak = auto_clip_window.as_weak();
+        auto_clip_window.on_window_resized(move || {
+            if let Some(window) = weak.upgrade() {
+                let maximized = platform::is_maximized(window.window());
+                if window.get_window_maximized() != maximized {
+                    window.set_window_maximized(maximized);
+                }
+            }
+        });
+    }
     app.on_export_name_edited(on_window!(|state, name: SharedString| {
         state.handle(Msg::Export(ExportMsg::NameEdited(name.to_string())));
     }));

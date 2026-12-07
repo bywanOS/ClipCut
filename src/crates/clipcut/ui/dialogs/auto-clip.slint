@@ -464,6 +464,99 @@ component ToggleRow inherits DialogRow {
     }
 }
 
+
+// One caption-preset card: a 9:16-ish dark stage with the sample words
+// in the preset's colours (active word highlighted, plate/one-word/
+// two-layer shapes honoured), the preset name under it.
+component PresetCard inherits Rectangle {
+    in property <int> index;
+    in property <string> name;
+    in property <bool> selected;
+    in property <color> base;
+    in property <color> active;
+    in property <color> plate: Colors.transparent;
+    in property <string> font: "";
+    in property <bool> one-word;
+    in property <bool> two-layer;
+    callback picked(index: int);
+    horizontal-stretch: 1;
+    min-height: 86px;
+    border-radius: Theme.r-lg;
+    border-width: root.selected ? 2px : 1px;
+    border-color: root.selected ? #ffc800 : Theme.line;
+    background: #0d0d0d;
+    clip: true;
+    if root.selected: Rectangle {
+        x: parent.width - 10px;
+        y: -10px;
+        width: 20px;
+        height: 20px;
+        background: #ffc800;
+        transform-rotation: 45deg;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.picked(root.index); }
+    }
+    VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+        alignment: start;
+        Rectangle {
+            height: 44px;
+            background: #161616;
+            border-radius: Theme.r;
+            clip: true;
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                if root.two-layer: Text {
+                    text: I18n.t("autoClip.presetPreviewSmall");
+                    color: #b8b8b8;
+                    font-size: 10px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 5px;
+                    Rectangle {
+                        background: root.plate;
+                        border-radius: 3px;
+                        HorizontalLayout {
+                            padding-left: 4px;
+                            padding-right: 4px;
+                            spacing: 5px;
+                            if !root.one-word: Text {
+                                text: I18n.t("autoClip.presetPreviewBase");
+                                color: root.base;
+                                font-family: root.font;
+                                font-size: root.one-word ? 22px : 16px;
+                                font-weight: 800;
+                            }
+                            Text {
+                                text: I18n.t("autoClip.presetPreviewActive");
+                                color: root.active;
+                                font-family: root.font;
+                                font-size: root.one-word ? 22px : 16px;
+                                font-weight: 800;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Text {
+            text: root.name;
+            color: root.selected ? #ffc800 : Theme.fg-muted;
+            font-size: Theme.fs-sm;
+            font-weight: root.selected ? 700 : 400;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
 component QuickOptionsSection inherits DialogSection {
     in property <AutoClipData> data;
     callback preset-changed(index: int);
@@ -482,28 +575,28 @@ component QuickOptionsSection inherits DialogSection {
     callback subtitle-language-changed(index: int);
     callback transcription-engine-changed(engine: int);
     title: I18n.t("autoClip.quickOptions");
-    DialogRow {
-        Text {
-            text: I18n.t("autoClip.captionPreset");
-            color: Theme.fg;
-            font-size: Theme.fs-prose;
-            vertical-alignment: center;
-        }
-        Select {
-            // Preset order matches CaptionPreset::ALL; Custom is last.
-            options: [
-                I18n.t("autoClip.presetTegasKuning"),
-                I18n.t("autoClip.presetPutihBersih"),
-                I18n.t("autoClip.presetKotakHitam"),
-                I18n.t("autoClip.presetAntonHijau"),
-                I18n.t("autoClip.presetBebasMerah"),
-                I18n.t("autoClip.presetSatuKata"),
-                I18n.t("autoClip.presetKaraokeDuaLapis"),
-                I18n.t("autoClip.presetCustom"),
-            ];
-            current: root.data.preset-index;
-            changed(index) => { root.preset-changed(index); }
-        }
+    Text {
+        text: I18n.t("autoClip.captionPreset");
+        color: Theme.fg;
+        font-size: Theme.fs-prose;
+    }
+    // Preset cards with a visual preview each (design v3): the sample
+    // words wear the preset's own colours/plate, so the choice is seen,
+    // not guessed from a name in a dropdown. Order matches
+    // CaptionPreset::ALL; Custom is last.
+    HorizontalLayout {
+        spacing: 8px;
+        PresetCard { index: 0; name: I18n.t("autoClip.presetTegasKuning"); selected: root.data.preset-index == 0; base: #ffffff; active: #ffd400; picked(i) => { root.preset-changed(i); } }
+        PresetCard { index: 1; name: I18n.t("autoClip.presetPutihBersih"); selected: root.data.preset-index == 1; base: #ffffff; active: #ffffff; picked(i) => { root.preset-changed(i); } }
+        PresetCard { index: 2; name: I18n.t("autoClip.presetKotakHitam"); selected: root.data.preset-index == 2; base: #ffffff; active: #ffd400; plate: #000000; picked(i) => { root.preset-changed(i); } }
+        PresetCard { index: 3; name: I18n.t("autoClip.presetAntonHijau"); selected: root.data.preset-index == 3; base: #ffffff; active: #22c55e; font: "Anton"; picked(i) => { root.preset-changed(i); } }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        PresetCard { index: 4; name: I18n.t("autoClip.presetBebasMerah"); selected: root.data.preset-index == 4; base: #ffffff; active: #ef4444; font: "Bebas Neue"; picked(i) => { root.preset-changed(i); } }
+        PresetCard { index: 5; name: I18n.t("autoClip.presetSatuKata"); selected: root.data.preset-index == 5; base: #ffffff; active: #ffd400; one-word: true; picked(i) => { root.preset-changed(i); } }
+        PresetCard { index: 6; name: I18n.t("autoClip.presetKaraokeDuaLapis"); selected: root.data.preset-index == 6; base: #ffffff; active: #ef4444; two-layer: true; picked(i) => { root.preset-changed(i); } }
+        PresetCard { index: 7; name: I18n.t("autoClip.presetCustom"); selected: root.data.preset-index == 7; base: #b8b8b8; active: #ffc800; picked(i) => { root.preset-changed(i); } }
     }
     ToggleRow {
         text: I18n.t("autoClip.subtitlesOn");
@@ -687,12 +780,12 @@ component StepItem inherits VerticalLayout {
             x: (parent.width - self.width) / 2;
             border-radius: 11px;
             border-width: root.current && !root.done ? 2px : 1px;
-            border-color: root.done || root.current ? Theme.accent : Theme.line-strong;
-            background: root.done ? Theme.accent : Theme.field;
+            border-color: root.done || root.current ? #ffc800 : Theme.line-strong;
+            background: root.done ? #ffc800 : Theme.field;
             if root.done: Icon {
                 glyph: Glyph.check;
                 size: 13px;
-                tint: Theme.on-accent;
+                tint: #000000;
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
             }
@@ -700,7 +793,7 @@ component StepItem inherits VerticalLayout {
                 width: 8px;
                 height: 8px;
                 border-radius: 4px;
-                background: Theme.accent;
+                background: #ffc800;
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
             }
@@ -729,7 +822,7 @@ component ProgressSection inherits DialogSection {
     property <bool> done: root.data.phase == AutoClipPhase.done;
     property <bool> failed: root.data.phase == AutoClipPhase.failed;
     in-out property <bool> log-open: false;
-    title: I18n.t("autoClip.runningNow");
+    title: I18n.t("autoClip.tabProcessing");
     HorizontalLayout {
         spacing: 16px;
         Text {
@@ -765,6 +858,7 @@ component ProgressSection inherits DialogSection {
         value: root.data.overall-progress;
         live: root.running;
         done: root.done;
+        fill: #ffc800;
     }
     HorizontalLayout {
         spacing: 8px;
@@ -930,6 +1024,36 @@ component HistorySection inherits DialogSection {
     }
 }
 
+
+// One frameless-window caption button (minimise / maximise / close).
+component WindowChromeButton inherits Rectangle {
+    in property <Glyph> glyph;
+    in property <bool> danger;
+    callback clicked();
+    width: 44px;
+    height: 36px;
+    background: touch.has-hover ? (root.danger ? #e5484d : Theme.field-hover) : Colors.transparent;
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    if root.glyph == Glyph.close: Image {
+        source: @image-url("../assets/icons/x.svg");
+        width: 16px;
+        height: 16px;
+        colorize: touch.has-hover && root.danger ? #ffffff : Theme.fg-muted;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+    }
+    if root.glyph != Glyph.close: Icon {
+        glyph: root.glyph;
+        size: 14px;
+        tint: Theme.fg-muted;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+    }
+}
+
 export component AutoClipDialog inherits Rectangle {
     in property <AutoClipData> data;
     in property <length> inset-top;
@@ -975,6 +1099,11 @@ export component AutoClipDialog inherits Rectangle {
     callback history-load(index: int);
     callback history-delete(index: int);
     callback begin();
+    callback begin-drag();
+    callback minimize-window();
+    callback toggle-maximize-window();
+    in property <bool> own-window-buttons;
+    in property <bool> window-maximized;
     callback select-clip(index: int);
     callback cancel();
     callback open-project();
@@ -982,6 +1111,13 @@ export component AutoClipDialog inherits Rectangle {
     property <bool> running: root.data.phase == AutoClipPhase.running;
     property <bool> done: root.data.phase == AutoClipPhase.done;
     property <bool> failed: root.data.phase == AutoClipPhase.failed;
+    // 0 Form, 1 Processing, 2 History — separate tabs, rightward.
+    in-out property <int> tab: 0;
+    changed running => {
+        if (root.running) {
+            root.tab = 1;
+        }
+    }
 
     visible: root.data.open;
     background: Theme.panel;
@@ -997,62 +1133,82 @@ export component AutoClipDialog inherits Rectangle {
         // height (0) instead of letting vertical-stretch absorb the space
         // between the pinned header and footer, collapsing the body.
 
-        HorizontalLayout {
-            spacing: 12px;
-            alignment: space-between;
-            Text {
-                text: I18n.t("autoClip.title");
-                color: Theme.fg;
-                font-size: Theme.fs-lg;
-                font-weight: 700;
-                vertical-alignment: center;
+        Rectangle {
+            height: 40px;
+            // Frameless on Windows/Linux: the header drags the window,
+            // double-click maximises; controls sit above it.
+            property <bool> drag-armed: false;
+            property <length> press-x: 0px;
+            property <length> press-y: 0px;
+            drag := TouchArea {
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down
+                        && event.button == PointerEventButton.left) {
+                        drag-armed = true;
+                        press-x = self.mouse-x;
+                        press-y = self.mouse-y;
+                    } else if (event.kind == PointerEventKind.up
+                        || event.kind == PointerEventKind.cancel) {
+                        drag-armed = false;
+                    }
+                }
+                moved => {
+                    if (drag-armed && self.pressed
+                        && (Math.abs(self.mouse-x - press-x) > 4px
+                            || Math.abs(self.mouse-y - press-y) > 4px)) {
+                        drag-armed = false;
+                        root.begin-drag();
+                    }
+                }
+                double-clicked => {
+                    drag-armed = false;
+                    root.toggle-maximize-window();
+                }
             }
-            Button {
-                label: I18n.t("common.close");
-                ghost: true;
-                clicked => { root.closed(); }
-            }
-        }
-
-        // Klipku's sidebar "Sedang diproses" card, as a banner: this
-        // window has no sidebar of its own.
-        if root.running: Rectangle {
-            height: 44px;
-            border-radius: Theme.r-lg;
-            background: Theme.accent-soft;
-            border-width: 1px;
-            border-color: Theme.accent;
             HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
-                spacing: 10px;
-                Icon {
-                    glyph: Glyph.auto-clip;
-                    size: 18px;
-                    tint: Theme.accent;
-                    y: (parent.height - self.height) / 2;
+                spacing: 20px;
+                Text {
+                    text: I18n.t("autoClip.title");
+                    color: Theme.fg;
+                    font-size: Theme.fs-lg;
+                    font-weight: 700;
+                    vertical-alignment: center;
                 }
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    alignment: center;
+                for label[index] in [I18n.t("autoClip.tabForm"), I18n.t("autoClip.tabProcessing"), I18n.t("autoClip.history")]: tab := Rectangle {
+                    property <bool> active: root.tab == index;
+                    width: tab-label.preferred-width + 4px;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 4px;
+                        tab-label := Text {
+                            text: index == 1 && root.running
+                                ? label + " · " + root.data.overall-percent + "%"
+                                : label;
+                            color: tab.active ? Theme.fg : Theme.fg-dim;
+                            font-size: Theme.fs-prose;
+                            font-weight: tab.active ? 700 : 400;
+                        }
+                        Rectangle {
+                            height: 2px;
+                            background: tab.active ? #ffc800 : Colors.transparent;
+                        }
+                    }
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.tab = index; }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                if root.own-window-buttons: HorizontalLayout {
                     spacing: 0px;
-                    Text {
-                        text: I18n.t("autoClip.runningNow") + " · " + root.data.overall-percent + "%";
-                        color: Theme.fg;
-                        font-size: Theme.fs-prose;
-                        font-weight: 700;
-                    }
-                    Text {
-                        text: root.data.stage + " · " + root.data.elapsed;
-                        color: Theme.fg-muted;
-                        font-size: Theme.fs-sm;
-                        overflow: elide;
-                    }
+                    WindowChromeButton { glyph: Glyph.minus; clicked => { root.minimize-window(); } }
+                    WindowChromeButton { glyph: root.window-maximized ? Glyph.copy : Glyph.maximize; clicked => { root.toggle-maximize-window(); } }
+                    WindowChromeButton { glyph: Glyph.close; danger: true; clicked => { root.closed(); } }
                 }
-                Button {
-                    label: I18n.t("common.cancel");
+                if !root.own-window-buttons: Button {
+                    label: I18n.t("common.close");
                     ghost: true;
-                    clicked => { root.cancel(); }
+                    clicked => { root.closed(); }
                 }
             }
         }
@@ -1063,7 +1219,7 @@ export component AutoClipDialog inherits Rectangle {
                 spacing: 12px;
                 alignment: start;
 
-                SourceSection {
+                if root.tab == 0: SourceSection {
                     data: root.data;
                     url-changed(url) => { root.url-changed(url); }
                     start-changed(start) => { root.start-changed(start); }
@@ -1077,22 +1233,22 @@ export component AutoClipDialog inherits Rectangle {
                     local-path-changed(text) => { root.local-path-changed(text); }
                     pick-local-file => { root.pick-local-file(); }
                 }
-                FormatSection {
+                if root.tab == 0: FormatSection {
                     data: root.data;
                     format-changed(index) => { root.format-changed(index); }
                     facecam-share-changed(share) => { root.facecam-share-changed(share); }
                 }
-                FocusSection {
+                if root.tab == 0: FocusSection {
                     data: root.data;
                     focus-changed(text) => { root.focus-changed(text); }
                     compilation-changed(on) => { root.compilation-changed(on); }
                 }
-                FaceSection {
+                if root.tab == 0: FaceSection {
                     data: root.data;
                     pov-changed(on) => { root.pov-changed(on); }
                     alpha-changed(alpha) => { root.alpha-changed(alpha); }
                 }
-                QuickOptionsSection {
+                if root.tab == 0: QuickOptionsSection {
                     data: root.data;
                     preset-changed(index) => { root.preset-changed(index); }
                     subtitles-changed(on) => { root.subtitles-changed(on); }
@@ -1110,14 +1266,19 @@ export component AutoClipDialog inherits Rectangle {
                     subtitle-language-changed(index) => { root.subtitle-language-changed(index); }
                     transcription-engine-changed(engine) => { root.transcription-engine-changed(engine); }
                 }
-                if root.running || root.done || root.failed: ProgressSection {
+                if root.tab == 1 && (root.running || root.done || root.failed): ProgressSection {
                     data: root.data;
                     cancel => { root.cancel(); }
                     select-clip(index) => { root.select-clip(index); }
                     open-result-folder => { root.open-result-folder(); }
                     render-again => { root.render-again(); }
                 }
-                HistorySection {
+                if root.tab == 1 && !root.running && !root.done && !root.failed: Text {
+                    text: I18n.t("autoClip.processingEmpty");
+                    color: Theme.fg-dim;
+                    font-size: Theme.fs-prose;
+                }
+                if root.tab == 2: HistorySection {
                     data: root.data;
                     history-load(index) => { root.history-load(index); }
                     history-delete(index) => { root.history-delete(index); }
@@ -1138,7 +1299,7 @@ export component AutoClipDialog inherits Rectangle {
                 glyph: Glyph.import;
                 clicked => { root.open-project(); }
             }
-            Button {
+            if root.tab == 0: Button {
                 label: I18n.t("autoClip.start");
                 glyph: Glyph.auto-clip;
                 brand: true;
@@ -1152,6 +1313,16 @@ export component AutoClipDialog inherits Rectangle {
 
 export component AutoClipWindow inherits Window {
     title: I18n.t("autoClip.title");
+    // Frameless where the dialog draws its own caption buttons
+    // (Windows/Linux); macOS keeps its traffic lights. One close only.
+    no-frame: root.own-window-buttons;
+    in property <bool> own-window-buttons;
+    in-out property <bool> window-maximized;
+    callback window-begin-drag();
+    callback window-minimize();
+    callback window-toggle-maximize();
+    changed width => { root.window-resized(); }
+    callback window-resized();
     icon: @image-url("../../../../../assets/icons/clipcut_logo_256.png");
     preferred-width: 860px;
     preferred-height: 680px;
@@ -1207,6 +1378,11 @@ export component AutoClipWindow inherits Window {
             inset-left: root.safe-area-insets.left;
             inset-right: root.safe-area-insets.right;
             data: root.data;
+            own-window-buttons: root.own-window-buttons;
+            window-maximized: root.window-maximized;
+            begin-drag => { root.window-begin-drag(); }
+            minimize-window => { root.window-minimize(); }
+            toggle-maximize-window => { root.window-toggle-maximize(); }
             closed => { root.auto-clip-closed(); }
             url-changed(url) => { root.auto-clip-url-changed(url); }
             start-changed(start) => { root.auto-clip-start-changed(start); }

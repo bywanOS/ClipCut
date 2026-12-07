@@ -2500,6 +2500,16 @@ export component SettingsDialog inherits Sheet {
 
 export component SettingsWindow inherits Window {
     title: I18n.t("common.settings");
+    // Frameless where the sheet draws its own caption buttons
+    // (Windows/Linux); macOS keeps its traffic lights. One close only.
+    no-frame: root.own-window-buttons;
+    in property <bool> own-window-buttons;
+    in-out property <bool> window-maximized;
+    callback window-begin-drag();
+    callback window-minimize();
+    callback window-toggle-maximize();
+    callback window-resized();
+    changed width => { root.window-resized(); }
     icon: @image-url("../../../../../assets/icons/clipcut_logo_256.png");
     preferred-width: 1020px;
     preferred-height: 720px;
@@ -2602,6 +2612,11 @@ export component SettingsWindow inherits Window {
             system-facts: root.system-facts;
             system-report: root.system-report;
             on-start: root.on-start;
+            own-window-buttons: root.own-window-buttons;
+            window-maximized: root.window-maximized;
+            begin-drag => { root.window-begin-drag(); }
+            minimize-window => { root.window-minimize(); }
+            toggle-maximize-window => { root.window-toggle-maximize(); }
             closed => { root.settings-closed(); }
             page-changed(index) => { root.settings-page-changed(index); }
             shortcut-capture(id) => { root.settings-shortcut-capture(id); }
