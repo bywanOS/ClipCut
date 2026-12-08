@@ -1096,7 +1096,7 @@ mod tests {
         assert_eq!(Version::new(0, 2, 5).to_string(), "0.2.5");
         assert_eq!(Version::new(0, 2, 5).tag(), "v0.2.5");
         // Versioning restarted at 0.011, the first in-app-update build.
-        assert_eq!(Version::current(), Version::new(0, 13, 0));
+        assert_eq!(Version::current(), Version::new(0, 14, 0));
     }
 
     #[test]

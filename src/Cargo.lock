@@ -1126,7 +1126,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "clipcut-api",
  "clipcut-cli",
@@ -1165,7 +1165,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-api"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "base64 0.22.1",
  "clipcut-clip",
@@ -1184,7 +1184,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-cli"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "clap",
  "clipcut-api",
@@ -1219,11 +1219,11 @@ dependencies = [
 
 [[package]]
 name = "clipcut-core"
-version = "0.13.0"
+version = "0.14.0"
 
 [[package]]
 name = "clipcut-corpus"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "base64 0.22.1",
  "clipcut-api",
@@ -1241,7 +1241,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-doc"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "proptest",
  "proptest-state-machine",
@@ -1253,7 +1253,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-effects"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "clipcut-core",
  "naga",
@@ -1265,7 +1265,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-export"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "clipcut-core",
  "clipcut-doc",
@@ -1281,7 +1281,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-host"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "clipcut-core",
  "clipcut-doc",
@@ -1314,7 +1314,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-import"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "clipcut-doc",
  "serde_json",
@@ -1323,7 +1323,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-infer"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "clipcut-vision",
  "log",
@@ -1332,7 +1332,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-log"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "log",
  "windows-sys 0.61.2",
@@ -1340,7 +1340,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-mcp"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "clipcut-api",
  "clipcut-doc",
@@ -1352,7 +1352,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-media"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "clipcut-core",
  "clipcut-log",
@@ -1367,7 +1367,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-mobile"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "android_logger",
  "clipcut-api",
@@ -1392,7 +1392,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-render"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "ash",
  "clipcut-core",
@@ -1409,14 +1409,14 @@ dependencies = [
 
 [[package]]
 name = "clipcut-sched"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "log",
 ]
 
 [[package]]
 name = "clipcut-server"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "clipcut-api",
  "getrandom 0.3.4",
@@ -1427,7 +1427,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-speech"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "base64 0.22.1",
  "clipcut-core",
@@ -1449,14 +1449,14 @@ dependencies = [
 
 [[package]]
 name = "clipcut-stretch"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "cc",
 ]
 
 [[package]]
 name = "clipcut-text"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "fontdb 0.23.0",
  "memmap2",
@@ -1471,7 +1471,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-vision"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "clipcut-core",
  "clipcut-doc",
@@ -1482,7 +1482,7 @@ dependencies = [
 
 [[package]]
 name = "clipcut-worker"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "clipcut-core",
  "clipcut-log",

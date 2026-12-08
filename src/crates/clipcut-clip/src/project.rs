@@ -51,7 +51,9 @@ use clipcut_doc::model::{
     Key, Lane, LaneId, Media, MediaCut, MediaId, MediaKind, Model, OrderKey, Sequence, SequenceId,
     Size, SoundStream, TextCase, TextRun, Title,
 };
-use clipcut_doc::{Document, Draft, Origin, Rate, Tick, TickDur, TickLen, TICKS_PER_SECOND};
+use clipcut_doc::{
+    Document, Draft, Origin, Rate, Rejected, Tick, TickDur, TickLen, TICKS_PER_SECOND,
+};
 use clipcut_speech::transcribe::Segment;
 
 use crate::analysis::{layout_spans, LayoutKind};
@@ -311,6 +313,10 @@ struct Builder<'a> {
     frame_w: u32,
     frame_h: u32,
     lanes: Vec<(SequenceId, Role, LaneId)>,
+    /// Occupied tick intervals per lane, so no two items ever overlap
+    /// on one lane however the timings arrived (overlapping Whisper
+    /// segments, hook + compilation blocks, tick rounding).
+    occupied: Vec<(LaneId, i64, i64)>,
 }
 
 fn build_document(
@@ -362,6 +368,7 @@ fn build_document(
         frame_w,
         frame_h,
         lanes: Vec::new(),
+        occupied: Vec::new(),
     };
     // Compilation: every moment in one sequence. Otherwise one
     // sequence (tab) per moment, so each clip exports on its own.
@@ -428,10 +435,16 @@ fn build_document(
     }
     builder.draft.view.showing = sequence_ids.first().copied();
     builder.draft.view.tabs = sequence_ids;
-    let commit = builder
-        .draft
-        .commit()
-        .map_err(|rejected| format!("the built project failed the document rules: {rejected:?}"))?;
+    let commit = builder.draft.commit().map_err(|rejected| match rejected {
+        Rejected::Invalid(violations) => format!(
+            "Proyek gagal dibangun: {} aturan dokumen dilanggar. Coba Render ulang; kalau tetap gagal, laporkan ke Wanna.",
+            violations.len()
+        ),
+        Rejected::Unminted(ids) => format!(
+            "Proyek gagal dibangun: {} id tidak dikenal. Coba Render ulang.",
+            ids.len()
+        ),
+    })?;
     Ok(commit.into_document())
 }
 
@@ -490,7 +503,34 @@ impl Builder<'_> {
         Ok(lane)
     }
 
-    fn add_item(&mut self, item: Item) -> Result<(), String> {
+    fn add_item(&mut self, mut item: Item) -> Result<(), String> {
+        // Lane-overlap guard in ticks: shift a start that lands inside
+        // an occupied stretch to its end, trim an end that runs into
+        // the next stretch, drop what is left with no length. This is
+        // the last line of defence behind the caption-plan sanitiser.
+        let mut start = item.start.get();
+        let mut end = start.saturating_add(item.len.get());
+        for &(lane, from, to) in &self.occupied {
+            if lane != item.lane {
+                continue;
+            }
+            if start >= from && start < to {
+                start = to;
+            }
+            if start < from && end > from {
+                end = from;
+            }
+        }
+        if end <= start {
+            return Ok(());
+        }
+        let shift = start - item.start.get();
+        if shift != 0 {
+            item.offset = Tick::new(item.offset.get().saturating_add(shift));
+        }
+        item.start = Tick::new(start);
+        item.len = TickLen::new(end - start).expect("positive length checked above");
+        self.occupied.push((item.lane, start, end));
         let id: ItemId = self
             .draft
             .mint()
@@ -1343,21 +1383,40 @@ impl Builder<'_> {
                 }
             }
         }
-        // Items on one lane must not overlap: sort and clamp each
-        // end to the next start on the same lane.
-        plans.sort_by(|a, b| a.1.total_cmp(&b.1));
+        // Items on one lane must not overlap: sort, merge neighbours
+        // showing the same caption, then trim each end to the next
+        // start on the same lane and drop zero/negative leftovers.
+        // Overlapping Whisper segments/words land here routinely.
+        plans.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.2.total_cmp(&b.2)));
+        let mut merged: Vec<(Role, f64, f64, Title, f64)> = Vec::with_capacity(plans.len());
+        for plan in plans {
+            if plan.2 <= plan.1 {
+                continue;
+            }
+            match merged.last_mut() {
+                Some(last)
+                    if last.0 == plan.0
+                        && last.3 == plan.3
+                        && last.4 == plan.4
+                        && plan.1 <= last.2 + 0.02 =>
+                {
+                    last.2 = last.2.max(plan.2);
+                }
+                _ => merged.push(plan),
+            }
+        }
+        let mut plans = merged;
         for index in 0..plans.len() {
-            let (role, start, end, _, _) = plans[index];
-            let next_start = plans[index + 1..]
+            let (role, _, end, _, _) = plans[index];
+            if let Some(next_start) = plans[index + 1..]
                 .iter()
                 .find(|plan| plan.0 == role)
-                .map(|plan| plan.1);
-            if let Some(next_start) = next_start {
+                .map(|plan| plan.1)
+            {
                 if end > next_start {
                     plans[index].2 = next_start;
                 }
             }
-            let _ = start;
         }
         for (role, start, end, title, offset_y) in plans {
             if end - start < 0.02 {
@@ -1491,12 +1550,37 @@ fn animated_from_timed_points(
 /// the words spread evenly over the segment.
 fn segment_words(segment: &Segment) -> Vec<(f64, f64, String)> {
     if !segment.words.is_empty() {
-        return segment
+        let mut words: Vec<(f64, f64, String)> = segment
             .words
             .iter()
-            .filter(|word| !word.text.trim().is_empty() && word.end > word.start)
+            .filter(|word| {
+                !word.text.trim().is_empty()
+                    && word.end > word.start
+                    && word.start.is_finite()
+                    && word.end.is_finite()
+            })
             .map(|word| (word.start, word.end, word.text.trim().to_string()))
             .collect();
+        words.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+        // Trim each word to the next word's start; drop duplicates
+        // and zero-length leftovers so timings never overlap.
+        let mut clean: Vec<(f64, f64, String)> = Vec::with_capacity(words.len());
+        for word in words {
+            if let Some(last) = clean.last_mut() {
+                if word.0 < last.1 {
+                    last.1 = word.0;
+                }
+            }
+            clean.retain(|held| held.1 > held.0);
+            if word.1 > word.0
+                && !clean
+                    .last()
+                    .is_some_and(|held| held.0 == word.0 && held.2 == word.2)
+            {
+                clean.push(word);
+            }
+        }
+        return clean;
     }
     let words: Vec<&str> = segment.text.split_whitespace().collect();
     if words.is_empty() || segment.end <= segment.start {
@@ -1975,6 +2059,60 @@ mod tests {
         assert_eq!(seconds_len(captions[0].len), 1.0);
         assert_eq!(seconds(captions[1].start), 4.0);
         assert_eq!(seconds_len(captions[1].len), 1.0);
+    }
+
+    #[test]
+    fn overlapping_word_and_segment_timings_never_overlap_on_the_lane() {
+        // The v0.013 field failure: hundreds of Overlap violations at
+        // 90% from overlapping/duplicated word timings.
+        use clipcut_speech::words::Word;
+        let word = |start: f64, end: f64, text: &str| Word {
+            start,
+            end,
+            text: text.to_string(),
+            confidence: 0.9,
+        };
+        let mut first = segment(0.0, 4.0, "satu dua tiga empat");
+        first.words = vec![
+            word(0.0, 1.5, "satu"),
+            word(1.0, 2.5, "dua"),
+            word(1.0, 2.5, "dua"),
+            word(2.0, 2.0, "nol"),
+            word(2.4, 4.0, "tiga"),
+            word(3.9, 5.0, "empat"),
+        ];
+        // A second, overlapping segment repeating the same stretch.
+        let mut second = segment(1.0, 5.0, "dua tiga empat lima");
+        second.words = vec![
+            word(1.0, 2.5, "dua"),
+            word(2.4, 4.0, "tiga"),
+            word(3.9, 5.0, "empat"),
+            word(4.8, 6.0, "lima"),
+        ];
+        let segments = vec![first, second];
+        let moments = vec![moment(0.0, 6.0, "Klip")];
+        let mut options = face_options();
+        options.hook_front = true;
+        let document = build(&segments, &moments, &[], &options, &[]);
+        // No two items overlap on any lane.
+        let mut by_lane: Vec<(LaneId, i64, i64)> = document
+            .items
+            .iter()
+            .map(|(_, item)| {
+                (
+                    item.lane,
+                    item.start.get(),
+                    item.start.get() + item.len.get(),
+                )
+            })
+            .collect();
+        by_lane.sort();
+        for pair in by_lane.windows(2) {
+            if pair[0].0 == pair[1].0 {
+                assert!(pair[1].1 >= pair[0].2, "overlap on lane: {pair:?}");
+            }
+        }
+        assert!(!title_clips(&document).is_empty(), "captions survive");
     }
 
     #[test]
@@ -2481,6 +2619,7 @@ mod tests {
             frame_w: PROJECT_WIDTH,
             frame_h: PROJECT_HEIGHT,
             lanes: Vec::new(),
+            occupied: Vec::new(),
         };
         let placement =
             builder.band_placement((0.0, 0.0, 1.0, 0.4), (0.15, 0.2), &[], 0.55, 0.0, 10.0);
