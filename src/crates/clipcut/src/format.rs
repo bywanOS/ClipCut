@@ -585,6 +585,7 @@ mod tests {
         assert_eq!(running_time(5.9), "0:05");
         assert_eq!(running_time(754.0), "12:34");
         assert_eq!(running_time(3725.0), "1:02:05");
+        assert_eq!(running_time(38280.0), "10:38:00");
         assert_eq!(running_time(f64::NAN), "0:00");
     }
 

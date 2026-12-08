@@ -626,6 +626,23 @@ pub const SAMPLE_INTERVAL_SECONDS: f32 = 0.5;
 /// decoding full-resolution frames just to shrink them was the slow part.
 pub const TRACK_MAX_WIDTH: u32 = 640;
 
+/// Wall-clock budget for one tracking pass: twice the segment length,
+/// at least four minutes, at most thirty. Past it the job keeps the
+/// keyframes it has and centre-crops the rest instead of running all
+/// night (Build #22 sat at 77% for 638 minutes).
+pub fn tracking_budget(duration: Option<f32>) -> std::time::Duration {
+    let seconds = duration
+        .filter(|d| d.is_finite() && *d > 0.0)
+        .map_or(600.0, |d| (d * 2.0).clamp(240.0, 1800.0));
+    std::time::Duration::from_secs_f32(seconds)
+}
+
+/// A decoder whose timestamps stop advancing (wedged hardware decode,
+/// a stream repeating its last frame) must not loop forever: after
+/// this many frames without the position moving, tracking gives up
+/// and falls back.
+pub const TRACK_STALL_FRAMES: u64 = 3600;
+
 /// [`track_video`] with progress (0.0..=1.0 of the segment) and a cancel
 /// check, polled per sampled frame. Cancelling returns `Err("cancelled")`.
 ///
@@ -722,7 +739,13 @@ pub fn track_video_with(
     } else {
         (source_w, source_h)
     };
-    let decode_options = clipcut_media::DecodeOptions::default().scaled_to(decode_w, decode_h);
+    // Software + glance: tracking only samples twice a second, so it
+    // needs neither hardware decode (which can wedge and ignore
+    // cancel) nor every B-frame decoded at full quality.
+    let decode_options = clipcut_media::DecodeOptions::default()
+        .scaled_to(decode_w, decode_h)
+        .at_a_glance()
+        .in_software();
     let mut decoder = clipcut_media::Decoder::open(video, &decode_options).map_err(|error| {
         format!(
             "failed to open {} for face tracking: {error}",
@@ -738,9 +761,19 @@ pub fn track_video_with(
     sampler.sample_interval = SAMPLE_INTERVAL_SECONDS;
     sampler.detect_cursor = options.cursor;
     let mut index: u64 = 0;
+    let started = std::time::Instant::now();
+    let budget = tracking_budget(duration);
+    let mut last_t = f32::NEG_INFINITY;
+    let mut frames_without_advance: u64 = 0;
+    let mut last_reported = -1.0f32;
+    let mut gave_up: Option<&str> = None;
     loop {
         if cancelled() {
             return Err("cancelled".to_string());
+        }
+        if started.elapsed() > budget {
+            gave_up = Some("tracking budget exceeded");
+            break;
         }
         let frame = decoder.next_frame().map_err(|error| {
             format!(
@@ -752,16 +785,65 @@ pub fn track_video_with(
             break;
         };
         let t = frame_time(&decoder, frame_rate.as_ref(), index);
+        if t > last_t + 0.25 {
+            last_t = t;
+            frames_without_advance = 0;
+        } else {
+            frames_without_advance += 1;
+            if frames_without_advance > TRACK_STALL_FRAMES {
+                gave_up = Some("decoder position stopped advancing");
+                break;
+            }
+        }
+        if duration.is_some_and(|duration| t > duration + 2.0) {
+            break;
+        }
         sampler.push_frame(t, frame.pixels(), detector.as_ref());
         if let Some(duration) = duration {
-            on_progress((t / duration).clamp(0.0, 1.0));
+            // Monotonic and throttled: one UI post per decoded frame
+            // floods the UI queue on long segments.
+            let fraction = (t / duration).clamp(0.0, 1.0).max(last_reported);
+            if fraction - last_reported >= 0.01 {
+                last_reported = fraction;
+                on_progress(fraction);
+            }
         }
         index += 1;
+    }
+    if let Some(reason) = gave_up {
+        eprintln!(
+            "clip.auto track: {reason} at {last_t:.1}s after {:?}; keeping tracked keyframes, centre crop for the rest",
+            started.elapsed()
+        );
     }
     on_progress(1.0);
     let scale = source_w as f32 / frame_w as f32;
     let scale_y = source_h as f32 / frame_h as f32;
-    let (raw_keyframes, raw_samples) = sampler.finish_all();
+    let (mut raw_keyframes, mut raw_samples) = sampler.finish_all();
+    if gave_up.is_some() {
+        // Centre-crop whatever tracking never reached (or everything,
+        // when it gave up before the first sample).
+        let end = duration.unwrap_or(last_t.max(0.0));
+        let mut t = raw_keyframes
+            .last()
+            .map_or(0.0, |k| k.t + SAMPLE_INTERVAL_SECONDS);
+        if raw_keyframes.is_empty() {
+            t = 0.0;
+        }
+        while t <= end {
+            raw_keyframes.push(CropKeyframe {
+                t,
+                crop_x: center_crop_x(frame_w, frame_h),
+            });
+            raw_samples.push(TrackSample {
+                t,
+                faces: Vec::new(),
+                cursor: None,
+                screen_score: 0.0,
+            });
+            t += SAMPLE_INTERVAL_SECONDS;
+        }
+    }
     let keyframes: Vec<CropKeyframe> = raw_keyframes
         .into_iter()
         .map(|keyframe| {
@@ -1227,5 +1309,13 @@ mod tests {
         for format in [FormatMode::BlurBg, FormatMode::Landscape] {
             assert!(!TrackOptions::for_format(format, 0.05).needs_decode());
         }
+    }
+    #[test]
+    fn tracking_budget_is_bounded() {
+        assert_eq!(tracking_budget(Some(120.0)).as_secs(), 240);
+        assert_eq!(tracking_budget(Some(600.0)).as_secs(), 1200);
+        assert_eq!(tracking_budget(Some(7200.0)).as_secs(), 1800);
+        assert_eq!(tracking_budget(None).as_secs(), 600);
+        assert_eq!(tracking_budget(Some(f32::NAN)).as_secs(), 600);
     }
 }
