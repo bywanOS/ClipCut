@@ -327,20 +327,20 @@ export component TitleBar inherits Rectangle {
             height: 24px;
             border-radius: Theme.r-sm;
             background: auto-clip-touch.has-hover
-                ? @linear-gradient(90deg, #fb923c 0%, #e879f9 55%, #a78bfa 100%)
-                : @linear-gradient(90deg, #f97316 0%, #d946ef 55%, #7c3aed 100%);
+                ? #ffd23d
+                : #ffc800;
             auto-clip-icon := Icon {
                 x: 9px;
                 y: (parent.height - self.height) / 2;
                 glyph: Glyph.auto-clip;
                 size: 12px;
-                tint: #ffffff;
+                tint: #000000;
             }
             auto-clip-label := Text {
                 x: auto-clip-icon.x + auto-clip-icon.width + 5px;
                 y: (parent.height - self.height) / 2;
                 text: I18n.t("autoClip.title");
-                color: #ffffff;
+                color: #000000;
                 font-size: Theme.fs;
                 font-weight: Theme.weight-title;
             }

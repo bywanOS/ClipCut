@@ -1208,7 +1208,7 @@ export component AutoClipDialog inherits Rectangle {
             }
         }
 
-        PaneScroll {
+        if root.tab == 0: PaneScroll {
             vertical-stretch: 1;
             VerticalLayout {
                 spacing: 12px;
@@ -1261,6 +1261,12 @@ export component AutoClipDialog inherits Rectangle {
                     subtitle-language-changed(index) => { root.subtitle-language-changed(index); }
                     transcription-engine-changed(engine) => { root.transcription-engine-changed(engine); }
                 }
+            }
+        }
+        if root.tab != 0: VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 12px;
+            alignment: start;
                 if root.tab == 1 && (root.running || root.done || root.failed): ProgressSection {
                     data: root.data;
                     cancel => { root.cancel(); }
@@ -1278,7 +1284,6 @@ export component AutoClipDialog inherits Rectangle {
                     history-load(index) => { root.history-load(index); }
                     history-delete(index) => { root.history-delete(index); }
                 }
-            }
         }
 
         HorizontalLayout {

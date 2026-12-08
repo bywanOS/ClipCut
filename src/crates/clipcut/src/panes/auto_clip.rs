@@ -375,7 +375,7 @@ impl AutoClipPane {
                     } else {
                         0
                     };
-                if self.phase != AutoClipPhase::Running {
+                if self.phase == AutoClipPhase::Idle {
                     self.phase = AutoClipPhase::Idle;
                     self.stage = String::new();
                     self.stage_id = String::new();
