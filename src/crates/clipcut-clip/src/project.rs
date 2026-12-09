@@ -9,7 +9,8 @@
 //!
 //! - Face 9:16: cover crop following the face keyframes; two faces
 //!   split top/bottom as two items.
-//! - Gaming: facecam band on top (face crop), gameplay fitted below.
+//! - Gaming/tutorial: main content full frame, facecam as a rounded
+//!   overlay in the bottom-right corner.
 //! - BlurBg: blurred cover copy behind the whole fitted video.
 //! - Square 1:1 / Landscape 16:9 frame sizes.
 //! - Cursor 9:16: crop keyframes following the detected cursor.
@@ -49,8 +50,9 @@ use std::path::{Path, PathBuf};
 
 use clipcut_doc::model::{
     Animated, CaptionLook, Color, ColorSpace, Content, Crop, Effect, Entry, Frame, Item, ItemId,
-    Key, Lane, LaneId, Marker, MarkerId, Media, MediaCut, MediaId, MediaKind, Model, OrderKey,
-    Residual, Sequence, SequenceId, Size, SoundStream, TextCase, TextRun, Title,
+    Key, Lane, LaneId, Marker, MarkerId, Mask, MaskId, MaskMode, MaskShape, MaskSource, Media,
+    MediaCut, MediaId, MediaKind, Model, OrderKey, Residual, Sequence, SequenceId, Size,
+    SoundStream, TextCase, TextRun, Title,
 };
 use clipcut_doc::{
     Document, Draft, Origin, Rate, Rejected, Tick, TickDur, TickLen, TICKS_PER_SECOND,
@@ -290,6 +292,9 @@ struct Placement {
     offset_x: Animated<f64>,
     offset_y: Animated<f64>,
     crop: Option<Crop>,
+    /// Rounded-corner mask size (width, height in picture shorter-side
+    /// units) for a facecam overlay; None for full-frame/band items.
+    rounded: Option<(f64, f64)>,
 }
 
 impl Placement {
@@ -300,6 +305,7 @@ impl Placement {
             offset_x: Animated::fixed(0.0),
             offset_y: Animated::fixed(0.0),
             crop: None,
+            rounded: None,
         }
     }
 }
@@ -609,6 +615,34 @@ impl Builder<'_> {
         item.picture.offset_x = placement.offset_x;
         item.picture.offset_y = placement.offset_y;
         item.picture.crop = placement.crop;
+        if name.contains("(overlay)") || name.contains("(facecam)") {
+            if let Some((width, height)) = placement.rounded {
+                let mask_id: MaskId = self
+                    .draft
+                    .mint()
+                    .map_err(|error| format!("could not mint a mask id: {error:?}"))?;
+                item.masks.push(Entry::Known(Mask {
+                    id: mask_id,
+                    name: "Facecam rounded".to_string(),
+                    mode: MaskMode::Add,
+                    invert: false,
+                    source: MaskSource::Shape {
+                        shape: MaskShape::Rectangle,
+                        width: Animated::fixed(width),
+                        height: Animated::fixed(height),
+                        roundness: Animated::fixed(0.18),
+                    },
+                    x: Animated::fixed(0.0),
+                    y: Animated::fixed(0.0),
+                    scale: Animated::fixed(1.0),
+                    rotation: Animated::fixed(0.0),
+                    feather: Animated::fixed(0.0),
+                    expand: Animated::fixed(0.0),
+                    opacity: Animated::fixed(1.0),
+                    residual: Residual::default(),
+                }));
+            }
+        }
         item.sound.muted = muted;
         if blur {
             let effect_id = self
@@ -800,20 +834,40 @@ impl Builder<'_> {
         )
     }
 
-    /// Gaming: facecam band on top (`facecam_share` of the height,
-    /// cropped around the face), gameplay fitted into the rest below.
+    /// Gaming: gameplay full frame, facecam rounded overlay in the
+    /// bottom-right corner (Mr Wan reference 2026-12-09).
     fn gaming_layout(
         &mut self,
         sequence: SequenceId,
         range: &ClipRange,
         timeline: f64,
     ) -> Result<(), String> {
-        let share = f64::from(self.options.facecam_share.clamp(0.15, 0.7));
+        let gameplay = Placement {
+            scale: Animated::fixed(cover_scale(
+                self.source_w,
+                self.source_h,
+                self.frame_w,
+                self.frame_h,
+            )),
+            ..Placement::fitted()
+        };
+        self.add_media(
+            sequence,
+            Role::Main,
+            range,
+            timeline,
+            &format!("{} (gameplay)", range.title),
+            gameplay,
+            false,
+            false,
+        )?;
         let centre = self
             .median_face_centre(range.start, range.end, FaceSide::Best)
             .unwrap_or((0.5, 0.35));
+        let height =
+            (f64::from(self.options.facecam_share.clamp(0.15, 0.7)) * 0.7).clamp(0.2, 0.35);
         let facecam = self.band_placement(
-            (0.0, 0.0, 1.0, share),
+            (0.62, 0.97 - height, 0.35, height),
             centre,
             &self.face_track(range.start, range.end, FaceSide::Best),
             0.55,
@@ -822,22 +876,11 @@ impl Builder<'_> {
         );
         self.add_media(
             sequence,
-            Role::Main,
+            Role::Second,
             range,
             timeline,
             &format!("{} (facecam)", range.title),
             facecam,
-            false,
-            false,
-        )?;
-        let gameplay = self.contain_in_rect((0.0, share, 1.0, 1.0 - share));
-        self.add_media(
-            sequence,
-            Role::Second,
-            range,
-            timeline,
-            &format!("{} (gameplay)", range.title),
-            gameplay,
             true,
             false,
         )
@@ -890,7 +933,7 @@ impl Builder<'_> {
                     )?;
                     if let Some(centre) = self.median_face_centre(start, end, FaceSide::Best) {
                         let overlay = self.band_placement(
-                            (0.63, 0.66, 0.34, 0.30),
+                            (0.62, 0.69, 0.35, 0.28),
                             centre,
                             &[],
                             0.42,
@@ -1079,6 +1122,7 @@ impl Builder<'_> {
                 offset(centre, fitted_h, self.frame_h, t)
             }),
             crop: None,
+            rounded: None,
         }
     }
 
@@ -1147,11 +1191,15 @@ impl Builder<'_> {
             let smoothed = ema_points(track, 0.4);
             animated_from_points(start, end, &smoothed, offset_for)
         };
+        let visible_w = rect_w * fw;
+        let visible_h = rect_h * fh;
+        let shorter = disp_crop_w.min(visible_h).max(1.0);
         Placement {
             scale: Animated::fixed(scale),
             offset_x,
             offset_y: Animated::fixed(offset_y),
             crop: Some(crop),
+            rounded: Some((visible_w / shorter, visible_h / shorter)),
         }
     }
 
@@ -1167,6 +1215,7 @@ impl Builder<'_> {
             offset_x: Animated::fixed(rect.0 + rect.2 / 2.0 - 0.5),
             offset_y: Animated::fixed(rect.1 + rect.3 / 2.0 - 0.5),
             crop: None,
+            rounded: None,
         }
     }
 
@@ -2291,7 +2340,7 @@ mod tests {
     }
 
     #[test]
-    fn gaming_puts_facecam_above_gameplay() {
+    fn gaming_full_frame_with_rounded_facecam_overlay_bottom_right() {
         let samples: Vec<TrackSample> = (0..20)
             .map(|index| {
                 sample(
@@ -2325,12 +2374,24 @@ mod tests {
             .iter()
             .find(|clip| clip.name.contains("gameplay"))
             .expect("gameplay item");
-        // Facecam band centre is at 20% height: offset -0.3. Gameplay
-        // centre at 70%: offset +0.2.
-        assert!((facecam.picture.offset_y.value + 0.3).abs() < 0.05);
-        assert!((gameplay.picture.offset_y.value - 0.2).abs() < 0.01);
+        // Gameplay full frame centred; facecam overlay bottom-right.
+        assert!(gameplay.picture.offset_y.value.abs() < 0.01);
+        assert!(facecam.picture.offset_x.value > 0.1, "overlay right");
+        assert!(facecam.picture.offset_y.value > 0.1, "overlay bottom");
         assert!(facecam.picture.crop.is_some(), "facecam is cropped");
         assert!(gameplay.picture.crop.is_none(), "gameplay is whole");
+        assert_eq!(facecam.masks.len(), 1, "rounded-corner mask");
+        let Entry::Known(mask) = &facecam.masks[0] else {
+            panic!("mask")
+        };
+        let MaskSource::Shape {
+            shape, roundness, ..
+        } = &mask.source
+        else {
+            panic!("shape")
+        };
+        assert_eq!(*shape, MaskShape::Rectangle);
+        assert!(roundness.value > 0.0);
     }
 
     #[test]
