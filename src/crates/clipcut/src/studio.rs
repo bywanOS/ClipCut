@@ -1529,10 +1529,38 @@ mod bundled_cards {
 /// through FXC, which spends them on a blur's loops while every card after
 /// it waits - a shelf of sparkles (#416).
 fn bundled_card(id: &str) -> Option<slint::Image> {
-    let (_, bytes) = bundled_cards::CARDS.iter().find(|(card, _)| *card == id)?;
-    let picture = image::load_from_memory_with_format(bytes, image::ImageFormat::Jpeg)
-        .ok()?
-        .into_rgba8();
+    // Pan and Slow Zoom ship without a drawn card of their own yet: at
+    // their card moment (2s of the default 4s, smoothstep halfway) both
+    // shaders are a plain centred crop of the clean still - Pan at
+    // 1 + 2 * 0.25 * 0.40 = 1.2x, Slow Zoom at 1 + 0.6 * 0.35 / 2 =
+    // 1.105x - so derive that crop until bundle-cards.sh draws real
+    // ones, which then win the lookup below.
+    let derived = match id {
+        "concat.pan" => Some(1.2_f32),
+        "concat.slow-zoom" => Some(1.105_f32),
+        _ => None,
+    };
+    let shipped = bundled_cards::CARDS.iter().find(|(card, _)| *card == id);
+    let (_, bytes) = match (shipped, derived) {
+        (Some(card), _) => card,
+        (None, Some(_)) => bundled_cards::CARDS
+            .iter()
+            .find(|(card, _)| *card == "concat.clean")?,
+        (None, None) => return None,
+    };
+    let picture = image::load_from_memory_with_format(bytes, image::ImageFormat::Jpeg).ok()?;
+    let picture = match (shipped, derived) {
+        (None, Some(zoom)) => {
+            let (width, height) = (picture.width(), picture.height());
+            let crop_w = (width as f32 / zoom) as u32;
+            let crop_h = (height as f32 / zoom) as u32;
+            picture
+                .crop_imm((width - crop_w) / 2, (height - crop_h) / 2, crop_w, crop_h)
+                .resize_exact(width, height, image::imageops::FilterType::Lanczos3)
+                .into_rgba8()
+        }
+        _ => picture.into_rgba8(),
+    };
     Some(slint::Image::from_rgba8(
         slint::SharedPixelBuffer::clone_from_slice(
             picture.as_raw(),
