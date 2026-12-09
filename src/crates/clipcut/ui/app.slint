@@ -448,6 +448,10 @@ export component App inherits Window {
     callback voiceover-gain-changed(db: float);
     callback voiceover-prompt-edited(text: string);
     callback voiceover-prompt-speed-changed(index: int);
+    in-out property <bool> cutrec-open: false;
+    in-out property <bool> cutrec-recording: false;
+    in-out property <string> cutrec-status: "";
+    callback cutrec-action(verb: string);
 
     /// Takes focus back from whatever field holds it. The keyboard scope is
     /// where focus rests when nothing is being typed into, so giving it the
@@ -770,6 +774,30 @@ export component App inherits Window {
         gain-changed(db) => { root.voiceover-gain-changed(db); }
         prompt-edited(text) => { root.voiceover-prompt-edited(text); }
         prompt-speed-changed(index) => { root.voiceover-prompt-speed-changed(index); }
+    }
+
+
+
+    if !root.cutrec-open && !root.on-start: Rectangle {
+        x: root.width - 110px; y: 64px; width: 90px; height: 32px; background: #161616; border-radius: 8px; border-color: #FFC800; border-width: 1px;
+        Text { text: "● CutRec"; color: #FFC800; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { clicked => { root.cutrec-open = true; } }
+    }
+    if root.cutrec-open && !root.on-start: Rectangle {
+        x: root.width - 320px; y: 64px; width: 300px; height: 150px;
+        background: #0D0D0D; border-color: #FFC800; border-width: 1px; border-radius: 12px;
+        VerticalLayout { padding: 16px; spacing: 10px;
+            Text { text: "CutRec"; color: #F2F2F2; font-size: 18px; font-weight: 800; }
+            Text { text: root.cutrec-recording ? "Merekam layar..." : root.cutrec-status; color: #B8B8B8; wrap: word-wrap; }
+            HorizontalLayout { spacing: 8px;
+                Rectangle { height: 36px; background: root.cutrec-recording ? #E5484D : #FFC800; border-radius: 8px;
+                    Text { text: root.cutrec-recording ? "Stop" : "Record"; color: #000; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+                    TouchArea { clicked => { root.cutrec-action(root.cutrec-recording ? "stop" : "record"); } } }
+                Rectangle { width: 70px; height: 36px; background: #161616; border-radius: 8px;
+                    Text { text: "Tutup"; color: #F2F2F2; horizontal-alignment: center; vertical-alignment: center; }
+                    TouchArea { clicked => { root.cutrec-open = false; } } }
+            }
+        }
     }
 
     // Captions and Text to speech: cards floating over the editor on a

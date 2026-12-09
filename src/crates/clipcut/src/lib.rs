@@ -2879,6 +2879,30 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     editor.on_record_voiceover(on_window!(|state| {
         state.handle(Msg::Voiceover(VoiceoverMsg::Toggle));
     }));
+
+    app.on_cutrec_action({
+        let app_weak = app.as_weak();
+        move |verb| {
+            thread_local! { static REC: RefCell<Option<clipcut_host::screen::ScreenRecorder>> = const { RefCell::new(None) }; }
+            let Some(app) = app_weak.upgrade() else { return };
+            if verb.as_str() == "record" {
+                let dir = std::env::temp_dir().join("clipcut-cutrec");
+                let _ = std::fs::create_dir_all(&dir);
+                let out = dir.join(format!("cutrec-{}.mp4", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)));
+                match clipcut_host::screen::ScreenRecorder::start("ffmpeg", clipcut_host::screen::CaptureBackend::for_os(std::env::consts::OS), 30, None, out) {
+                    Ok(rec) => { REC.with(|r| *r.borrow_mut() = Some(rec)); app.set_cutrec_recording(true); }
+                    Err(e) => app.set_cutrec_status(e.into()),
+                }
+            } else if verb.as_str() == "stop" {
+                app.set_cutrec_recording(false);
+                REC.with(|r| {
+                    if let Some(rec) = r.borrow_mut().take() {
+                        match rec.stop() { Ok(path) => app.set_cutrec_status(format!("Tersimpan: {} — import ke media pool", path.display()).into()), Err(e) => app.set_cutrec_status(e.into()) }
+                    }
+                });
+            }
+        }
+    });
     app.on_voiceover_closed(on_window!(|state| {
         state.handle(Msg::Voiceover(VoiceoverMsg::Close));
     }));
