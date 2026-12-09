@@ -17,8 +17,9 @@
 //!   with dynamic cursor-focus zoom + person overlay), switching
 //!   inside one clip.
 //!
-//! Compilation joins every moment into one sequence; without it each
-//! moment is its own sequence (tab). Captions are word-timed items
+//! Compilation keeps every moment in one sequence, separated by a
+//! clear gap with a titled marker per moment; without it each moment
+//! is its own sequence (tab). Captions are word-timed items
 //! with the active word styled (Kata Aktif presets), on a caption
 //! lane whose look matches the items.
 //!
@@ -48,8 +49,8 @@ use std::path::{Path, PathBuf};
 
 use clipcut_doc::model::{
     Animated, CaptionLook, Color, ColorSpace, Content, Crop, Effect, Entry, Frame, Item, ItemId,
-    Key, Lane, LaneId, Media, MediaCut, MediaId, MediaKind, Model, OrderKey, Sequence, SequenceId,
-    Size, SoundStream, TextCase, TextRun, Title,
+    Key, Lane, LaneId, Marker, MarkerId, Media, MediaCut, MediaId, MediaKind, Model, OrderKey,
+    Residual, Sequence, SequenceId, Size, SoundStream, TextCase, TextRun, Title,
 };
 use clipcut_doc::{
     Document, Draft, Origin, Rate, Rejected, Tick, TickDur, TickLen, TICKS_PER_SECOND,
@@ -78,6 +79,9 @@ pub const BLUR_RADIUS: f64 = 40.0;
 pub const HOOK_SECONDS: f64 = 5.0;
 /// Seconds the hook title stays up.
 pub const HOOK_TITLE_SECONDS: f64 = 3.0;
+/// Empty seconds between moments in one compilation timeline, so each
+/// titled moment reads as its own clip without spawning projects.
+pub const MOMENT_GAP_SECONDS: f64 = 2.0;
 
 /// Inputs for [`build_project`].
 #[derive(Debug, Clone, Copy)]
@@ -419,7 +423,13 @@ fn build_document(
                 }
             }
         }
-        for clip in sequence_clips {
+        for (index, clip) in sequence_clips.iter().enumerate() {
+            if index > 0 && sequence_clips.len() > 1 {
+                timeline += MOMENT_GAP_SECONDS;
+            }
+            if sequence_clips.len() > 1 {
+                builder.add_moment_marker(sequence, clip, timeline)?;
+            }
             builder.add_block(sequence, clip, timeline)?;
             timeline += clip.end - clip.start;
         }
@@ -471,6 +481,35 @@ impl Builder<'_> {
             .insert(sequence, Sequence::new(title, frame))
             .map_err(|error| format!("could not add the sequence: {error:?}"))?;
         Ok(sequence)
+    }
+
+    fn add_moment_marker(
+        &mut self,
+        sequence: SequenceId,
+        clip: &ClipRange,
+        timeline: f64,
+    ) -> Result<(), String> {
+        let id: MarkerId = self
+            .draft
+            .mint()
+            .map_err(|error| format!("could not mint a marker id: {error:?}"))?;
+        let name = if clip.title.trim().is_empty() {
+            "Klip".to_string()
+        } else {
+            clip.title.trim().to_string()
+        };
+        let marker = Marker {
+            id,
+            at: tick(timeline),
+            len: TickDur::new(((clip.end - clip.start) * TICKS_PER_SECOND as f64).round() as i64),
+            name,
+            color: Some(Color::rgb(0xff, 0xc8, 0x00)),
+            residual: Residual::default(),
+        };
+        self.draft
+            .sequences
+            .update(sequence, |value| value.markers.push(Entry::Known(marker)))
+            .map_err(|error| format!("could not add a moment marker: {error:?}"))
     }
 
     fn lane(&mut self, sequence: SequenceId, role: Role) -> Result<LaneId, String> {
@@ -1974,7 +2013,7 @@ mod tests {
         assert_eq!(seconds_len(video[0].len), 4.0);
         assert_eq!(seconds(video[0].offset), 1.0, "trimmed to the moment");
         assert_eq!(video[0].name, "First");
-        assert_eq!(seconds(video[1].start), 4.0);
+        assert_eq!(seconds(video[1].start), 6.0, "2s gap between moments");
         assert_eq!(seconds_len(video[1].len), 3.0);
         assert_eq!(seconds(video[1].offset), 6.0, "trimmed to the moment");
         assert_eq!(video[1].name, "Second");
@@ -1988,7 +2027,11 @@ mod tests {
         assert_eq!(caption_text(captions[1]), "Second line");
         assert_eq!(seconds(captions[1].start), 1.0);
         assert_eq!(caption_text(captions[3]), "Later on");
-        assert_eq!(seconds(captions[3].start), 4.0);
+        assert_eq!(
+            seconds(captions[3].start),
+            6.0,
+            "caption follows gap offset"
+        );
         // The active word carries the preset's active colour.
         let Content::Title(title) = &captions[1].content else {
             panic!("title")
@@ -2057,7 +2100,7 @@ mod tests {
         assert_eq!(captions.len(), 2, "the word appears once per moment");
         assert_eq!(seconds(captions[0].start), 3.0);
         assert_eq!(seconds_len(captions[0].len), 1.0);
-        assert_eq!(seconds(captions[1].start), 4.0);
+        assert_eq!(seconds(captions[1].start), 6.0, "second moment after gap");
         assert_eq!(seconds_len(captions[1].len), 1.0);
     }
 
@@ -2174,6 +2217,16 @@ mod tests {
         let sequence = compiled.sequences.iter().next().expect("sequence").1;
         assert_eq!(sequence.name, "segment (Kompilasi)");
         assert_eq!(compiled.view.tabs.len(), 1);
+        let markers: Vec<&Marker> = sequence
+            .markers
+            .iter()
+            .filter_map(|entry| entry.known())
+            .collect();
+        assert_eq!(markers.len(), 2, "one titled marker per moment");
+        assert_eq!(markers[0].name, "First");
+        assert_eq!(seconds(markers[0].at), 0.0);
+        assert_eq!(markers[1].name, "Second");
+        assert_eq!(seconds(markers[1].at), 6.0, "marker after 2s gap");
 
         let separate = build(
             &fake_segments(),

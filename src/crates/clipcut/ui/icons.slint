@@ -278,28 +278,126 @@ export component Icon inherits Rectangle {
 
     width: root.size;
     height: root.size;
+    // Phosphor fill set already shipped in assets/icons (MIT): every
+    // mapped glyph renders from the library, never the old inline path.
+    property <bool> phosphor: root.glyph == Glyph.plus || root.glyph == Glyph.close || root.glyph == Glyph.check || root.glyph == Glyph.alert || root.glyph == Glyph.chevron-down || root.glyph == Glyph.sticker || root.glyph == Glyph.shapes || root.glyph == Glyph.mask-circle || root.glyph == Glyph.mask-rectangle || root.glyph == Glyph.mask-heart || root.glyph == Glyph.mask-star || root.glyph == Glyph.sparkle || root.glyph == Glyph.auto-clip || root.glyph == Glyph.pipette || root.glyph == Glyph.eye || root.glyph == Glyph.lock || root.glyph == Glyph.frame || root.glyph == Glyph.flip-h || root.glyph == Glyph.flip-v || root.glyph == Glyph.mirror-rotate || root.glyph == Glyph.rotate || root.glyph == Glyph.reverse || root.glyph == Glyph.keyframe || root.glyph == Glyph.dopesheet || root.glyph == Glyph.curves || root.glyph == Glyph.reset || root.glyph == Glyph.hand || root.glyph == Glyph.maximize || root.glyph == Glyph.angle || root.glyph == Glyph.align-left || root.glyph == Glyph.align-center-x || root.glyph == Glyph.align-right || root.glyph == Glyph.align-top || root.glyph == Glyph.align-center-y || root.glyph == Glyph.align-bottom || root.glyph == Glyph.distribute || root.glyph == Glyph.fit || root.glyph == Glyph.full-screen || root.glyph == Glyph.full-screen-exit || root.glyph == Glyph.rows || root.glyph == Glyph.film || root.glyph == Glyph.music || root.glyph == Glyph.image || root.glyph == Glyph.import || root.glyph == Glyph.transition || root.glyph == Glyph.slot || root.glyph == Glyph.settings || root.glyph == Glyph.keyboard || root.glyph == Glyph.export || root.glyph == Glyph.clock || root.glyph == Glyph.tag || root.glyph == Glyph.undo || root.glyph == Glyph.redo || root.glyph == Glyph.pointer || root.glyph == Glyph.razor || root.glyph == Glyph.split || root.glyph == Glyph.delete-left || root.glyph == Glyph.delete-right || root.glyph == Glyph.merge || root.glyph == Glyph.trash || root.glyph == Glyph.magnet || root.glyph == Glyph.snap-playhead || root.glyph == Glyph.fold || root.glyph == Glyph.link || root.glyph == Glyph.axis || root.glyph == Glyph.trim-follow || root.glyph == Glyph.waveform || root.glyph == Glyph.filter || root.glyph == Glyph.eye-off || root.glyph == Glyph.meter || root.glyph == Glyph.mic || root.glyph == Glyph.stop || root.glyph == Glyph.volume || root.glyph == Glyph.volume-off || root.glyph == Glyph.unlock || root.glyph == Glyph.play || root.glyph == Glyph.pause || root.glyph == Glyph.step-back || root.glyph == Glyph.step-forward || root.glyph == Glyph.skip-back || root.glyph == Glyph.skip-forward || root.glyph == Glyph.text-mark || root.glyph == Glyph.captions || root.glyph == Glyph.info || root.glyph == Glyph.help || root.glyph == Glyph.folder || root.glyph == Glyph.book || root.glyph == Glyph.circle-play || root.glyph == Glyph.bug || root.glyph == Glyph.arrow-up-right || root.glyph == Glyph.brush || root.glyph == Glyph.eraser || root.glyph == Glyph.move || root.glyph == Glyph.wand || root.glyph == Glyph.sliders;
+    if root.glyph == Glyph.plus: Image { width: root.size; height: root.size; source: @image-url("assets/icons/plus.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.close: Image { width: root.size; height: root.size; source: @image-url("assets/icons/x.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.check: Image { width: root.size; height: root.size; source: @image-url("assets/icons/check.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.alert: Image { width: root.size; height: root.size; source: @image-url("assets/icons/warning.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.chevron-down: Image { width: root.size; height: root.size; source: @image-url("assets/icons/chevron-down.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.sticker: Image { width: root.size; height: root.size; source: @image-url("assets/icons/image.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.shapes: Image { width: root.size; height: root.size; source: @image-url("assets/icons/square.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.mask-circle: Image { width: root.size; height: root.size; source: @image-url("assets/icons/record.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.mask-rectangle: Image { width: root.size; height: root.size; source: @image-url("assets/icons/square.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.mask-heart: Image { width: root.size; height: root.size; source: @image-url("assets/icons/record.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.mask-star: Image { width: root.size; height: root.size; source: @image-url("assets/icons/auto.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.sparkle: Image { width: root.size; height: root.size; source: @image-url("assets/icons/auto.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.auto-clip: Image { width: root.size; height: root.size; source: @image-url("assets/icons/auto.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.pipette: Image { width: root.size; height: root.size; source: @image-url("assets/icons/palette.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.eye: Image { width: root.size; height: root.size; source: @image-url("assets/icons/eye.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.lock: Image { width: root.size; height: root.size; source: @image-url("assets/icons/key.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.frame: Image { width: root.size; height: root.size; source: @image-url("assets/icons/frame-corners.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.flip-h: Image { width: root.size; height: root.size; source: @image-url("assets/icons/bounding-box.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.flip-v: Image { width: root.size; height: root.size; source: @image-url("assets/icons/bounding-box.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.mirror-rotate: Image { width: root.size; height: root.size; source: @image-url("assets/icons/refresh-render.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.rotate: Image { width: root.size; height: root.size; source: @image-url("assets/icons/refresh-render.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.reverse: Image { width: root.size; height: root.size; source: @image-url("assets/icons/undo.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.keyframe: Image { width: root.size; height: root.size; source: @image-url("assets/icons/key.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.dopesheet: Image { width: root.size; height: root.size; source: @image-url("assets/icons/sliders.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.curves: Image { width: root.size; height: root.size; source: @image-url("assets/icons/waveform.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.reset: Image { width: root.size; height: root.size; source: @image-url("assets/icons/refresh-render.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.hand: Image { width: root.size; height: root.size; source: @image-url("assets/icons/cursor.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.maximize: Image { width: root.size; height: root.size; source: @image-url("assets/icons/frame-corners.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.angle: Image { width: root.size; height: root.size; source: @image-url("assets/icons/refresh-render.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.align-left: Image { width: root.size; height: root.size; source: @image-url("assets/icons/bounding-box.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.align-center-x: Image { width: root.size; height: root.size; source: @image-url("assets/icons/bounding-box.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.align-right: Image { width: root.size; height: root.size; source: @image-url("assets/icons/bounding-box.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.align-top: Image { width: root.size; height: root.size; source: @image-url("assets/icons/bounding-box.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.align-center-y: Image { width: root.size; height: root.size; source: @image-url("assets/icons/bounding-box.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.align-bottom: Image { width: root.size; height: root.size; source: @image-url("assets/icons/bounding-box.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.distribute: Image { width: root.size; height: root.size; source: @image-url("assets/icons/sliders.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.fit: Image { width: root.size; height: root.size; source: @image-url("assets/icons/frame-corners.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.full-screen: Image { width: root.size; height: root.size; source: @image-url("assets/icons/frame-corners.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.full-screen-exit: Image { width: root.size; height: root.size; source: @image-url("assets/icons/frame-corners.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.rows: Image { width: root.size; height: root.size; source: @image-url("assets/icons/sliders.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.film: Image { width: root.size; height: root.size; source: @image-url("assets/icons/film-video.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.music: Image { width: root.size; height: root.size; source: @image-url("assets/icons/music.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.image: Image { width: root.size; height: root.size; source: @image-url("assets/icons/image.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.import: Image { width: root.size; height: root.size; source: @image-url("assets/icons/import-upload.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.transition: Image { width: root.size; height: root.size; source: @image-url("assets/icons/wand.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.slot: Image { width: root.size; height: root.size; source: @image-url("assets/icons/square.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.settings: Image { width: root.size; height: root.size; source: @image-url("assets/icons/gear.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.keyboard: Image { width: root.size; height: root.size; source: @image-url("assets/icons/text.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.export: Image { width: root.size; height: root.size; source: @image-url("assets/icons/export-share.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.clock: Image { width: root.size; height: root.size; source: @image-url("assets/icons/clock-history.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.tag: Image { width: root.size; height: root.size; source: @image-url("assets/icons/key.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.undo: Image { width: root.size; height: root.size; source: @image-url("assets/icons/undo.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.redo: Image { width: root.size; height: root.size; source: @image-url("assets/icons/redo.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.pointer: Image { width: root.size; height: root.size; source: @image-url("assets/icons/cursor.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.razor: Image { width: root.size; height: root.size; source: @image-url("assets/icons/scissors-split.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.split: Image { width: root.size; height: root.size; source: @image-url("assets/icons/scissors-split.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.delete-left: Image { width: root.size; height: root.size; source: @image-url("assets/icons/trash.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.delete-right: Image { width: root.size; height: root.size; source: @image-url("assets/icons/trash.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.merge: Image { width: root.size; height: root.size; source: @image-url("assets/icons/link.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.trash: Image { width: root.size; height: root.size; source: @image-url("assets/icons/trash.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.magnet: Image { width: root.size; height: root.size; source: @image-url("assets/icons/link.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.snap-playhead: Image { width: root.size; height: root.size; source: @image-url("assets/icons/timer.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.fold: Image { width: root.size; height: root.size; source: @image-url("assets/icons/chevron-down.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.link: Image { width: root.size; height: root.size; source: @image-url("assets/icons/link.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.axis: Image { width: root.size; height: root.size; source: @image-url("assets/icons/cursor.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.trim-follow: Image { width: root.size; height: root.size; source: @image-url("assets/icons/trim.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.waveform: Image { width: root.size; height: root.size; source: @image-url("assets/icons/waveform.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.filter: Image { width: root.size; height: root.size; source: @image-url("assets/icons/sliders.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.eye-off: Image { width: root.size; height: root.size; source: @image-url("assets/icons/eye-off.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.meter: Image { width: root.size; height: root.size; source: @image-url("assets/icons/waveform.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.mic: Image { width: root.size; height: root.size; source: @image-url("assets/icons/mic.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.stop: Image { width: root.size; height: root.size; source: @image-url("assets/icons/stop.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.volume: Image { width: root.size; height: root.size; source: @image-url("assets/icons/speaker.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.volume-off: Image { width: root.size; height: root.size; source: @image-url("assets/icons/speaker.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.unlock: Image { width: root.size; height: root.size; source: @image-url("assets/icons/key.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.play: Image { width: root.size; height: root.size; source: @image-url("assets/icons/play.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.pause: Image { width: root.size; height: root.size; source: @image-url("assets/icons/pause.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.step-back: Image { width: root.size; height: root.size; source: @image-url("assets/icons/undo.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.step-forward: Image { width: root.size; height: root.size; source: @image-url("assets/icons/redo.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.skip-back: Image { width: root.size; height: root.size; source: @image-url("assets/icons/undo.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.skip-forward: Image { width: root.size; height: root.size; source: @image-url("assets/icons/redo.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.text-mark: Image { width: root.size; height: root.size; source: @image-url("assets/icons/text.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.captions: Image { width: root.size; height: root.size; source: @image-url("assets/icons/captions.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.info: Image { width: root.size; height: root.size; source: @image-url("assets/icons/info.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.help: Image { width: root.size; height: root.size; source: @image-url("assets/icons/info.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.folder: Image { width: root.size; height: root.size; source: @image-url("assets/icons/folder.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.book: Image { width: root.size; height: root.size; source: @image-url("assets/icons/folder-open.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.circle-play: Image { width: root.size; height: root.size; source: @image-url("assets/icons/play.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.bug: Image { width: root.size; height: root.size; source: @image-url("assets/icons/warning.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.arrow-up-right: Image { width: root.size; height: root.size; source: @image-url("assets/icons/export-share.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.brush: Image { width: root.size; height: root.size; source: @image-url("assets/icons/palette.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.eraser: Image { width: root.size; height: root.size; source: @image-url("assets/icons/trash.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.move: Image { width: root.size; height: root.size; source: @image-url("assets/icons/bounding-box.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.wand: Image { width: root.size; height: root.size; source: @image-url("assets/icons/wand.svg"); colorize: root.tint; }
+    if root.glyph == Glyph.sliders: Image { width: root.size; height: root.size; source: @image-url("assets/icons/sliders.svg"); colorize: root.tint; }
 
     // lucide/info
-    if root.glyph == Glyph.info: Stroked {
+    if !root.phosphor && root.glyph == Glyph.info: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M12 16v-4 M12 8h.01";
     }
 
     // lucide/circle-help
-    if root.glyph == Glyph.help: Stroked {
+    if !root.phosphor && root.glyph == Glyph.help: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3 M12 17h.01";
     }
 
     // lucide/folder
-    if root.glyph == Glyph.folder: Stroked {
+    if !root.phosphor && root.glyph == Glyph.folder: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9"
             + "A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z";
     }
 
     // lucide/book-open
-    if root.glyph == Glyph.book: Stroked {
+    if !root.phosphor && root.glyph == Glyph.book: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12 5v16 M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0 -1.999 -2L16 3.002"
             + "A5 5 0 0 0 12 5a5 5 0 0 0 -4 -2H4a2 2 0 0 0 -2 2v12a2 2 0 0 0 1.999 2H8"
@@ -307,14 +405,14 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/circle-play
-    if root.glyph == Glyph.circle-play: Stroked {
+    if !root.phosphor && root.glyph == Glyph.circle-play: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M9 9.003a1 1 0 0 1 1.517 -.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997"
             + "A1 1 0 0 1 9 14.996z M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0";
     }
 
     // lucide/bug
-    if root.glyph == Glyph.bug: Stroked {
+    if !root.phosphor && root.glyph == Glyph.bug: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12 20v-9 M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1 -12 0v-3a4 4 0 0 1 4 -4z"
             + " M14.12 3.88L16 2 M21 21a4 4 0 0 0 -3.81 -4 M21 5a4 4 0 0 1 -3.55 3.97"
@@ -323,13 +421,13 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/arrow-up-right
-    if root.glyph == Glyph.arrow-up-right: Stroked {
+    if !root.phosphor && root.glyph == Glyph.arrow-up-right: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M7 7h10v10 M7 17L17 7";
     }
 
     // simple-icons/github (CC0), arc flags spelled out
-    if root.glyph == Glyph.github: Filled {
+    if !root.phosphor && root.glyph == Glyph.github: Filled {
         size: root.size; tint: root.tint;
         commands: "M12 .297c-6.63 0 -12 5.373 -12 12 0 5.303 3.438 9.8 8.205 11.385 .6 .113 .82 -.258 .82 -.577"
             + " 0 -.285 -.01 -1.04 -.015 -2.04 -3.338 .724 -4.042 -1.61 -4.042 -1.61C4.422 18.07 3.633 17.7 3.633 17.7"
@@ -342,7 +440,7 @@ export component Icon inherits Rectangle {
     }
 
     // simple-icons/discord (CC0), arc flags spelled out
-    if root.glyph == Glyph.discord: Filled {
+    if !root.phosphor && root.glyph == Glyph.discord: Filled {
         size: root.size; tint: root.tint;
         commands: "M20.317 4.3698a19.7913 19.7913 0 0 0 -4.8851 -1.5152 .0741 .0741 0 0 0 -.0785 .0371"
             + "c-.211 .3753 -.4447 .8648 -.6083 1.2495 -1.8447 -.2762 -3.68 -.2762 -5.4868 0 -.1636 -.3933 -.4058 -.8742 -.6177 -1.2495"
@@ -364,60 +462,60 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/plus
-    if root.glyph == Glyph.plus: Stroked {
+    if !root.phosphor && root.glyph == Glyph.plus: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M5 12h14 M12 5v14";
     }
 
     // lucide/minus
-    if root.glyph == Glyph.minus: Stroked {
+    if !root.phosphor && root.glyph == Glyph.minus: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M5 12h14";
     }
 
     // lucide/ellipsis, as solid dots
-    if root.glyph == Glyph.more: Filled {
+    if !root.phosphor && root.glyph == Glyph.more: Filled {
         size: root.size; tint: root.tint;
         commands: "M3 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M17 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0";
     }
 
     // lucide/x
-    if root.glyph == Glyph.close: Stroked {
+    if !root.phosphor && root.glyph == Glyph.close: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M18 6 6 18 M6 6l12 12";
     }
 
     // lucide/check
-    if root.glyph == Glyph.check: Stroked {
+    if !root.phosphor && root.glyph == Glyph.check: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M20 6 9 17l-5-5";
     }
 
     // lucide/circle-alert's mark without its circle
-    if root.glyph == Glyph.alert: Stroked {
+    if !root.phosphor && root.glyph == Glyph.alert: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12 6v7.5 M12 18h.01";
     }
 
     // lucide/chevron-down
-    if root.glyph == Glyph.chevron-down: Stroked {
+    if !root.phosphor && root.glyph == Glyph.chevron-down: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M6 9l6 6 6-6";
     }
 
     // lucide/chevron-right
-    if root.glyph == Glyph.chevron-left: Stroked {
+    if !root.phosphor && root.glyph == Glyph.chevron-left: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M15 18l-6-6 6-6";
     }
 
-    if root.glyph == Glyph.chevron-right: Stroked {
+    if !root.phosphor && root.glyph == Glyph.chevron-right: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M9 18l6-6-6-6";
     }
 
     // lucide/sticker
-    if root.glyph == Glyph.sticker: Stroked {
+    if !root.phosphor && root.glyph == Glyph.sticker: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"
             + " M14 3v4a2 2 0 0 0 2 2h4 M8 13h.01 M16 13h.01 M10 16s.8 1 2 1c1.3 0 2-1 2-1";
@@ -429,103 +527,103 @@ export component Icon inherits Rectangle {
     // The outline's place: the shape's edge is the square 6-18; the band
     // is the outline, three units wide, centred on the edge, inside it or
     // outside it.
-    if root.glyph == Glyph.stroke-centre: Rectangle {
+    if !root.phosphor && root.glyph == Glyph.stroke-centre: Rectangle {
         Band { size: root.size; tint: root.tint; commands: "M4.5 4.5H19.5V19.5H4.5Z M7.5 7.5H16.5V16.5H7.5Z"; }
         Stroked { size: root.size; tint: root.tint; weight: 1.4; commands: "M6 6H18V18H6Z"; }
     }
-    if root.glyph == Glyph.stroke-inside: Rectangle {
+    if !root.phosphor && root.glyph == Glyph.stroke-inside: Rectangle {
         Band { size: root.size; tint: root.tint; commands: "M6 6H18V18H6Z M9 9H15V15H9Z"; }
         Stroked { size: root.size; tint: root.tint; weight: 1.4; commands: "M6 6H18V18H6Z"; }
     }
-    if root.glyph == Glyph.stroke-outside: Rectangle {
+    if !root.phosphor && root.glyph == Glyph.stroke-outside: Rectangle {
         Band { size: root.size; tint: root.tint; commands: "M3 3H21V21H3Z M6 6H18V18H6Z"; }
         Stroked { size: root.size; tint: root.tint; weight: 1.4; commands: "M6 6H18V18H6Z"; }
     }
-    if root.glyph == Glyph.line-solid: Stroked {
+    if !root.phosphor && root.glyph == Glyph.line-solid: Stroked {
         size: root.size; tint: root.tint; weight: 2.6;
         commands: "M3 12H21";
     }
-    if root.glyph == Glyph.line-dashed: Stroked {
+    if !root.phosphor && root.glyph == Glyph.line-dashed: Stroked {
         size: root.size; tint: root.tint; weight: 2.6;
         commands: "M3 12H7 M10 12H14 M17 12H21";
     }
-    if root.glyph == Glyph.line-dotted: Stroked {
+    if !root.phosphor && root.glyph == Glyph.line-dotted: Stroked {
         size: root.size; tint: root.tint; weight: 3.2;
         commands: "M3.5 12h.01 M7.75 12h.01 M12 12h.01 M16.25 12h.01 M20.5 12h.01";
     }
     // One rate: a level line, the clip's ends marked.
-    if root.glyph == Glyph.speed-constant: Stroked {
+    if !root.phosphor && root.glyph == Glyph.speed-constant: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M4 12H20 M4 8v8 M20 8v8";
     }
     // A rate that changes: slow, a rise, then fast.
-    if root.glyph == Glyph.speed-curve: Stroked {
+    if !root.phosphor && root.glyph == Glyph.speed-curve: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M3 18C9 18 9 6 15 6H21";
     }
     // A hump through three points, bent round its top...
-    if root.glyph == Glyph.bend-smooth: Stroked {
+    if !root.phosphor && root.glyph == Glyph.bend-smooth: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M3 18C8 18 8 6 12 6S16 18 21 18";
     }
     // ...and the same three points met by straight lines.
-    if root.glyph == Glyph.bend-straight: Stroked {
+    if !root.phosphor && root.glyph == Glyph.bend-straight: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M3 18L12 6L21 18";
     }
-    if root.glyph == Glyph.mask-linear: Stroked {
+    if !root.phosphor && root.glyph == Glyph.mask-linear: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M3 14h18 M8 9l4-4l4 4 M12 5v6";
     }
-    if root.glyph == Glyph.mask-mirror: Stroked {
+    if !root.phosphor && root.glyph == Glyph.mask-mirror: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M3 7h18 M3 17h18 M12 10v4";
     }
-    if root.glyph == Glyph.mask-circle: Stroked {
+    if !root.phosphor && root.glyph == Glyph.mask-circle: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0";
     }
-    if root.glyph == Glyph.mask-rectangle: Stroked {
+    if !root.phosphor && root.glyph == Glyph.mask-rectangle: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M5 5h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z";
     }
-    if root.glyph == Glyph.mask-heart: Stroked {
+    if !root.phosphor && root.glyph == Glyph.mask-heart: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2"
             + "-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z";
     }
-    if root.glyph == Glyph.mask-star: Stroked {
+    if !root.phosphor && root.glyph == Glyph.mask-star: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26Z";
     }
 
     // lucide/shapes
-    if root.glyph == Glyph.shapes: Stroked {
+    if !root.phosphor && root.glyph == Glyph.shapes: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9"
             + "a.7.7 0 0 1-.572 1.1Z M3 14h7v7H3z M14 17.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0";
     }
 
     // lucide/chevron-up
-    if root.glyph == Glyph.chevron-up: Stroked {
+    if !root.phosphor && root.glyph == Glyph.chevron-up: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M18 15l-6-6-6 6";
     }
 
     // lucide/search
-    if root.glyph == Glyph.search: Stroked {
+    if !root.phosphor && root.glyph == Glyph.search: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M21 21l-4.34-4.34 M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0";
     }
 
     // lucide/move
-    if root.glyph == Glyph.move: Stroked {
+    if !root.phosphor && root.glyph == Glyph.move: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12 2v20 M15 19l-3 3-3-3 M19 9l3 3-3 3 M2 12h20 M5 9l-3 3 3 3 M9 5l3-3 3 3";
     }
 
     // lucide/wand-sparkles
-    if root.glyph == Glyph.wand: Stroked {
+    if !root.phosphor && root.glyph == Glyph.wand: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M21.64 3.64l-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72"
             + "l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"
@@ -533,13 +631,13 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/sliders-horizontal
-    if root.glyph == Glyph.sliders: Stroked {
+    if !root.phosphor && root.glyph == Glyph.sliders: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M21 4H14 M10 4H3 M21 12H12 M8 12H3 M21 20H16 M12 20H3 M14 2V6 M8 10V14 M16 18V22";
     }
 
     // lucide/pipette
-    if root.glyph == Glyph.pipette: Stroked {
+    if !root.phosphor && root.glyph == Glyph.pipette: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "m12 9-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414"
             + "A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12"
@@ -549,7 +647,7 @@ export component Icon inherits Rectangle {
 
     // lucide/scissors, with a sparkle at the blade tip: Auto Clip cuts
     // the moments out by itself
-    if root.glyph == Glyph.auto-clip: Stroked {
+    if !root.phosphor && root.glyph == Glyph.auto-clip: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M6 9a3 3 0 1 0 0-6a3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6a3 3 0 0 0 0 6z"
             + " M20 7 8.12 15.88 M14.47 14.48 20 20 M8.12 8.12 12 12"
@@ -557,7 +655,7 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/sparkles
-    if root.glyph == Glyph.sparkle: Stroked {
+    if !root.phosphor && root.glyph == Glyph.sparkle: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594"
             + " 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594"
@@ -567,7 +665,7 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/eye
-    if root.glyph == Glyph.eye: Stroked {
+    if !root.phosphor && root.glyph == Glyph.eye: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0"
             + " 1 0 .696 10.75 10.75 0 0 1-19.876 0 M9 12a3 3 0 1 0 6 0a3 3 0 1 0"
@@ -575,7 +673,7 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/eye-off
-    if root.glyph == Glyph.eye-off: Stroked {
+    if !root.phosphor && root.glyph == Glyph.eye-off: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696"
             + " 10.747 10.747 0 0 1-1.444 2.49 M14.084 14.158a3 3 0 0"
@@ -584,7 +682,7 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/lock
-    if root.glyph == Glyph.lock: Stroked {
+    if !root.phosphor && root.glyph == Glyph.lock: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-7a2 2"
             + " 0 0 1 2 -2Z M7 11V7a5 5 0 0 1 10 0v4";
@@ -593,14 +691,14 @@ export component Icon inherits Rectangle {
     // The same body with the shackle swung open, so the pair reads as one
     // control in two states rather than as two different marks.
     // lucide/lock-open
-    if root.glyph == Glyph.unlock: Stroked {
+    if !root.phosphor && root.glyph == Glyph.unlock: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-7a2 2"
             + " 0 0 1 2 -2Z M7 11V7a5 5 0 0 1 9.9-1";
     }
 
     // lucide/copy
-    if root.glyph == Glyph.copy: Stroked {
+    if !root.phosphor && root.glyph == Glyph.copy: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2"
             + " 2 0 0 1 2 -2Z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9"
@@ -610,7 +708,7 @@ export component Icon inherits Rectangle {
     // trash-2, not trash: the lidded bin with two strokes down it. The plain
     // one is the same shape without them, and reads as an empty box at 14px.
     // lucide/trash-2
-    if root.glyph == Glyph.trash: Stroked {
+    if !root.phosphor && root.glyph == Glyph.trash: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M10 11v6 M14 11v6 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M3 6h18"
             + " M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2";
@@ -619,13 +717,13 @@ export component Icon inherits Rectangle {
     // An arrow down into a tray — import, as opposed to `plus`, which adds
     // something the app already has.
     // lucide/download
-    if root.glyph == Glyph.import: Stroked {
+    if !root.phosphor && root.glyph == Glyph.import: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12 15V3 M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5";
     }
 
     // lucide/upload
-    if root.glyph == Glyph.export: Stroked {
+    if !root.phosphor && root.glyph == Glyph.export: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12 3v12 M17 8l-5-5-5 5 M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4";
     }
@@ -633,14 +731,14 @@ export component Icon inherits Rectangle {
     // Three sliders, deliberately not a cog: a ring with rays is a sun in all
     // but name, and it would sit next to the actual sun of the theme toggle.
     // lucide/sliders-horizontal
-    if root.glyph == Glyph.settings: Stroked {
+    if !root.phosphor && root.glyph == Glyph.settings: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M10 5H3 M12 19H3 M14 3v4 M16 17v4 M21 12h-9 M21 19h-5 M21 5h-7 M8"
             + " 10v4 M8 12H3";
     }
 
     // lucide/keyboard
-    if root.glyph == Glyph.keyboard: Stroked {
+    if !root.phosphor && root.glyph == Glyph.keyboard: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2"
             + " 2 0 0 1 2-2Z M6 8h.01 M10 8h.01 M14 8h.01 M18 8h.01 M8 12h.01"
@@ -648,7 +746,7 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/sun
-    if root.glyph == Glyph.sun: Stroked {
+    if !root.phosphor && root.glyph == Glyph.sun: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M12 2v2 M12 20v2 M4.93"
             + " 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34"
@@ -656,33 +754,33 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/moon
-    if root.glyph == Glyph.moon: Stroked {
+    if !root.phosphor && root.glyph == Glyph.moon: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6"
             + " 0 0 0 8.268 8.268c.344-.215.825-.004.803.401";
     }
 
     // lucide/chart-no-axes-column
-    if root.glyph == Glyph.meter: Stroked {
+    if !root.phosphor && root.glyph == Glyph.meter: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M5 21v-6 M12 21V3 M19 21V9";
     }
 
     // lucide/mic
-    if root.glyph == Glyph.mic: Stroked {
+    if !root.phosphor && root.glyph == Glyph.mic: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"
             + " M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3";
     }
 
     // lucide/square
-    if root.glyph == Glyph.stop: Stroked {
+    if !root.phosphor && root.glyph == Glyph.stop: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z";
     }
 
     // lucide/volume-2
-    if root.glyph == Glyph.volume: Stroked {
+    if !root.phosphor && root.glyph == Glyph.volume: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1"
             + " 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1"
@@ -691,7 +789,7 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/volume-x
-    if root.glyph == Glyph.volume-off: Stroked {
+    if !root.phosphor && root.glyph == Glyph.volume-off: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416"
             + " 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1"
@@ -700,7 +798,7 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/film
-    if root.glyph == Glyph.film: Stroked {
+    if !root.phosphor && root.glyph == Glyph.film: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2"
             + " 2 0 0 1 2 -2Z M7 3v18 M3 7.5h4 M3 12h18 M3 16.5h4 M17 3v18 M17"
@@ -708,14 +806,14 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/music
-    if root.glyph == Glyph.music: Stroked {
+    if !root.phosphor && root.glyph == Glyph.music: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M9 18V5l12-2v13 M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M15 16a3 3 0 1"
             + " 0 6 0a3 3 0 1 0 -6 0";
     }
 
     // lucide/image
-    if root.glyph == Glyph.image: Stroked {
+    if !root.phosphor && root.glyph == Glyph.image: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2"
             + " 2 0 0 1 2 -2Z M7 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M21"
@@ -724,7 +822,7 @@ export component Icon inherits Rectangle {
 
     // Two discs blending into one another: the cross-fade itself.
     // lucide/blend
-    if root.glyph == Glyph.transition: Stroked {
+    if !root.phosphor && root.glyph == Glyph.transition: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M8 9a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M2 15a7 7 0 1 0 14 0a7 7 0 1 0"
             + " -14 0";
@@ -734,7 +832,7 @@ export component Icon inherits Rectangle {
     // rather than a dashed placeholder box, which Slint could not draw anyway:
     // it has no stroke-dash-array.
     // lucide/layout-template
-    if root.glyph == Glyph.slot: Stroked {
+    if !root.phosphor && root.glyph == Glyph.slot: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M4 3h16a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-5a1 1"
             + " 0 0 1 1 -1Z M4 14h7a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-7a1 1 0 0 1 -1"
@@ -744,18 +842,18 @@ export component Icon inherits Rectangle {
 
     // lucide/diamond
     // lucide's square, for the strip's maximise button.
-    if root.glyph == Glyph.maximize: Stroked {
+    if !root.phosphor && root.glyph == Glyph.maximize: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z";
     }
 
     // lucide's rotate-ccw: the arrow every panel means by "put it back".
-    if root.glyph == Glyph.reset: Stroked {
+    if !root.phosphor && root.glyph == Glyph.reset: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5";
     }
 
-    if root.glyph == Glyph.keyframe: Stroked {
+    if !root.phosphor && root.glyph == Glyph.keyframe: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         fill: root.filled ? root.tint : Colors.transparent;
         commands: "M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41"
@@ -766,7 +864,7 @@ export component Icon inherits Rectangle {
     // Three bars stepping down the frame, each starting where the last
     // left off: a dopesheet's lanes, before any key is on them.
     // lucide/chart-no-axes-gantt
-    if root.glyph == Glyph.dopesheet: Stroked {
+    if !root.phosphor && root.glyph == Glyph.dopesheet: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M6 5h12 M4 12h10 M12 19h8";
     }
@@ -774,7 +872,7 @@ export component Icon inherits Rectangle {
     // A quarter arc between two nodes: one segment of a curve, with the key
     // at either end of it. Lucide's circles are two half-arcs each.
     // lucide/spline
-    if root.glyph == Glyph.curves: Stroked {
+    if !root.phosphor && root.glyph == Glyph.curves: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M17 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M3 19a2 2 0 1 0 4 0a2 2 0 1 0"
             + " -4 0 M5 17A12 12 0 0 1 17 5";
@@ -783,7 +881,7 @@ export component Icon inherits Rectangle {
     // Row height: a frame divided into rows. What the button changes is how
     // many of them fit, which is what the divisions say.
     // lucide/rows-3
-    if root.glyph == Glyph.rows: Stroked {
+    if !root.phosphor && root.glyph == Glyph.rows: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2"
             + " 2 0 0 1 2 -2Z M21 9H3 M21 15H3";
@@ -791,7 +889,7 @@ export component Icon inherits Rectangle {
 
     // Four corners pulling outwards — zoom to fit.
     // lucide/maximize
-    if root.glyph == Glyph.fit: Stroked {
+    if !root.phosphor && root.glyph == Glyph.fit: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M8 3H5a2 2 0 0 0-2 2v3 M21 8V5a2 2 0 0 0-2-2h-3 M3 16v3a2 2 0 0 0"
             + " 2 2h3 M16 21h3a2 2 0 0 0 2-2v-3";
@@ -799,7 +897,7 @@ export component Icon inherits Rectangle {
 
     // Four arrows out to the corners — the picture takes the screen.
     // lucide/expand
-    if root.glyph == Glyph.full-screen: Stroked {
+    if !root.phosphor && root.glyph == Glyph.full-screen: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M15 15l6 6 M15 9l6-6 M21 16v5h-5 M21 8V3h-5 M3 16v5h5 M3 21l6-6"
             + " M3 8V3h5 M9 9L3 3";
@@ -807,21 +905,21 @@ export component Icon inherits Rectangle {
 
     // The four coming back in — the picture gives the screen back.
     // lucide/shrink
-    if root.glyph == Glyph.full-screen-exit: Stroked {
+    if !root.phosphor && root.glyph == Glyph.full-screen-exit: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M15 15l6 6 M15 15v4.8 M15 15h4.8 M9 19.8V15 M9 15H4.2 M9 15l-6 6"
             + " M15 4.2V9 M15 9h4.8 M15 9l6-6 M9 4.2V9 M9 9H4.2 M9 9L3 3";
     }
 
     // lucide/hand
-    if root.glyph == Glyph.hand: Stroked {
+    if !root.phosphor && root.glyph == Glyph.hand: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M18 11V6a2 2 0 0 0-4 0v5 M14 10V4a2 2 0 0 0-4 0v2"
             + " M10 10.5V6a2 2 0 0 0-4 0v8 M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15";
     }
 
     // lucide/mouse-pointer-2
-    if root.glyph == Glyph.pointer: Stroked {
+    if !root.phosphor && root.glyph == Glyph.pointer: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0"
             + " 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0"
@@ -829,7 +927,7 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/scissors-line-dashed
-    if root.glyph == Glyph.razor: Stroked {
+    if !root.phosphor && root.glyph == Glyph.razor: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M5.42 9.42 8 12 M2 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M14 6l-8.58 8.58"
             + " M2 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M10.8 14.8 14 18 M16 12h-2 M22"
@@ -838,19 +936,19 @@ export component Icon inherits Rectangle {
 
     // lucide/undo-2 and lucide/redo-2: the curved arrows every editor means
     // by "take it back" and "put it back", one the mirror of the other.
-    if root.glyph == Glyph.undo: Stroked {
+    if !root.phosphor && root.glyph == Glyph.undo: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M9 14 4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5"
             + " 5.5H11";
     }
-    if root.glyph == Glyph.redo: Stroked {
+    if !root.phosphor && root.glyph == Glyph.redo: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M15 14l5-5-5-5 M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5"
             + " 20H13";
     }
 
     // lucide/square-split-horizontal
-    if root.glyph == Glyph.split: Stroked {
+    if !root.phosphor && root.glyph == Glyph.split: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12 2v20 M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3 M8 21H5a2 2 0 0"
             + " 1-2-2V5a2 2 0 0 1 2-2h3";
@@ -858,17 +956,17 @@ export component Icon inherits Rectangle {
 
     // The split glyph's cut and the half that stays, with a cross where the
     // other half was: what Delete left and Delete right leave of a clip.
-    if root.glyph == Glyph.delete-left: Stroked {
+    if !root.phosphor && root.glyph == Glyph.delete-left: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12 2v20 M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3 M4 9l5 6 M9 9l-5 6";
     }
-    if root.glyph == Glyph.delete-right: Stroked {
+    if !root.phosphor && root.glyph == Glyph.delete-right: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12 2v20 M8 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3 M15 9l5 6 M20 9l-5 6";
     }
 
     // lucide/merge
-    if root.glyph == Glyph.merge: Stroked {
+    if !root.phosphor && root.glyph == Glyph.merge: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M8 6l4-4 4 4 M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22 M20 22l-5-5";
     }
@@ -876,13 +974,13 @@ export component Icon inherits Rectangle {
     // lucide/magnet
     // A playhead - its head and its hairline - with a short tick coming in
     // to it from each side: the cuts it lands on.
-    if root.glyph == Glyph.snap-playhead: Stroked {
+    if !root.phosphor && root.glyph == Glyph.snap-playhead: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M9 3h6v3.5l-3 3l-3-3z M12 9.5V21 M3 15h5 M21 15h-5"
             + " M6 13l2 2l-2 2 M18 13l-2 2l2 2";
     }
 
-    if root.glyph == Glyph.magnet: Stroked {
+    if !root.phosphor && root.glyph == Glyph.magnet: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12 15l4 4 M2.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296"
             + " 2.296a1.205 1.205 0 0 0 1.704 0l6.029-6.029a1 1 0 1 1 3 3l-6.029"
@@ -892,7 +990,7 @@ export component Icon inherits Rectangle {
 
     // lucide/fold-horizontal: two arrows closing on a dashed seam, for the
     // magnetic timeline - the lane folding shut over a gap.
-    if root.glyph == Glyph.fold: Stroked {
+    if !root.phosphor && root.glyph == Glyph.fold: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M2 12h6 M22 12h-6 M12 2v2 M12 8v2 M12 14v2 M12 20v2"
             + " M19 9l-3 3 3 3 M5 15l3-3-3-3";
@@ -900,7 +998,7 @@ export component Icon inherits Rectangle {
 
     // lucide/link: two links of a chain, for linkage - the lanes held to
     // the main one.
-    if root.glyph == Glyph.link: Stroked {
+    if !root.phosphor && root.glyph == Glyph.link: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"
             + " M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71";
@@ -908,32 +1006,32 @@ export component Icon inherits Rectangle {
 
     // The preview axis: a hairline down the lanes and the pointer beside
     // it - the frame under the pointer, shown without moving the playhead.
-    if root.glyph == Glyph.axis: Stroked {
+    if !root.phosphor && root.glyph == Glyph.axis: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M7 3v18 M11 8l9 4.2-4 1.2-1.6 4z";
     }
 
     // Trim follow: the playhead with an arrow either side - the line
     // that moves with the edge being dragged.
-    if root.glyph == Glyph.trim-follow: Stroked {
+    if !root.phosphor && root.glyph == Glyph.trim-follow: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12 3v18 M9 3h6 M6 9l-3 3 3 3 M18 9l3 3-3 3 M3 12h5 M16 12h5";
     }
 
     // lucide/blend: two circles overlapping, for a filter - a look laid
     // over whatever plays under it.
-    if root.glyph == Glyph.filter: Stroked {
+    if !root.phosphor && root.glyph == Glyph.filter: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M16 9a7 7 0 1 1-14 0a7 7 0 1 1 14 0 M22 15a7 7 0 1 1-14 0a7 7 0 1 1 14 0";
     }
     // lucide/clock
-    if root.glyph == Glyph.clock: Stroked {
+    if !root.phosphor && root.glyph == Glyph.clock: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M12 6v6l4 2";
     }
 
     // lucide/tag
-    if root.glyph == Glyph.tag: Stroked {
+    if !root.phosphor && root.glyph == Glyph.tag: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0"
             + " .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426"
@@ -941,33 +1039,33 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/audio-lines
-    if root.glyph == Glyph.waveform: Stroked {
+    if !root.phosphor && root.glyph == Glyph.waveform: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M2 10v3 M6 6v11 M10 3v18 M14 8v7 M18 5v13 M22 10v3";
     }
 
     // lucide/type
-    if root.glyph == Glyph.text-mark: Stroked {
+    if !root.phosphor && root.glyph == Glyph.text-mark: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M12 4v16 M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2 M9 20h6";
     }
 
     // lucide/captions
-    if root.glyph == Glyph.captions: Stroked {
+    if !root.phosphor && root.glyph == Glyph.captions: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"
             + " M7 15h4 M15 15h2 M7 11h2 M13 11h4";
     }
 
     // lucide/step-back
-    if root.glyph == Glyph.step-back: Stroked {
+    if !root.phosphor && root.glyph == Glyph.step-back: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M13.971 4.285A2 2 0 0 1 17 6v12a2 2 0 0 1-3.029"
             + " 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z M21 20V4";
     }
 
     // lucide/brush
-    if root.glyph == Glyph.brush: Stroked {
+    if !root.phosphor && root.glyph == Glyph.brush: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "m11 10 3 3 M6.5 21A3.5 3.5 0 1 0 3 17.5a2.62 2.62 0 0 1-.708"
             + " 1.792A1 1 0 0 0 3 21z M9.969 17.031 21.378 5.624a1 1 0 0"
@@ -975,7 +1073,7 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/eraser
-    if root.glyph == Glyph.eraser: Stroked {
+    if !root.phosphor && root.glyph == Glyph.eraser: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2"
             + " 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"
@@ -983,21 +1081,21 @@ export component Icon inherits Rectangle {
     }
 
     // lucide/step-forward
-    if root.glyph == Glyph.step-forward: Stroked {
+    if !root.phosphor && root.glyph == Glyph.step-forward: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M10.029 4.285A2 2 0 0 0 7 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2"
             + " 2 0 0 0 .003-3.432z M3 4v16";
     }
 
     // lucide/skip-back
-    if root.glyph == Glyph.skip-back: Stroked {
+    if !root.phosphor && root.glyph == Glyph.skip-back: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029"
             + " 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z M3 20V4";
     }
 
     // lucide/skip-forward
-    if root.glyph == Glyph.skip-forward: Stroked {
+    if !root.phosphor && root.glyph == Glyph.skip-forward: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M21 4v16 M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029"
             + " 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z";
@@ -1007,14 +1105,14 @@ export component Icon inherits Rectangle {
     // outline of a play button rather than as one. Lucide draws both as closed
     // shapes, so the same path fills.
     // lucide/play
-    if root.glyph == Glyph.play: Filled {
+    if !root.phosphor && root.glyph == Glyph.play: Filled {
         size: root.size; tint: root.tint;
         commands: "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12"
             + " 7A2 2 0 0 1 5 19z";
     }
 
     // lucide/pause
-    if root.glyph == Glyph.pause: Filled {
+    if !root.phosphor && root.glyph == Glyph.pause: Filled {
         size: root.size; tint: root.tint;
         commands: "M15 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-16a1 1"
             + " 0 0 1 1 -1Z M6 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1"
@@ -1022,94 +1120,94 @@ export component Icon inherits Rectangle {
     }
 
     // radix-ui/icons, 15-unit grid
-    if root.glyph == Glyph.align-left: Solid {
+    if !root.phosphor && root.glyph == Glyph.align-left: Solid {
         size: root.size; tint: root.tint;
         commands: "M 1 1 L 2 1 L 2 14 L 1 14 Z M 4 3 L 13 3 L 13 6 L 4 6 Z M 4 9 L 10"
             + " 9 L 10 12 L 4 12 Z";
     }
 
     // radix-ui/icons, 15-unit grid
-    if root.glyph == Glyph.align-center-x: Solid {
+    if !root.phosphor && root.glyph == Glyph.align-center-x: Solid {
         size: root.size; tint: root.tint;
         commands: "M 7 1 L 8 1 L 8 14 L 7 14 Z M 2 3 L 13 3 L 13 6 L 2 6 Z M 4 9 L 11"
             + " 9 L 11 12 L 4 12 Z";
     }
 
     // radix-ui/icons, 15-unit grid
-    if root.glyph == Glyph.align-right: Solid {
+    if !root.phosphor && root.glyph == Glyph.align-right: Solid {
         size: root.size; tint: root.tint;
         commands: "M 13 1 L 14 1 L 14 14 L 13 14 Z M 2 3 L 11 3 L 11 6 L 2 6 Z M 5 9"
             + " L 11 9 L 11 12 L 5 12 Z";
     }
 
     // radix-ui/icons, 15-unit grid
-    if root.glyph == Glyph.align-top: Solid {
+    if !root.phosphor && root.glyph == Glyph.align-top: Solid {
         size: root.size; tint: root.tint;
         commands: "M 1 1 L 14 1 L 14 2 L 1 2 Z M 3 4 L 6 4 L 6 13 L 3 13 Z M 9 4 L 12"
             + " 4 L 12 10 L 9 10 Z";
     }
 
     // radix-ui/icons, 15-unit grid
-    if root.glyph == Glyph.align-center-y: Solid {
+    if !root.phosphor && root.glyph == Glyph.align-center-y: Solid {
         size: root.size; tint: root.tint;
         commands: "M 1 7 L 14 7 L 14 8 L 1 8 Z M 3 2 L 6 2 L 6 13 L 3 13 Z M 9 4 L 12"
             + " 4 L 12 11 L 9 11 Z";
     }
 
     // radix-ui/icons, 15-unit grid
-    if root.glyph == Glyph.align-bottom: Solid {
+    if !root.phosphor && root.glyph == Glyph.align-bottom: Solid {
         size: root.size; tint: root.tint;
         commands: "M 1 13 L 14 13 L 14 14 L 1 14 Z M 3 2 L 6 2 L 6 11 L 3 11 Z M 9 5"
             + " L 12 5 L 12 11 L 9 11 Z";
     }
 
     // radix-ui/icons, 15-unit grid
-    if root.glyph == Glyph.distribute: Solid {
+    if !root.phosphor && root.glyph == Glyph.distribute: Solid {
         size: root.size; tint: root.tint;
         commands: "M 1 1 L 2 1 L 2 14 L 1 14 Z M 13 1 L 14 1 L 14 14 L 13 14 Z M 4 4"
             + " L 7 4 L 7 11 L 4 11 Z M 9 4 L 12 4 L 12 11 L 9 11 Z";
     }
 
     // hand-drawn: no library carries it
-    if root.glyph == Glyph.frame: Stroked {
+    if !root.phosphor && root.glyph == Glyph.frame: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M 4 8 L 20 8 M 4 16 L 20 16 M 8 4 L 8 20 M 16 4 L 16 20";
     }
 
     // lucide/flip-horizontal-2: two triangles either side of a dashed
     // axis, the mark over freeze, mirror and rotate on the tray.
-    if root.glyph == Glyph.mirror-rotate: Stroked {
+    if !root.phosphor && root.glyph == Glyph.mirror-rotate: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "m3 7 5 5-5 5V7 M21 7l-5 5 5 5V7 M12 20v2 M12 14v2 M12 8v2 M12 2v2";
     }
 
     // lucide/rotate-cw
-    if root.glyph == Glyph.rotate: Stroked {
+    if !root.phosphor && root.glyph == Glyph.rotate: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8 M21 3v5h-5";
     }
 
     // lucide/rotate-ccw: the turn the other way, for a clip played
     // backwards.
-    if root.glyph == Glyph.reverse: Stroked {
+    if !root.phosphor && root.glyph == Glyph.reverse: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5";
     }
 
     // hand-drawn: no library carries it
-    if root.glyph == Glyph.flip-h: Stroked {
+    if !root.phosphor && root.glyph == Glyph.flip-h: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M 12 3 L 12 21 M 8 7 L 3 12 L 8 17 Z M 16 7 L 21 12 L 16 17 Z";
     }
 
     // hand-drawn: no library carries it
-    if root.glyph == Glyph.flip-v: Stroked {
+    if !root.phosphor && root.glyph == Glyph.flip-v: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M 3 12 L 21 12 M 7 8 L 12 3 L 17 8 Z M 7 16 L 12 21 L 17 16 Z";
     }
 
     // hand-drawn: no library carries it
-    if root.glyph == Glyph.angle: Stroked {
+    if !root.phosphor && root.glyph == Glyph.angle: Stroked {
         size: root.size; tint: root.tint; weight: root.weight;
         commands: "M 4 20 L 20 20 M 4 20 L 17 7 M 14 20 A 10 10 0 0 0 11 12.9";
     }
