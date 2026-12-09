@@ -1203,22 +1203,6 @@ impl Builder<'_> {
         }
     }
 
-    /// The whole source contained inside `rect` (frame shares),
-    /// letterboxed within it.
-    fn contain_in_rect(&self, rect: (f64, f64, f64, f64)) -> Placement {
-        let (fitted_w, fitted_h) =
-            fitted_size(self.source_w, self.source_h, self.frame_w, self.frame_h);
-        let scale = ((rect.2 * f64::from(self.frame_w)) / fitted_w)
-            .min((rect.3 * f64::from(self.frame_h)) / fitted_h);
-        Placement {
-            scale: Animated::fixed(scale),
-            offset_x: Animated::fixed(rect.0 + rect.2 / 2.0 - 0.5),
-            offset_y: Animated::fixed(rect.1 + rect.3 / 2.0 - 0.5),
-            crop: None,
-            rounded: None,
-        }
-    }
-
     /// The hook title: the moment title, big, for the first seconds.
     fn add_hook_title(
         &mut self,
