@@ -148,16 +148,14 @@ impl ScreenRecorder {
         }
         let _ = self.child.wait();
         self.stop_cursor.store(true, Ordering::Relaxed);
-        if let Some(h) = self.cursor.take() {
-            if let Ok(points) = h.join() {
-                let side = self.output.with_extension("cursor.json");
-                let body = points
-                    .iter()
-                    .map(|(t, x, y)| format!("{{\"t\":{t:.3},\"x\":{x},\"y\":{y}}}"))
-                    .collect::<Vec<_>>()
-                    .join(",");
-                let _ = std::fs::write(side, format!("[{body}]"));
-            }
+        if let Some(points) = self.cursor.take().and_then(|h| h.join().ok()) {
+            let side = self.output.with_extension("cursor.json");
+            let body = points
+                .iter()
+                .map(|(t, x, y)| format!("{{\"t\":{t:.3},\"x\":{x},\"y\":{y}}}"))
+                .collect::<Vec<_>>()
+                .join(",");
+            let _ = std::fs::write(side, format!("[{body}]"));
         }
         if self.output.exists() {
             Ok(self.output)
@@ -173,7 +171,7 @@ fn cursor_pos() -> Option<(i32, i32)> {
         x: i32,
         y: i32,
     }
-    extern "system" {
+    unsafe extern "system" {
         fn GetCursorPos(p: *mut P) -> i32;
     }
     let mut p = P { x: 0, y: 0 };
