@@ -2889,17 +2889,46 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 let dir = std::env::temp_dir().join("clipcut-cutrec");
                 let _ = std::fs::create_dir_all(&dir);
                 let out = dir.join(format!("cutrec-{}.mp4", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)));
-                match clipcut_host::screen::ScreenRecorder::start("ffmpeg", clipcut_host::screen::CaptureBackend::for_os(std::env::consts::OS), 30, None, out) {
-                    Ok(rec) => { REC.with(|r| *r.borrow_mut() = Some(rec)); app.set_cutrec_recording(true); }
+                // Mic toggle on: the default microphone (first listed),
+                // captured by ffmpeg dshow on Windows. Off: video only.
+                let mic = if app.get_cutrec_mic() {
+                    match clipcut_host::record::microphones().into_iter().next() {
+                        Some(name) => Some(name),
+                        None => {
+                            app.set_cutrec_status("Mic nyala tapi tidak ada mikrofon ketemu".into());
+                            return;
+                        }
+                    }
+                } else {
+                    None
+                };
+                match clipcut_host::screen::ScreenRecorder::start("ffmpeg", clipcut_host::screen::CaptureBackend::for_os(std::env::consts::OS), 30, mic.as_deref(), out) {
+                    Ok(rec) => { REC.with(|r| *r.borrow_mut() = Some(rec)); app.set_cutrec_recording(true); app.set_cutrec_status(match &mic { Some(name) => format!("Merekam layar + mic: {name}").into(), None => "Merekam layar...".into() }); }
                     Err(e) => app.set_cutrec_status(e.into()),
                 }
             } else if verb.as_str() == "stop" {
                 app.set_cutrec_recording(false);
-                REC.with(|r| {
-                    if let Some(rec) = r.borrow_mut().take() {
-                        match rec.stop() { Ok(path) => app.set_cutrec_status(format!("Tersimpan: {} — import ke media pool", path.display()).into()), Err(e) => app.set_cutrec_status(e.into()) }
+                let stopped = REC.with(|r| r.borrow_mut().take().map(|rec| rec.stop()));
+                match stopped {
+                    Some(Ok(path)) => {
+                        // Auto-import into the open project's media pool,
+                        // the same route the Import button takes.
+                        let mut imported = false;
+                        Shell::with(|shell, app| {
+                            if shell.studio.borrow().session.is_some() {
+                                shell.dispatch(&app, Msg::Media(MediaMsg::Import(vec![path.clone()])));
+                                imported = true;
+                            }
+                        });
+                        app.set_cutrec_status(if imported {
+                            format!("Tersimpan + masuk media pool: {}", path.display()).into()
+                        } else {
+                            format!("Tersimpan: {} (buka project dulu buat import)", path.display()).into()
+                        });
                     }
-                });
+                    Some(Err(e)) => app.set_cutrec_status(e.into()),
+                    None => {}
+                }
             }
         }
     });

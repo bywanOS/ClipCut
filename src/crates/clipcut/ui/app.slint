@@ -450,6 +450,7 @@ export component App inherits Window {
     callback voiceover-prompt-speed-changed(index: int);
     in-out property <bool> cutrec-open: false;
     in-out property <bool> cutrec-recording: false;
+    in-out property <bool> cutrec-mic: false;
     in-out property <string> cutrec-status: "";
     callback cutrec-action(verb: string);
 
@@ -793,6 +794,9 @@ export component App inherits Window {
                 Rectangle { height: 36px; background: root.cutrec-recording ? #E5484D : #FFC800; border-radius: 8px;
                     Text { text: root.cutrec-recording ? "Stop" : "Record"; color: #000; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
                     TouchArea { clicked => { root.cutrec-action(root.cutrec-recording ? "stop" : "record"); } } }
+                Rectangle { width: 86px; height: 36px; background: root.cutrec-mic ? #FFC800 : #161616; border-radius: 8px;
+                    Text { text: root.cutrec-mic ? "Mic: Nyala" : "Mic: Mati"; color: root.cutrec-mic ? #000 : #F2F2F2; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+                    TouchArea { clicked => { if !root.cutrec-recording { root.cutrec-mic = !root.cutrec-mic; } } } }
                 Rectangle { width: 70px; height: 36px; background: #161616; border-radius: 8px;
                     Text { text: "Tutup"; color: #F2F2F2; horizontal-alignment: center; vertical-alignment: center; }
                     TouchArea { clicked => { root.cutrec-open = false; } } }

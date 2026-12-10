@@ -30,6 +30,7 @@ pub mod isolate;
 pub mod kokoro;
 #[cfg(feature = "parakeet")]
 pub mod parakeet;
+pub mod rvc;
 pub mod transcribe;
 pub mod tts;
 #[cfg(feature = "isolate")]
